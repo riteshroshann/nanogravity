@@ -63,11 +63,20 @@
         "html, body": { "overflow-x": "hidden !important" },
         "*": {"scrollbar-width":"none !important"},
         "::-webkit-scrollbar, ::-webkit-scrollbar-button": {"width":"0 !important","height":"0 !important","display":"none !important"},
-        // a focused composer keeps a quiet grey ring in every permission mode,
-        "[class*='inputContainer_']:focus-within, [class*='inputContainer_'][data-permission-mode]:focus-within": {"--focus-ring-color":"#8e8d89 !important","border-color":"#8e8d89 !important","outline":"none !important","box-shadow":"0 0 0 3px rgba(0,0,0,.05) !important"},
+        // the composer box is one curved hairline that only darkens on focus; its layout wrapper never draws a ring
+        "[class*='inputContainer_']:has(> [class*='permissionsContainer_']), [class*='inputContainer_']:has(> [class*='permissionsContainer_']):focus-within": {"box-shadow":"none !important","outline":"none !important"},
+        "[class*='inputContainer_']:not(:has(> [class*='permissionsContainer_']))": {"border-color":"#dddcd8 !important","box-shadow":"0 1px 2px rgba(0,0,0,.04) !important"},
+        "[class*='inputContainer_']:not(:has(> [class*='permissionsContainer_'])):focus-within, [class*='inputContainer_']:not(:has(> [class*='permissionsContainer_']))[data-permission-mode]:focus-within": {"--focus-ring-color":"#b4b3ae !important","border-color":"#b4b3ae !important","outline":"none !important","box-shadow":"0 1px 3px rgba(0,0,0,.06) !important"},
         "[class*='inputWrapper_'], [class*='inputWrapper_']:focus-within": {"box-shadow":"none !important","outline":"none !important"}
     },
     "custom-ui-style.stylesheet": {
+        // no divider after search in the title bar
+        ".monaco-workbench .part.titlebar .action-item:has([aria-label='Quick Open'])::after": {"display":"none !important","content":"none !important"},
+        ".monaco-workbench .part.titlebar .end-actions-container": {"border-left":"none !important"},
+        // empty groups and the start page stay full strength when another pane has focus
+        ".monaco-workbench .part.editor>.content .editor-group-container.empty": {"opacity":"1 !important"},
+        // no google extension promo on the start page
+        ".monaco-workbench .extension-section-container": {"display":"none !important"},
         // title bar, claude app style: menu, sidebar toggle, title, then tools and windows buttons flush right
         ".monaco-workbench .part.titlebar .window-appicon": { "display": "none !important" },
         // the three regions dissolve so every piece is ordered directly: toolbar, search, window buttons
