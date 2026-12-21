@@ -1,10 +1,10 @@
 # nanogravity
 
-Antigravity, restyled. The editor stays stock; the whole look is one `settings.json`, a list of extensions and a theme.
+The simplest, smallest way to make Antigravity look good. It's not really a fork: the editor stays completely stock, and the entire look is one `settings.json` (~400 lines, most of it CSS), a list of extensions and a theme. Antigravity ships closed and prebuilt so there's no source to hack on anyway, but it turns out you don't need it. `custom-ui-style` injects CSS straight into the running workbench, which reaches everything a real fork would, and it survives updates.
 
-## The prompt
+## the prompt
 
-Paste this into Claude Code inside Antigravity:
+Paste this into Claude Code inside Antigravity and let it do the rest:
 
 ```
 Make my Antigravity look exactly like the repo riteshroshann/nanogravity.
@@ -18,11 +18,12 @@ Make my Antigravity look exactly like the repo riteshroshann/nanogravity.
 Don't edit the repo's files to make something fit. If anything differs, tell me what and why.
 ```
 
-## Good to know
+## notes
 
-- The repo is private, so cloning needs a GitHub account with access.
-- Restyle anything in `settings.json` under `custom-ui-style.stylesheet`. Saving reloads the window.
-- For pure black, set `"workbench.colorTheme": "Glacier OLED"`.
+- The repo is private, so you need access to clone it.
+- To change the look, edit `custom-ui-style.stylesheet` in `settings.json`. Keys are CSS selectors (find them with Developer: Toggle Developer Tools), values are styles. Saving reloads the window, then run `shot.ps1` and actually look at it.
+- Want pure black instead? Set `"workbench.colorTheme": "Glacier OLED"`.
+- The selectors poke at Antigravity's internal class names, so a big update can break a rule or two. When that happens, fix the selector, don't add more CSS on top.
 
 ---
 
