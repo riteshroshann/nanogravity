@@ -1,6 +1,6 @@
 # nanogravity
 
-The simplest, smallest way to make Antigravity look good. It's not really a fork: the editor stays completely stock, and the entire look is one `settings.json` (~400 lines, most of it CSS), a list of extensions and a theme. Antigravity ships closed and prebuilt so there's no source to hack on anyway, but it turns out you don't need it. `custom-ui-style` injects CSS straight into the running workbench, which reaches everything a real fork would, and it survives updates.
+The simplest, smallest way to make Antigravity look good. It's not really a fork: the editor stays completely stock, and the entire look is one `settings.json` (~475 lines, most of it CSS), a list of extensions and a theme. Antigravity ships closed and prebuilt so there's no source to hack on anyway, but it turns out you don't need it. `custom-ui-style` injects CSS straight into the running workbench, which reaches everything a real fork would, and it survives updates.
 
 ## the prompt
 
