@@ -1,4 +1,4 @@
-# nanogravity: put this look into Antigravity. run it with the editor closed.
+# nanogravity: put this look into Antigravity. settings go last because writing them reloads the window.
 $ErrorActionPreference = 'Stop'
 
 # both the "Antigravity" and "Antigravity IDE" builds are out there
@@ -6,13 +6,6 @@ $app = @('Antigravity IDE', 'Antigravity') | Where-Object { Test-Path "$env:LOCA
 if (-not $app) { throw "Antigravity not found under $env:LOCALAPPDATA\Programs" }
 $cli = Get-ChildItem "$env:LOCALAPPDATA\Programs\$app\bin\*.cmd" | Select-Object -First 1
 $user = "$env:APPDATA\$app\User"
-
-# settings, keeping whatever was there as a dated backup
-New-Item -ItemType Directory -Force $user | Out-Null
-$dest = "$user\settings.json"
-if (Test-Path $dest) { Copy-Item $dest "$dest.bak-$(Get-Date -Format yyyyMMdd-HHmmss)" }
-Copy-Item "$PSScriptRoot\settings.json" $dest -Force
-Write-Host "settings -> $dest"
 
 # extensions from open vsx, then the glacier theme built locally
 Get-Content "$PSScriptRoot\extensions.txt" | Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object {
@@ -26,4 +19,10 @@ if (Get-Command winget -ErrorAction SilentlyContinue) {
     winget install --id DEVCOM.JetBrainsMonoNerdFont -e --accept-source-agreements --accept-package-agreements
 }
 
-Write-Host "`ndone. open $app, then run 'Custom UI Style: Reload' from the command palette."
+# settings, keeping whatever was there as a dated backup
+New-Item -ItemType Directory -Force $user | Out-Null
+$dest = "$user\settings.json"
+if (Test-Path $dest) { Copy-Item $dest "$dest.bak-$(Get-Date -Format yyyyMMdd-HHmmss)" }
+Copy-Item "$PSScriptRoot\settings.json" $dest -Force
+Write-Host "settings -> $dest"
+Write-Host "`ndone. in $app run 'Custom UI Style: Reload' from the command palette."
