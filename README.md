@@ -9,7 +9,7 @@ Paste this into Claude Code inside Antigravity:
 ```
 Make my Antigravity look exactly like the repo riteshroshann/nanogravity.
 
-1. Clone it with `gh repo clone riteshroshann/nanogravity` into ~/dev, or `git pull` if it's already there.
+1. Clone it with `gh repo clone riteshroshann/nanogravity` into ~/dev, or `git pull` if it's already there. If `gh` is missing, install it with `winget install GitHub.cli`; if it isn't signed in, have me run `gh auth login`. This is Windows only.
 2. Read settings.json, extensions.txt, install.ps1 and glacier-oled/build.ps1 before running anything.
 3. Run `powershell -ExecutionPolicy Bypass -File install.ps1` from the repo. It installs every extension, the Glacier OLED theme and the JetBrains Mono font, then copies settings.json last. My old settings are kept as settings.json.bak-<date>.
 4. Copying settings reloads the window and ends this chat. Tell me before you run it, and tell me to run "Custom UI Style: Reload" from the command palette afterwards.
