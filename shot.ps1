@@ -1,5 +1,5 @@
-# screenshot the antigravity window to check a style change. usage: .\shot.ps1 [out.png]
-param([string]$Out = "$PWD\shot.png")
+# screenshot the editor window to check a style change. usage: .\shot.ps1 [out.png] [-App Code]
+param([string]$Out = "$PWD\shot.png", [string]$App = 'Antigravity*')
 Add-Type -AssemblyName System.Drawing
 Add-Type @'
 using System; using System.Runtime.InteropServices;
@@ -11,8 +11,8 @@ public static class W {
 }
 '@
 $null = [W]::SetProcessDPIAware()
-$p = Get-Process | Where-Object { $_.ProcessName -like 'Antigravity*' -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-if (-not $p) { throw 'no antigravity window open' }
+$p = Get-Process | Where-Object { $_.ProcessName -like $App -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+if (-not $p) { throw "no $App window open" }
 $null = [W]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep -Milliseconds 400
 $r = New-Object RECT; $null = [W]::GetWindowRect($p.MainWindowHandle, [ref]$r)
 $bmp = New-Object Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)

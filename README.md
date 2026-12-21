@@ -15,7 +15,7 @@ Make my Antigravity look exactly like the repo riteshroshann/nanogravity.
 4. Copying settings reloads the window and ends this chat. Tell me before you run it, and tell me to run "Custom UI Style: Reload" from the command palette afterwards.
 5. When I say continue, run shot.ps1 and check the screenshot: Windows buttons flush top right, sidebar toggle, search, terminal and settings at top left, one row of tabs with close buttons, rounded white panes on a soft grey canvas, no lines or square focus boxes, and grey, never orange, in Claude Code.
 
-Don't edit the repo's files to make something fit. If anything differs, tell me what and why.
+Only change Antigravity. Never touch VS Code or any other editor, and don't use the vscode/ folder. Don't edit the repo's files to make something fit. If anything differs, tell me what and why.
 ```
 
 ## notes
@@ -23,6 +23,7 @@ Don't edit the repo's files to make something fit. If anything differs, tell me 
 - The repo is private, so you need access to clone it.
 - To change the look, edit `custom-ui-style.stylesheet` in `settings.json`. Keys are CSS selectors (find them with Developer: Toggle Developer Tools), values are styles. Saving reloads the window, then run `shot.ps1` and actually look at it.
 - Want pure black instead? Set `"workbench.colorTheme": "Glacier OLED"`.
+- On VS Code instead? It mostly works there too, see [vscode/](vscode/). Antigravity comes first though.
 - The selectors poke at Antigravity's internal class names, so a big update can break a rule or two. When that happens, fix the selector, don't add more CSS on top.
 
 ---
