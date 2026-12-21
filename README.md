@@ -1,6 +1,6 @@
 # nanogravity
 
-The simplest, smallest way to make Antigravity look good. It's not really a fork: the editor stays completely stock, and the entire look is one `settings.json` (~475 lines, most of it CSS), a list of extensions and a theme. Antigravity ships closed and prebuilt so there's no source to hack on anyway, but it turns out you don't need it. `custom-ui-style` injects CSS straight into the running workbench, which reaches everything a real fork would, and it survives updates.
+The simplest, smallest way to make Antigravity look good. It's not really a fork: the editor stays completely stock, and the entire look is one `settings.json` (~476 lines, most of it CSS), a list of extensions and a theme. Antigravity ships closed and prebuilt so there's no source to hack on anyway, but it turns out you don't need it. `custom-ui-style` injects CSS straight into the running workbench, which reaches everything a real fork would, and it survives updates.
 
 ## the prompt
 
@@ -13,7 +13,7 @@ Make my Antigravity look exactly like the repo riteshroshann/nanogravity.
 2. Read settings.json, extensions.txt, install.ps1 and glacier-oled/build.ps1 before running anything.
 3. Run `powershell -ExecutionPolicy Bypass -File install.ps1` from the repo. It installs every extension, the Glacier OLED theme and the JetBrains Mono font, then copies settings.json last. My old settings are kept as settings.json.bak-<date>.
 4. Copying settings reloads the window and ends this chat. Tell me before you run it, and tell me to run "Custom UI Style: Reload" from the command palette afterwards.
-5. When I say continue, run shot.ps1 and check the screenshot: Windows buttons flush top right, sidebar toggle, search and terminal at top left, one row of tabs with close buttons, rounded white panes on a soft grey canvas, no lines or square focus boxes, and grey, never orange, in Claude Code.
+5. When I say continue, run shot.ps1 and check the screenshot: Windows buttons flush top right, sidebar toggle, search, terminal and settings at top left, one row of tabs with close buttons, rounded white panes on a soft grey canvas, no lines or square focus boxes, and grey, never orange, in Claude Code.
 
 Don't edit the repo's files to make something fit. If anything differs, tell me what and why.
 ```
