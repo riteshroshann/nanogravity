@@ -45,6 +45,8 @@
     "editor.overviewRulerBorder": false,
     "editor.hideCursorInOverviewRuler": true,
     "editor.scrollbar.verticalScrollbarSize": 8,
+    "editor.scrollbar.vertical": "hidden",
+    "editor.scrollbar.horizontal": "hidden",
     "editor.scrollbar.horizontalScrollbarSize": 8,
     "custom-ui-style.font.sansSerif": "'Google Sans', 'Segoe UI', sans-serif",
     "custom-ui-style.reloadWithoutPrompting": true,
@@ -59,7 +61,11 @@
         // the chat tab gets real side margins; nothing in any webview ever scrolls sideways
         "body[data-surface='editor']": { "padding-left": "32px !important", "padding-right": "32px !important" },
         "html, body": { "overflow-x": "hidden !important" },
-        "::-webkit-scrollbar:horizontal": { "height": "0 !important", "display": "none !important" }
+        "*": {"scrollbar-width":"none !important"},
+        "::-webkit-scrollbar, ::-webkit-scrollbar-button": {"width":"0 !important","height":"0 !important","display":"none !important"},
+        // a focused composer keeps a quiet grey ring in every permission mode,
+        "[class*='inputContainer_']:focus-within, [class*='inputContainer_'][data-permission-mode]:focus-within": {"--focus-ring-color":"#8e8d89 !important","border-color":"#8e8d89 !important","outline":"none !important","box-shadow":"0 0 0 3px rgba(0,0,0,.05) !important"},
+        "[class*='inputWrapper_'], [class*='inputWrapper_']:focus-within": {"box-shadow":"none !important","outline":"none !important"}
     },
     "custom-ui-style.stylesheet": {
         // title bar, claude app style: menu, sidebar toggle, title, then tools and windows buttons flush right
@@ -86,7 +92,19 @@
         ".monaco-workbench .part.titlebar .action-item .action-label": { "width": "28px !important", "height": "28px !important", "padding": "0 !important", "display": "flex !important", "align-items": "center", "justify-content": "center", "border-radius": "7px !important", "color": "#7d7a75 !important", "font-size": "16px" },
         ".monaco-workbench .part.titlebar .action-item .action-label:hover": { "background-color": "#efeeec !important", "color": "#37352f !important" },
         // main area: flat white like the claude app, sidebar a soft grey with one hairline
-        ".monaco-workbench .part.editor, .monaco-workbench .part.editor>.content": { "background-color": "#ffffff !important" },
+        // panes: every editor group, split or not, is a rounded white card on a soft grey canvas
+        ".monaco-workbench .part.editor, .monaco-workbench .part.editor>.content": {"background-color":"#f4f4f2 !important"},
+        ".monaco-workbench .part.editor .editor-group-container": {"position":"relative","background-color":"#ffffff !important","clip-path":"inset(3px 3px 4px 3px round 10px)"},
+        ".monaco-workbench .part.editor .editor-group-container::after": {"content":"''","position":"absolute","inset":"3px 3px 4px 3px","border":"1px solid #ebebe9","border-radius":"10px","pointer-events":"none","z-index":"50"},
+        // close buttons on tabs and empty groups: small grey glyph, soft rounded tile on hover
+        ".monaco-workbench .part.editor .tab .tab-actions .action-label, .monaco-workbench .part.editor .editor-group-container .editor-group-container-toolbar .action-label, .monaco-workbench .part.editor .editor-group-container>.title .editor-actions .action-label": {"width":"22px !important","height":"22px !important","border-radius":"6px !important","display":"flex !important","align-items":"center","justify-content":"center","color":"#9a9994 !important","font-size":"14px !important","transition":"background-color .12s ease, color .12s ease"},
+        ".monaco-workbench .part.editor .tab .tab-actions .action-label:hover, .monaco-workbench .part.editor .editor-group-container .editor-group-container-toolbar .action-label:hover, .monaco-workbench .part.editor .editor-group-container>.title .editor-actions .action-label:hover": {"background-color":"#efeeec !important","color":"#37352f !important"},
+        ".monaco-workbench .part.editor .editor-group-container .editor-group-container-toolbar": {"top":"10px !important","right":"12px !important"},
+        // panes scroll with no visible bars
+        ".monaco-workbench .part.editor *": {"scrollbar-width":"none !important"},
+        ".monaco-workbench .part.editor .monaco-scrollable-element>.scrollbar, .monaco-workbench .part.editor .monaco-scrollable-element>.shadow": {"display":"none !important"},
+        ".monaco-workbench .part.editor .editor-group-container>.title": {"padding-left":"6px","padding-top":"4px"},
+        "iframe.webview": {"clip-path":"inset(0 3px 4px 3px round 0 0 9px 9px)"},
         // sidebar nav: flat grey icons, the active view on a soft rounded tile
         ".monaco-workbench .part.sidebar>.header-or-footer": { "padding": "0 6px !important", "align-items": "center", "gap": "2px" },
         ".monaco-workbench .part.sidebar>.header-or-footer .menubar.compact": { "min-width": "0 !important", "height": "auto !important" },
