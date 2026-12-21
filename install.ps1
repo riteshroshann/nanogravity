@@ -24,9 +24,21 @@ if (Get-Command winget -ErrorAction SilentlyContinue) {
     winget install --id DEVCOM.JetBrainsMonoNerdFont -e --accept-source-agreements --accept-package-agreements
 }
 
-# settings, keeping whatever was there as a dated backup
-New-Item -ItemType Directory -Force $UserDir | Out-Null
-$dest = "$UserDir\settings.json"
-if (Test-Path $dest) { Copy-Item $dest "$dest.bak-$(Get-Date -Format yyyyMMdd-HHmmss)" }
-Copy-Item "$PSScriptRoot\settings.json" $dest -Force
+# the title bar buttons: a script custom-ui-style loads, and the shortcuts its buttons press
+$ui = "$HOME\.antigravity-ui"
+New-Item -ItemType Directory -Force $ui, $UserDir | Out-Null
+Copy-Item "$PSScriptRoot\antigravity-ui\titlebar.js" $ui -Force
+
+function Install-UserFile($name, $text) {
+    $dest = "$UserDir\$name"
+    if (Test-Path $dest) { Copy-Item $dest "$dest.bak-$(Get-Date -Format yyyyMMdd-HHmmss)" }
+    [IO.File]::WriteAllText($dest, $text)  # utf-8, no bom
+    Write-Host "$name -> $dest"
+}
+Install-UserFile 'keybindings.json' ([IO.File]::ReadAllText("$PSScriptRoot\keybindings.json"))
+
+# settings last. the script path in them is the author's home, so point it at this one
+$titlebar = 'file:///' + ($HOME -replace '\\', '/') + '/.antigravity-ui/titlebar.js'
+$settings = [IO.File]::ReadAllText("$PSScriptRoot\settings.json") -replace 'file:///[^"]*/\.antigravity-ui/titlebar\.js', $titlebar
+Install-UserFile 'settings.json' $settings
 Write-Host "`ndone. run 'Custom UI Style: Reload' from the command palette."

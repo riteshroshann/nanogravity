@@ -12,7 +12,7 @@ Paste this into Claude Code inside VS Code:
 Make my VS Code look like the repo riteshroshann/nanogravity, using its vscode/ folder.
 
 1. Clone it with `gh repo clone riteshroshann/nanogravity` into ~/dev, or `git pull` if it's already there. If `gh` is missing, install it with `winget install GitHub.cli`; if it isn't signed in, have me run `gh auth login`. This is Windows only.
-2. Read vscode/install.ps1, install.ps1, settings.json and extensions.txt before running anything.
+2. Read vscode/install.ps1, install.ps1, settings.json, keybindings.json, extensions.txt and antigravity-ui/titlebar.js before running anything.
 3. Run `powershell -ExecutionPolicy Bypass -File vscode/install.ps1` from the repo. Only VS Code changes, never Antigravity. My old settings are kept as settings.json.bak-<date>.
 4. Copying settings reloads the window and ends this chat. Tell me before you run it, and tell me to run "Custom UI Style: Reload" from the command palette afterwards.
 5. When I say continue, run `shot.ps1 -App Code` and check the screenshot: Windows buttons flush top right, one row of tabs with close buttons, rounded white panes on a soft grey canvas, no lines or square focus boxes, and grey, never orange, in Claude Code.

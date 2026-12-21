@@ -50,122 +50,544 @@
     "editor.scrollbar.horizontalScrollbarSize": 8,
     "custom-ui-style.font.sansSerif": "'Google Sans', 'Segoe UI', sans-serif",
     "custom-ui-style.reloadWithoutPrompting": true,
+    // adds the open-folder-in-new-window button to the title bar
+    "custom-ui-style.external.imports": [
+        "file:///C:/Users/roshh/.antigravity-ui/titlebar.js"
+    ],
     "workbench.productIconTheme": "fluent-icons",
     // breathing room inside extension panels such as Claude Code: Sessions
     "custom-ui-style.webview.enable": true,
     "custom-ui-style.webview.stylesheet": {
-        "body": { "padding-left": "16px !important", "padding-right": "16px !important", "--app-claude-orange": "#8e8d89 !important", "--app-claude-clay-button-orange": "#8e8d89 !important", "--app-brand-edge": "#8e8d89 !important", "--app-brand-tint": "rgba(0,0,0,.05) !important" },
+        // dark: the composer keeps its single curved hairline, in near-black
+        "body.vscode-dark [class*='inputContainer_'], body.vscode-dark [class*='inputWrapper_'], body.vscode-dark [data-permission-mode]": {
+            "--mode-tint": "rgba(255,255,255,.04) !important"
+        },
+        "body.vscode-dark [class*='inputContainer_']:not(:has(> [class*='permissionsContainer_']))": {
+            "border-color": "#262626 !important",
+            "box-shadow": "none !important"
+        },
+        "body.vscode-dark [class*='inputContainer_']:not(:has(> [class*='permissionsContainer_'])):focus-within, body.vscode-dark [class*='inputContainer_']:not(:has(> [class*='permissionsContainer_']))[data-permission-mode]:focus-within": {
+            "--focus-ring-color": "#3d3d3d !important",
+            "border-color": "#3d3d3d !important",
+            "box-shadow": "none !important"
+        },
+        "body.vscode-dark button[data-permission-mode]": {
+            "background-color": "#3d3d3d !important",
+            "color": "#ffffff !important"
+        },
+        "body": {
+            "padding-left": "16px !important",
+            "padding-right": "16px !important",
+            "--app-claude-orange": "#8e8d89 !important",
+            "--app-claude-clay-button-orange": "#8e8d89 !important",
+            "--app-brand-edge": "#8e8d89 !important",
+            "--app-brand-tint": "rgba(0,0,0,.05) !important"
+        },
         // the composer and its stop button go grey, never orange
-        "[class*='inputContainer_'], [class*='inputWrapper_'], [data-permission-mode]": {"--mode-color":"#8e8d89 !important","--mode-tint":"rgba(0,0,0,.04) !important"},
-        "button[data-permission-mode]": {"background-color":"#8e8d89 !important","color":"#ffffff !important"},
+        "[class*='inputContainer_'], [class*='inputWrapper_'], [data-permission-mode]": {
+            "--mode-color": "#8e8d89 !important",
+            "--mode-tint": "rgba(0,0,0,.04) !important"
+        },
+        "button[data-permission-mode]": {
+            "background-color": "#8e8d89 !important",
+            "color": "#ffffff !important"
+        },
         // the chat tab gets real side margins; nothing in any webview ever scrolls sideways
-        "body[data-surface='editor']": { "padding-left": "32px !important", "padding-right": "32px !important" },
-        "html, body": { "overflow-x": "hidden !important" },
-        "*": {"scrollbar-width":"none !important"},
-        "::-webkit-scrollbar, ::-webkit-scrollbar-button": {"width":"0 !important","height":"0 !important","display":"none !important"},
+        "body[data-surface='editor']": {
+            "padding-left": "32px !important",
+            "padding-right": "32px !important"
+        },
+        "html, body": {
+            "overflow-x": "hidden !important"
+        },
+        "*": {
+            "scrollbar-width": "none !important"
+        },
+        "::-webkit-scrollbar, ::-webkit-scrollbar-button": {
+            "width": "0 !important",
+            "height": "0 !important",
+            "display": "none !important"
+        },
         // the composer box is one curved hairline that only darkens on focus; its layout wrapper never draws a ring
-        "[class*='inputContainer_']:has(> [class*='permissionsContainer_']), [class*='inputContainer_']:has(> [class*='permissionsContainer_']):focus-within": {"box-shadow":"none !important","outline":"none !important"},
-        "[class*='inputContainer_']:not(:has(> [class*='permissionsContainer_']))": {"border-color":"#dddcd8 !important","box-shadow":"0 1px 2px rgba(0,0,0,.04) !important"},
-        "[class*='inputContainer_']:not(:has(> [class*='permissionsContainer_'])):focus-within, [class*='inputContainer_']:not(:has(> [class*='permissionsContainer_']))[data-permission-mode]:focus-within": {"--focus-ring-color":"#b4b3ae !important","border-color":"#b4b3ae !important","outline":"none !important","box-shadow":"0 1px 3px rgba(0,0,0,.06) !important"},
-        "[class*='inputWrapper_'], [class*='inputWrapper_']:focus-within": {"box-shadow":"none !important","outline":"none !important"}
+        "[class*='inputContainer_']:has(> [class*='permissionsContainer_']), [class*='inputContainer_']:has(> [class*='permissionsContainer_']):focus-within": {
+            "box-shadow": "none !important",
+            "outline": "none !important"
+        },
+        "[class*='inputContainer_']:not(:has(> [class*='permissionsContainer_']))": {
+            "border-color": "#dddcd8 !important",
+            "box-shadow": "0 1px 2px rgba(0,0,0,.04) !important"
+        },
+        "[class*='inputContainer_']:not(:has(> [class*='permissionsContainer_'])):focus-within, [class*='inputContainer_']:not(:has(> [class*='permissionsContainer_']))[data-permission-mode]:focus-within": {
+            "--focus-ring-color": "#b4b3ae !important",
+            "border-color": "#b4b3ae !important",
+            "outline": "none !important",
+            "box-shadow": "0 1px 3px rgba(0,0,0,.06) !important"
+        },
+        "[class*='inputWrapper_'], [class*='inputWrapper_']:focus-within": {
+            "box-shadow": "none !important",
+            "outline": "none !important"
+        }
     },
     "custom-ui-style.stylesheet": {
+        // dark (glacier oled): the same layout in pure black with no hairlines
+        ".monaco-workbench.vs-dark .part.titlebar .action-item .action-label, .monaco-workbench.vs-dark .part.titlebar .menubar.compact>.menubar-menu-button, .monaco-workbench.vs-dark .part.sidebar>.header-or-footer .menubar.compact>.menubar-menu-button": {
+            "color": "#8a8a8a !important"
+        },
+        ".monaco-workbench.vs-dark .part.titlebar .action-item .action-label:hover, .monaco-workbench.vs-dark .part.sidebar>.header-or-footer .menubar.compact>.menubar-menu-button:hover, .monaco-workbench.vs-dark .search-view .search-widget .toggle-replace-button:hover": {
+            "background-color": "#161616 !important",
+            "color": "#e8e8e8 !important"
+        },
+        ".monaco-workbench.vs-dark .part.titlebar .titlebar-center>.window-title": {
+            "color": "#8a8a8a"
+        },
+        ".monaco-workbench.vs-dark .part.editor, .monaco-workbench.vs-dark .part.editor>.content, .monaco-workbench.vs-dark .part.editor .editor-group-container": {
+            "background-color": "#000000 !important"
+        },
+        ".monaco-workbench.vs-dark .part.editor .editor-group-container::after": {
+            "border-color": "transparent"
+        },
+        ".monaco-workbench.vs-dark .part.editor .tab .tab-actions .action-label:hover, .monaco-workbench.vs-dark .part.editor .editor-group-container .editor-group-container-toolbar .action-label:hover, .monaco-workbench.vs-dark .part.editor .editor-group-container>.title .editor-actions .action-label:hover": {
+            "background-color": "#161616 !important",
+            "color": "#e8e8e8 !important"
+        },
+        ".monaco-workbench.vs-dark .menubar-menu-items-holder, .monaco-workbench.vs-dark .monaco-menu-container": {
+            "background-color": "#0b0b0b !important",
+            "box-shadow": "0 0 0 1px rgba(255,255,255,.07), 0 12px 32px rgba(0,0,0,.6) !important"
+        },
+        ".monaco-workbench.vs-dark .monaco-menu .monaco-action-bar.vertical .action-label.separator": {
+            "border-bottom-color": "#1c1c1c !important"
+        },
+        ".monaco-workbench.vs-dark .part.sidebar>.header-or-footer .composite-bar .action-item.icon:hover": {
+            "background-color": "#161616"
+        },
+        ".monaco-workbench.vs-dark .part.sidebar>.header-or-footer .composite-bar .action-item.icon.checked": {
+            "background-color": "#1c1c1c"
+        },
+        ".monaco-workbench.vs-dark .part.sidebar>.title .title-label h2, .monaco-workbench.vs-dark .part.sidebar .pane>.pane-header h3.title": {
+            "color": "#8a8a8a"
+        },
+        ".monaco-workbench.vs-dark .quick-input-widget": {
+            "box-shadow": "0 0 0 1px rgba(255,255,255,.07), 0 12px 40px rgba(0,0,0,.6) !important"
+        },
+        // the open folder button sits between search and terminal
+        ".monaco-workbench .part.titlebar .action-item.ag-open-folder": {
+            "order": "5 !important"
+        },
+        ".monaco-workbench .part.titlebar .action-item.ag-open-folder svg, .monaco-workbench .part.titlebar .action-item.ag-toggle-theme svg": {
+            "display": "block",
+            "pointer-events": "none"
+        },
+        // the theme button shows where a click takes you: a moon in light, a sun in dark
+        ".monaco-workbench .part.titlebar .action-item.ag-toggle-theme svg.ag-sun, .monaco-workbench.vs-dark .part.titlebar .action-item.ag-toggle-theme svg.ag-moon": {
+            "display": "none"
+        },
+        ".monaco-workbench.vs-dark .part.titlebar .action-item.ag-toggle-theme svg.ag-sun": {
+            "display": "block"
+        },
+        ".monaco-workbench .part.titlebar .action-item.ag-open-folder .action-label, .monaco-workbench .part.titlebar .action-item.ag-toggle-theme .action-label": {
+            "cursor": "pointer"
+        },
+        ".monaco-workbench .part.titlebar .action-item.ag-toggle-theme": {
+            "order": "10 !important"
+        },
         // no divider after search in the title bar
-        ".monaco-workbench .part.titlebar .action-item:has([aria-label='Quick Open'])::after": {"display":"none !important","content":"none !important"},
-        ".monaco-workbench .part.titlebar .end-actions-container": {"border-left":"none !important"},
+        ".monaco-workbench .part.titlebar .action-item:has([aria-label='Quick Open'])::after": {
+            "display": "none !important",
+            "content": "none !important"
+        },
+        ".monaco-workbench .part.titlebar .end-actions-container": {
+            "border-left": "none !important"
+        },
         // empty groups and the start page stay full strength when another pane has focus
-        ".monaco-workbench .part.editor>.content .editor-group-container.empty": {"opacity":"1 !important"},
+        ".monaco-workbench .part.editor>.content .editor-group-container.empty": {
+            "opacity": "1 !important"
+        },
         // no google extension promo on the start page
-        ".monaco-workbench .extension-section-container": {"display":"none !important"},
+        ".monaco-workbench .extension-section-container": {
+            "display": "none !important"
+        },
         // title bar, claude app style: menu, sidebar toggle, title, then tools and windows buttons flush right
-        ".monaco-workbench .part.titlebar .window-appicon": { "display": "none !important" },
+        ".monaco-workbench .part.titlebar .window-appicon": {
+            "display": "none !important"
+        },
         // the three regions dissolve so every piece is ordered directly: toolbar, search, window buttons
-        ".monaco-workbench .part.titlebar>.titlebar-container": { "position": "relative", "padding-left": "8px !important", "padding-right": "140px !important" },
-        ".monaco-workbench .part.titlebar>.titlebar-container>.titlebar-left, .monaco-workbench .part.titlebar>.titlebar-container>.titlebar-right": { "display": "contents !important" },
-        ".monaco-workbench .part.titlebar>.titlebar-container>.titlebar-center": { "order": "2 !important", "flex": "1 1 auto !important", "display": "flex !important", "align-items": "center", "justify-content": "flex-start !important", "min-width": "0 !important", "width": "auto !important", "max-width": "none !important", "margin": "0 !important", "position": "static !important" },
-        ".monaco-workbench .part.titlebar .titlebar-center>.window-title": { "order": "1 !important", "position": "static !important", "transform": "none !important", "flex": "1 1 auto", "min-width": "0", "margin": "0 0 0 10px !important", "text-align": "left !important", "justify-content": "flex-start !important", "overflow": "hidden", "text-overflow": "ellipsis", "white-space": "nowrap", "font-size": "13px", "font-weight": "500", "color": "#73726c" },
-        ".monaco-workbench .part.titlebar .titlebar-right>.action-toolbar-container": { "order": "1 !important", "flex-grow": "0 !important", "margin": "0 !important", "padding": "0 !important" },
+        ".monaco-workbench .part.titlebar>.titlebar-container": {
+            "position": "relative",
+            "padding-left": "8px !important",
+            "padding-right": "140px !important"
+        },
+        ".monaco-workbench .part.titlebar>.titlebar-container>.titlebar-left, .monaco-workbench .part.titlebar>.titlebar-container>.titlebar-right": {
+            "display": "contents !important"
+        },
+        ".monaco-workbench .part.titlebar>.titlebar-container>.titlebar-center": {
+            "order": "2 !important",
+            "flex": "1 1 auto !important",
+            "display": "flex !important",
+            "align-items": "center",
+            "justify-content": "flex-start !important",
+            "min-width": "0 !important",
+            "width": "auto !important",
+            "max-width": "none !important",
+            "margin": "0 !important",
+            "position": "static !important"
+        },
+        ".monaco-workbench .part.titlebar .titlebar-center>.window-title": {
+            "order": "1 !important",
+            "position": "static !important",
+            "transform": "none !important",
+            "flex": "1 1 auto",
+            "min-width": "0",
+            "margin": "0 0 0 10px !important",
+            "text-align": "left !important",
+            "justify-content": "flex-start !important",
+            "overflow": "hidden",
+            "text-overflow": "ellipsis",
+            "white-space": "nowrap",
+            "font-size": "13px",
+            "font-weight": "500",
+            "color": "#73726c"
+        },
+        ".monaco-workbench .part.titlebar .titlebar-right>.action-toolbar-container": {
+            "order": "1 !important",
+            "flex-grow": "0 !important",
+            "margin": "0 !important",
+            "padding": "0 !important"
+        },
         // title bar: sidebar toggle, search, terminal, settings; accounts and separators go
-        ".monaco-workbench .part.titlebar .action-item:has(.action-label[aria-label^='Accounts']), .monaco-workbench .part.titlebar .action-toolbar-container [class*='separator']": {"display":"none !important"},
-        ".monaco-workbench .part.titlebar .action-item:has(.action-label[class*='settings']), .monaco-workbench .part.titlebar .action-item:has([class*='gear']), .monaco-workbench .part.titlebar .action-item:has(.action-label[aria-label^='Manage'])": {"order":"10 !important"},
+        ".monaco-workbench .part.titlebar .action-item:has(.action-label[aria-label^='Accounts']), .monaco-workbench .part.titlebar .action-toolbar-container [class*='separator']": {
+            "display": "none !important"
+        },
+        ".monaco-workbench .part.titlebar .action-item:has(.action-label[class*='settings']), .monaco-workbench .part.titlebar .action-item:has([class*='gear']), .monaco-workbench .part.titlebar .action-item:has(.action-label[aria-label^='Manage'])": {
+            "order": "10 !important"
+        },
         // the panel toggle is the terminal button: placed after search, drawn as a terminal glyph
-        ".monaco-workbench .part.titlebar .action-item:has(> .action-label[aria-label^='Toggle Panel'])": {"order":"9 !important"},
-        ".monaco-workbench .part.titlebar .action-item:has(> .action-label[aria-label^='Toggle Panel']) > .action-label": {"font-size":"0 !important"},
-        ".monaco-workbench .part.titlebar .action-item:has(> .action-label[aria-label^='Toggle Panel']) > .action-label::before": {"content":"'' !important","display":"block","width":"16px","height":"16px","background-color":"currentColor","-webkit-mask":"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1.75' y='2.75' width='12.5' height='10.5' rx='2.2'/%3E%3Cpath d='M4.75 6.25l2 1.75-2 1.75M8.5 10h2.75'/%3E%3C/svg%3E\") no-repeat 50% 50% / 16px 16px"},
-        ".monaco-workbench .part.titlebar [class*='separator']": {"display":"none !important"},
-        ".monaco-workbench .part.titlebar .search-container [class*='separator']": { "display": "none !important" },
-        ".monaco-workbench .part.titlebar .window-controls-container": { "position": "absolute !important", "right": "0 !important", "top": "0 !important", "height": "100% !important", "margin": "0 !important" },
-        ".monaco-workbench .part.titlebar .menubar.compact>.menubar-menu-button": { "width": "28px !important", "height": "28px !important", "border-radius": "7px !important", "color": "#73726c !important", "display": "flex", "align-items": "center", "justify-content": "center" },
-        ".monaco-workbench .part.titlebar .action-item:has(> .action-label[aria-label^='Toggle Secondary']), .monaco-workbench .part.titlebar .action-item:has(> .action-label[class*='sidebar-right']), .monaco-workbench .part.titlebar .action-item:has(> .action-label[class*='panel-right'])": {"display":"none !important"},
-        ".monaco-workbench .part.titlebar .action-label.separator, .monaco-workbench .part.titlebar .action-item.separator": { "display": "none !important" },
-        ".monaco-workbench .part.titlebar .action-item": { "margin": "0 1px !important" },
-        ".monaco-workbench .part.titlebar .action-item .action-label": { "width": "28px !important", "height": "28px !important", "padding": "0 !important", "display": "flex !important", "align-items": "center", "justify-content": "center", "border-radius": "7px !important", "color": "#7d7a75 !important", "font-size": "16px" },
-        ".monaco-workbench .part.titlebar .action-item .action-label:hover": { "background-color": "#efeeec !important", "color": "#37352f !important" },
+        ".monaco-workbench .part.titlebar .action-item:has(> .action-label[aria-label^='Toggle Panel'])": {
+            "order": "9 !important"
+        },
+        ".monaco-workbench .part.titlebar .action-item:has(> .action-label[aria-label^='Toggle Panel']) > .action-label": {
+            "font-size": "0 !important"
+        },
+        ".monaco-workbench .part.titlebar .action-item:has(> .action-label[aria-label^='Toggle Panel']) > .action-label::before": {
+            "content": "'' !important",
+            "display": "block",
+            "width": "16px",
+            "height": "16px",
+            "background-color": "currentColor",
+            "-webkit-mask": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1.75' y='2.75' width='12.5' height='10.5' rx='2.2'/%3E%3Cpath d='M4.75 6.25l2 1.75-2 1.75M8.5 10h2.75'/%3E%3C/svg%3E\") no-repeat 50% 50% / 16px 16px"
+        },
+        ".monaco-workbench .part.titlebar [class*='separator']": {
+            "display": "none !important"
+        },
+        ".monaco-workbench .part.titlebar .search-container [class*='separator']": {
+            "display": "none !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container": {
+            "position": "absolute !important",
+            "right": "0 !important",
+            "top": "0 !important",
+            "height": "100% !important",
+            "margin": "0 !important"
+        },
+        ".monaco-workbench .part.titlebar .menubar.compact>.menubar-menu-button": {
+            "width": "28px !important",
+            "height": "28px !important",
+            "border-radius": "7px !important",
+            "color": "#73726c !important",
+            "display": "flex",
+            "align-items": "center",
+            "justify-content": "center"
+        },
+        ".monaco-workbench .part.titlebar .action-item:has(> .action-label[aria-label^='Toggle Secondary']), .monaco-workbench .part.titlebar .action-item:has(> .action-label[class*='sidebar-right']), .monaco-workbench .part.titlebar .action-item:has(> .action-label[class*='panel-right'])": {
+            "display": "none !important"
+        },
+        ".monaco-workbench .part.titlebar .action-label.separator, .monaco-workbench .part.titlebar .action-item.separator": {
+            "display": "none !important"
+        },
+        ".monaco-workbench .part.titlebar .action-item": {
+            "margin": "0 1px !important"
+        },
+        ".monaco-workbench .part.titlebar .action-item .action-label": {
+            "width": "28px !important",
+            "height": "28px !important",
+            "padding": "0 !important",
+            "display": "flex !important",
+            "align-items": "center",
+            "justify-content": "center",
+            "border-radius": "7px !important",
+            "color": "#7d7a75 !important",
+            "font-size": "16px"
+        },
+        ".monaco-workbench .part.titlebar .action-item .action-label:hover": {
+            "background-color": "#efeeec !important",
+            "color": "#37352f !important"
+        },
         // main area: flat white like the claude app, sidebar a soft grey with one hairline
         // panes: every editor group, split or not, is a rounded white card on a soft grey canvas
-        ".monaco-workbench .part.editor, .monaco-workbench .part.editor>.content": {"background-color":"#f4f4f2 !important"},
-        ".monaco-workbench .part.editor .editor-group-container": {"position":"relative","background-color":"#ffffff !important","clip-path":"inset(3px 3px 4px 3px round 10px)"},
-        ".monaco-workbench .part.editor .editor-group-container::after": {"content":"''","position":"absolute","inset":"3px 3px 4px 3px","border":"1px solid #ebebe9","border-radius":"10px","pointer-events":"none","z-index":"50"},
+        ".monaco-workbench .part.editor, .monaco-workbench .part.editor>.content": {
+            "background-color": "#f4f4f2 !important"
+        },
+        ".monaco-workbench .part.editor .editor-group-container": {
+            "position": "relative",
+            "background-color": "#ffffff !important",
+            "clip-path": "inset(3px 3px 4px 3px round 10px)"
+        },
+        ".monaco-workbench .part.editor .editor-group-container::after": {
+            "content": "''",
+            "position": "absolute",
+            "inset": "3px 3px 4px 3px",
+            "border": "1px solid #ebebe9",
+            "border-radius": "10px",
+            "pointer-events": "none",
+            "z-index": "50"
+        },
         // close buttons on tabs and empty groups: small grey glyph, soft rounded tile on hover
-        ".monaco-workbench .part.editor .tab .tab-actions .action-label, .monaco-workbench .part.editor .editor-group-container .editor-group-container-toolbar .action-label, .monaco-workbench .part.editor .editor-group-container>.title .editor-actions .action-label": {"width":"22px !important","height":"22px !important","border-radius":"6px !important","display":"flex !important","align-items":"center","justify-content":"center","color":"#9a9994 !important","font-size":"14px !important","transition":"background-color .12s ease, color .12s ease"},
-        ".monaco-workbench .part.editor .tab .tab-actions .action-label:hover, .monaco-workbench .part.editor .editor-group-container .editor-group-container-toolbar .action-label:hover, .monaco-workbench .part.editor .editor-group-container>.title .editor-actions .action-label:hover": {"background-color":"#efeeec !important","color":"#37352f !important"},
-        ".monaco-workbench .part.editor .editor-group-container .editor-group-container-toolbar": {"top":"10px !important","right":"12px !important"},
+        ".monaco-workbench .part.editor .tab .tab-actions .action-label, .monaco-workbench .part.editor .editor-group-container .editor-group-container-toolbar .action-label, .monaco-workbench .part.editor .editor-group-container>.title .editor-actions .action-label": {
+            "width": "22px !important",
+            "height": "22px !important",
+            "border-radius": "6px !important",
+            "display": "flex !important",
+            "align-items": "center",
+            "justify-content": "center",
+            "color": "#9a9994 !important",
+            "font-size": "14px !important",
+            "transition": "background-color .12s ease, color .12s ease"
+        },
+        ".monaco-workbench .part.editor .tab .tab-actions .action-label:hover, .monaco-workbench .part.editor .editor-group-container .editor-group-container-toolbar .action-label:hover, .monaco-workbench .part.editor .editor-group-container>.title .editor-actions .action-label:hover": {
+            "background-color": "#efeeec !important",
+            "color": "#37352f !important"
+        },
+        ".monaco-workbench .part.editor .editor-group-container .editor-group-container-toolbar": {
+            "top": "10px !important",
+            "right": "12px !important"
+        },
         // panes scroll with no visible bars
-        ".monaco-workbench .part.editor *": {"scrollbar-width":"none !important"},
-        ".monaco-workbench .part.editor .monaco-scrollable-element>.scrollbar, .monaco-workbench .part.editor .monaco-scrollable-element>.shadow": {"display":"none !important"},
-        ".monaco-workbench .part.editor .editor-group-container>.title": {"padding-left":"6px","padding-top":"4px"},
-        "iframe.webview": {"clip-path":"inset(0 3px 4px 3px round 0 0 9px 9px)"},
+        ".monaco-workbench .part.editor *": {
+            "scrollbar-width": "none !important"
+        },
+        ".monaco-workbench .part.editor .monaco-scrollable-element>.scrollbar, .monaco-workbench .part.editor .monaco-scrollable-element>.shadow": {
+            "display": "none !important"
+        },
+        ".monaco-workbench .part.editor .editor-group-container>.title": {
+            "padding-left": "6px",
+            "padding-top": "4px"
+        },
+        "iframe.webview": {
+            "clip-path": "inset(0 3px 4px 3px round 0 0 9px 9px)"
+        },
         // sidebar nav: flat grey icons, the active view on a soft rounded tile
-        ".monaco-workbench .part.sidebar>.header-or-footer": { "padding": "0 6px !important", "align-items": "center", "gap": "2px" },
-        ".monaco-workbench .part.sidebar>.header-or-footer .menubar.compact": { "min-width": "0 !important", "height": "auto !important" },
-        ".monaco-workbench .part.sidebar>.header-or-footer .menubar.compact>.menubar-menu-button": { "width": "30px !important", "height": "28px !important", "border-radius": "7px !important", "color": "#7d7a75 !important", "display": "flex", "align-items": "center", "justify-content": "center" },
-        ".monaco-workbench .part.sidebar>.header-or-footer .menubar.compact>.menubar-menu-button:hover": { "background-color": "#efeeec !important", "color": "#37352f !important" },
+        ".monaco-workbench .part.sidebar>.header-or-footer": {
+            "padding": "0 6px !important",
+            "align-items": "center",
+            "gap": "2px"
+        },
+        ".monaco-workbench .part.sidebar>.header-or-footer .menubar.compact": {
+            "min-width": "0 !important",
+            "height": "auto !important"
+        },
+        ".monaco-workbench .part.sidebar>.header-or-footer .menubar.compact>.menubar-menu-button": {
+            "width": "30px !important",
+            "height": "28px !important",
+            "border-radius": "7px !important",
+            "color": "#7d7a75 !important",
+            "display": "flex",
+            "align-items": "center",
+            "justify-content": "center"
+        },
+        ".monaco-workbench .part.sidebar>.header-or-footer .menubar.compact>.menubar-menu-button:hover": {
+            "background-color": "#efeeec !important",
+            "color": "#37352f !important"
+        },
         // the app menu button: three stepped lines, as in the claude app, instead of the hamburger
-        ".monaco-workbench .menubar.compact .toolbar-toggle-more": { "width": "16px !important", "height": "16px !important", "font-size": "0 !important", "background-color": "currentColor !important", "-webkit-mask": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M2.5 4h11M2.5 8h8M2.5 12h5'/%3E%3C/svg%3E\") no-repeat 50% 50% / 16px 16px !important" },
-        ".monaco-workbench .menubar.compact .toolbar-toggle-more::before": { "content": "'' !important", "display": "none !important" },
+        ".monaco-workbench .menubar.compact .toolbar-toggle-more": {
+            "width": "16px !important",
+            "height": "16px !important",
+            "font-size": "0 !important",
+            "background-color": "currentColor !important",
+            "-webkit-mask": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M2.5 4h11M2.5 8h8M2.5 12h5'/%3E%3C/svg%3E\") no-repeat 50% 50% / 16px 16px !important"
+        },
+        ".monaco-workbench .menubar.compact .toolbar-toggle-more::before": {
+            "content": "'' !important",
+            "display": "none !important"
+        },
         // the app menu itself: white sheet, soft shadow, compact rounded rows
-        ".monaco-workbench .menubar-menu-items-holder, .monaco-workbench .monaco-menu-container": { "border": "none !important", "border-radius": "12px !important", "background-color": "#ffffff !important", "box-shadow": "0 0 0 1px rgba(0,0,0,.06), 0 12px 32px rgba(0,0,0,.12) !important", "overflow": "hidden" },
-        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical": { "padding": "6px !important", "min-width": "220px" },
-        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-menu-item": { "height": "30px !important", "border-radius": "7px !important" },
-        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-label": { "font-size": "13px !important", "padding-left": "10px !important" },
-        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical .menu-item-check": { "width": "14px !important", "min-width": "14px !important" },
-        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical .submenu-indicator, .monaco-workbench .monaco-menu .monaco-action-bar.vertical .keybinding": { "opacity": ".45", "font-size": "12px !important", "padding": "0 14px 0 24px !important" },
-        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-label.separator": { "margin": "4px 8px !important", "border-bottom-color": "#ecebe9 !important" },
-        ".monaco-workbench .part.sidebar>.header-or-footer .composite-bar .action-item.icon": { "height": "28px !important", "padding": "0 !important", "margin-right": "2px", "border-radius": "7px", "transition": "background-color .15s ease" },
-        ".monaco-workbench .part.sidebar>.header-or-footer .composite-bar .action-item.icon .action-label": { "width": "30px !important", "height": "28px !important", "margin": "0 !important" },
-        ".monaco-workbench .part.sidebar>.header-or-footer .composite-bar .action-item.icon:hover": { "background-color": "#efeeec" },
-        ".monaco-workbench .part.sidebar>.header-or-footer .composite-bar .action-item.icon.checked": { "background-color": "#ebeae7" },
-        ".monaco-workbench .part.sidebar>.header-or-footer .active-item-indicator": { "display": "none !important" },
+        ".monaco-workbench .menubar-menu-items-holder, .monaco-workbench .monaco-menu-container": {
+            "border": "none !important",
+            "border-radius": "12px !important",
+            "background-color": "#ffffff !important",
+            "box-shadow": "0 0 0 1px rgba(0,0,0,.06), 0 12px 32px rgba(0,0,0,.12) !important",
+            "overflow": "hidden"
+        },
+        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical": {
+            "padding": "6px !important",
+            "min-width": "220px"
+        },
+        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-menu-item": {
+            "height": "30px !important",
+            "border-radius": "7px !important"
+        },
+        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-label:not(.separator)": {
+            "font-size": "13px !important",
+            "padding": "0 12px 0 30px !important"
+        },
+        // the check owns a fixed 30px column at the left so it never touches the label
+        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical .menu-item-check": {
+            "left": "0 !important",
+            "width": "30px !important",
+            "min-width": "30px !important",
+            "font-size": "14px !important"
+        },
+        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical .keybinding": {
+            "opacity": ".45",
+            "font-size": "12px !important",
+            "padding": "0 10px 0 24px !important"
+        },
+        // the arrow sits inside the row, not pulled past the clipped edge
+        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical .submenu-indicator": {
+            "opacity": ".5",
+            "flex": "0 0 auto !important",
+            "padding": "0 8px 0 16px !important",
+            "display": "flex !important",
+            "align-items": "center",
+            "justify-content": "flex-end"
+        },
+        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical .submenu-indicator.codicon::before": {
+            "margin": "0 !important",
+            "font-size": "14px"
+        },
+        ".monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-label.separator": {
+            "margin": "4px 8px !important",
+            "border-bottom-color": "#ecebe9 !important"
+        },
+        ".monaco-workbench .part.sidebar>.header-or-footer .composite-bar .action-item.icon": {
+            "height": "28px !important",
+            "padding": "0 !important",
+            "margin-right": "2px",
+            "border-radius": "7px",
+            "transition": "background-color .15s ease"
+        },
+        ".monaco-workbench .part.sidebar>.header-or-footer .composite-bar .action-item.icon .action-label": {
+            "width": "30px !important",
+            "height": "28px !important",
+            "margin": "0 !important"
+        },
+        ".monaco-workbench .part.sidebar>.header-or-footer .composite-bar .action-item.icon:hover": {
+            "background-color": "#efeeec"
+        },
+        ".monaco-workbench .part.sidebar>.header-or-footer .composite-bar .action-item.icon.checked": {
+            "background-color": "#ebeae7"
+        },
+        ".monaco-workbench .part.sidebar>.header-or-footer .active-item-indicator": {
+            "display": "none !important"
+        },
         // sidebar title and section headers: small quiet labels
-        ".monaco-workbench .part.sidebar>.title": { "padding-left": "20px !important", "padding-right": "12px !important" },
+        ".monaco-workbench .part.sidebar>.title": {
+            "padding-left": "20px !important",
+            "padding-right": "12px !important"
+        },
         // one 14px gutter for sidebar content, and no square focus box around panes
-        ".monaco-workbench .part.sidebar .welcome-view-content": { "padding": "6px 20px !important" },
-        ".monaco-workbench .part.sidebar .extensions-viewlet>.header, .monaco-workbench .part.sidebar .extensions-viewlet .header": { "padding-left": "20px !important", "padding-right": "20px !important" },
-        ".monaco-workbench .part.sidebar .extensions-viewlet .message-container, .monaco-workbench .part.sidebar .extensions-viewlet .extensions-description, .monaco-workbench .part.sidebar .extensions-viewlet .monaco-list-row .extension-list-item": { "padding-left": "10px !important", "padding-right": "10px !important" }, 
+        ".monaco-workbench .part.sidebar .welcome-view-content": {
+            "padding": "6px 20px !important"
+        },
+        ".monaco-workbench .part.sidebar .extensions-viewlet>.header, .monaco-workbench .part.sidebar .extensions-viewlet .header": {
+            "padding-left": "20px !important",
+            "padding-right": "20px !important"
+        },
+        ".monaco-workbench .part.sidebar .extensions-viewlet .message-container, .monaco-workbench .part.sidebar .extensions-viewlet .extensions-description, .monaco-workbench .part.sidebar .extensions-viewlet .monaco-list-row .extension-list-item": {
+            "padding-left": "10px !important",
+            "padding-right": "10px !important"
+        },
         // code search: the replace toggle sits as a small tile beside the search field instead of hanging in the gutter
-        ".monaco-workbench .search-view .search-widget .toggle-replace-button": { "left": "10px !important", "top": "3px !important", "width": "18px !important", "height": "26px !important", "border-radius": "6px !important", "display": "flex !important", "align-items": "center", "justify-content": "center", "opacity": ".6" },
-        ".monaco-workbench .search-view .search-widget .toggle-replace-button:hover": { "background-color": "#efeeec !important", "opacity": "1" },
-        ".monaco-workbench .search-view .search-widget": { "margin-left": "0 !important", "padding-left": "32px !important", "padding-right": "20px !important" },
-        ".monaco-workbench .part.sidebar .pane-body:focus, .monaco-workbench .part.sidebar .pane-body:focus-visible, .monaco-workbench .part.sidebar .welcome-view:focus, .monaco-workbench .part.sidebar .welcome-view-content:focus, .monaco-workbench .part.sidebar .monaco-list:focus, .monaco-workbench .part.sidebar .monaco-scrollable-element:focus": { "outline": "none !important" },
-        ".monaco-workbench .part.sidebar>.title .title-label h2": { "font-size": "12px !important", "font-weight": "500 !important", "text-transform": "none !important", "color": "#86868b" },
-        ".monaco-workbench .part.sidebar .pane>.pane-header": { "padding": "0 12px !important" },
-        ".monaco-workbench .part.sidebar .pane>.pane-header h3.title": { "font-size": "12px !important", "font-weight": "600 !important", "color": "#6e6e73", "text-transform": "none !important", "letter-spacing": "0 !important" },
-        ".monaco-workbench .part.sidebar .pane>.pane-header .twisty-container, .monaco-workbench .part.sidebar .pane>.pane-header>.codicon:first-of-type": { "opacity": ".6" },
+        ".monaco-workbench .search-view .search-widget .toggle-replace-button": {
+            "left": "10px !important",
+            "top": "3px !important",
+            "width": "18px !important",
+            "height": "26px !important",
+            "border-radius": "6px !important",
+            "display": "flex !important",
+            "align-items": "center",
+            "justify-content": "center",
+            "opacity": ".6"
+        },
+        ".monaco-workbench .search-view .search-widget .toggle-replace-button:hover": {
+            "background-color": "#efeeec !important",
+            "opacity": "1"
+        },
+        ".monaco-workbench .search-view .search-widget": {
+            "margin-left": "0 !important",
+            "padding-left": "32px !important",
+            "padding-right": "20px !important"
+        },
+        ".monaco-workbench .part.sidebar .pane-body:focus, .monaco-workbench .part.sidebar .pane-body:focus-visible, .monaco-workbench .part.sidebar .welcome-view:focus, .monaco-workbench .part.sidebar .welcome-view-content:focus, .monaco-workbench .part.sidebar .monaco-list:focus, .monaco-workbench .part.sidebar .monaco-scrollable-element:focus": {
+            "outline": "none !important"
+        },
+        ".monaco-workbench .part.sidebar>.title .title-label h2": {
+            "font-size": "12px !important",
+            "font-weight": "500 !important",
+            "text-transform": "none !important",
+            "color": "#86868b"
+        },
+        ".monaco-workbench .part.sidebar .pane>.pane-header": {
+            "padding": "0 12px !important"
+        },
+        ".monaco-workbench .part.sidebar .pane>.pane-header h3.title": {
+            "font-size": "12px !important",
+            "font-weight": "600 !important",
+            "color": "#6e6e73",
+            "text-transform": "none !important",
+            "letter-spacing": "0 !important"
+        },
+        ".monaco-workbench .part.sidebar .pane>.pane-header .twisty-container, .monaco-workbench .part.sidebar .pane>.pane-header>.codicon:first-of-type": {
+            "opacity": ".6"
+        },
         // sidebar rows: inset, rounded, no focus boxes, grey file icons
-        ".monaco-workbench .part.sidebar .monaco-list-row": { "width": "calc(100% - 20px) !important", "left": "10px !important", "border-radius": "7px !important" },
-        ".monaco-workbench .monaco-list:focus:before, .monaco-workbench .monaco-list .monaco-list-row.focused:before": { "outline": "none !important", "border": "none !important" },
-        ".monaco-workbench .part.sidebar .monaco-icon-label.file-icon::before, .monaco-workbench .part.sidebar .monaco-icon-label.folder-icon::before": { "filter": "grayscale(1)", "opacity": ".7" },
-        ".monaco-workbench .part.sidebar .monaco-icon-label-container": { "padding-left": "2px" },
+        ".monaco-workbench .part.sidebar .monaco-list-row": {
+            "width": "calc(100% - 20px) !important",
+            "left": "10px !important",
+            "border-radius": "7px !important"
+        },
+        ".monaco-workbench .monaco-list:focus:before, .monaco-workbench .monaco-list .monaco-list-row.focused:before": {
+            "outline": "none !important",
+            "border": "none !important"
+        },
+        ".monaco-workbench .part.sidebar .monaco-icon-label.file-icon::before, .monaco-workbench .part.sidebar .monaco-icon-label.folder-icon::before": {
+            "filter": "grayscale(1)",
+            "opacity": ".7"
+        },
+        ".monaco-workbench .part.sidebar .monaco-icon-label-container": {
+            "padding-left": "2px"
+        },
         // curves everywhere else
-        ".monaco-list .monaco-list-row": { "border-radius": "6px" },
-        ".monaco-scrollable-element>.scrollbar>.slider": { "border-radius": "4px" },
-        ".monaco-button, .monaco-text-button": { "border-radius": "8px !important" },
-        ".monaco-inputbox, .monaco-select-box, .monaco-findInput .monaco-inputbox": { "border-radius": "8px !important" },
-        ".quick-input-widget": { "border-radius": "14px !important", "overflow": "hidden", "box-shadow": "0 12px 40px rgba(0,0,0,.12) !important" },
-        ".monaco-menu-container, .monaco-menu-container .monaco-scrollable-element, .context-view .monaco-menu": { "border-radius": "10px !important" },
-        ".monaco-menu .action-item .action-menu-item": { "border-radius": "6px !important" },
-        ".editor-widget, .suggest-widget, .monaco-hover, .find-widget, .parameter-hints-widget": { "border-radius": "10px !important", "overflow": "hidden" },
-        ".notifications-toasts .notification-toast, .notifications-center": { "border-radius": "12px !important", "overflow": "hidden" }
+        ".monaco-list .monaco-list-row": {
+            "border-radius": "6px"
+        },
+        ".monaco-scrollable-element>.scrollbar>.slider": {
+            "border-radius": "4px"
+        },
+        ".monaco-button, .monaco-text-button": {
+            "border-radius": "8px !important"
+        },
+        ".monaco-inputbox, .monaco-select-box, .monaco-findInput .monaco-inputbox": {
+            "border-radius": "8px !important"
+        },
+        ".quick-input-widget": {
+            "border-radius": "14px !important",
+            "overflow": "hidden",
+            "box-shadow": "0 12px 40px rgba(0,0,0,.12) !important"
+        },
+        ".monaco-menu-container, .monaco-menu-container .monaco-scrollable-element, .context-view .monaco-menu": {
+            "border-radius": "10px !important"
+        },
+        ".monaco-menu .action-item .action-menu-item": {
+            "border-radius": "6px !important"
+        },
+        ".editor-widget, .suggest-widget, .monaco-hover, .find-widget, .parameter-hints-widget": {
+            "border-radius": "10px !important",
+            "overflow": "hidden"
+        },
+        ".notifications-toasts .notification-toast, .notifications-center": {
+            "border-radius": "12px !important",
+            "overflow": "hidden"
+        }
     },
     "workbench.colorCustomizations": {
         "[Default Light Modern]": {
@@ -473,5 +895,9 @@
         }
     },
     "claudeCode.preferredLocation": "panel",
+    // the title bar theme button flips between these two and saves the choice
+    "workbench.preferredLightColorTheme": "Default Light Modern",
+    "workbench.preferredDarkColorTheme": "Glacier OLED",
+    "window.autoDetectColorScheme": false,
     "workbench.colorTheme": "Default Light Modern"
 }

@@ -1,0 +1,6 @@
+// Place your key bindings in this file to override the defaults
+[
+    // pressed by the title bar buttons (~/.antigravity-ui/titlebar.js)
+    { "key": "ctrl+shift+alt+f19", "command": "workbench.action.files.openFolderInNewWindow" },
+    { "key": "ctrl+shift+alt+f18", "command": "workbench.action.toggleLightDarkThemes" }
+]
