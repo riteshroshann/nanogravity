@@ -68,6 +68,7 @@ GitHub runs format, lint, types, all tests, `bun audit`, gitleaks over the whole
 - **Threads act as you.** They start in Claude Code's auto mode. Its permission checks are the boundary, not this extension.
 - **The memory is plain text** in your user folder. Any program running as you can read it. Use disk encryption.
 - **Secret removal knows patterns.** A password in a sentence, or in a picture, is kept.
+- **An Obsidian vault** is only a folder. Projects can't see each other in Obsidian's graph, search or links, but a community plugin you turn on can read anything you can. Obsidian asks before it runs plugins a repository brings.
 - **The title bar script** is loaded from `~/.antigravity-ui` into the editor's window. A program running as you could change it.
 - **`install.ps1` takes the latest** version of each marketplace extension, and the companion from `main`.
 - **Antigravity's own agent**, if you connect it, can name any project to read, because it runs in no folder.

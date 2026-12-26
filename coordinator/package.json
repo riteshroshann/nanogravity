@@ -72,6 +72,11 @@
         "title": "Open Artifacts",
         "category": "Artifacts",
         "icon": "$(layers)"
+      },
+      {
+        "command": "obsidian.openGraph",
+        "title": "Open Project Graph in Obsidian",
+        "category": "Obsidian"
       }
     ],
     "keybindings": [
@@ -88,6 +93,10 @@
       {
         "command": "artifacts.open",
         "key": "ctrl+alt+f18"
+      },
+      {
+        "command": "obsidian.openGraph",
+        "key": "ctrl+alt+f19"
       },
       {
         "command": "coordinator.pet",

@@ -43,6 +43,24 @@ A project keeps its identity when you move, rename or clone it. Everything sits 
 
 Known secrets are removed before anything is written, and files that exist to hold them are never read. That is pattern matching, so treat the folder as private. You can stop keeping a project, or forget it, from its menu. Antigravity's own agent stores its conversations in a closed format, so only its plans are kept.
 
+## Obsidian
+
+The crystal in the title bar opens the graph of the project you have open, in [Obsidian](https://obsidian.md) (Windows, free).
+
+```
+button -> Ctrl+Alt+F19 -> is this folder a vault?
+  yes -> obsidian://open, with the graph in front
+  no  -> ask once -> make .obsidian -> add it to Obsidian's list -> open
+```
+
+**One project, one vault.** Obsidian's graph, search and links all end at the edge of a vault, so projects stay apart by construction and there is no filter to get wrong. A folder that holds many projects, such as your desktop, is never made into a vault; you pick one of the projects in it.
+
+**What it makes** is a `.obsidian` folder with the Vanta theme, a graph coloured by folder, and `node_modules` and the like left out. A project without any Markdown gets a first note. If `.obsidian` is already there, it stays as it is. Git is told to ignore the folder through `.git/info/exclude`, so it never shows up in a commit or a diff.
+
+**Obsidian restarts once per new project**, politely, and brings back what you had open. It keeps its list of vaults in memory and has no way to add one from outside. After that the button opens the project straight away. If its window is already open, it comes forward as you left it; `Ctrl+G` brings the graph back.
+
+To undo it, delete the `.obsidian` folder and remove the vault from Obsidian's list. Your notes are ordinary files and stay.
+
 ## Good to know
 
 Threads use your own Claude plan, and several at once use it faster. The coordinator starts on Opus at low effort and threads on Sonnet at medium; both are in Settings.

@@ -9,6 +9,7 @@ The simplest, smallest way to make Antigravity look good. It's not really a fork
 - **the look**: white panes on a soft canvas, or Glacier OLED in pure black, one click apart.
 - **Coordinator** (`Ctrl+Alt+C`): talk to one conversation, and it runs the work as many Claude Code threads side by side.
 - **Artifacts** (`Ctrl+Alt+A`, or the layers button up top): remembers every conversation, decision and file version of the project you have open, and shows only that project. Its documents sit on a shelf, its conversations under them. Search by meaning, or pick up an old conversation in a new chat that already knows everything. All local.
+- **Obsidian, one vault per project** (the crystal up top): press it and the graph of the project you have open comes up in Obsidian. First time, it asks, then makes the vault and colours it, in pure black with a matching white. Projects never see each other, and nothing of it reaches git.
 - **the companion**: a tiny white pixel wolf that lives on the message box and acts out what Claude is doing. The paw up top swaps it for one of 23 others (bears, big cats, a penguin, a whale, a spark gecko called Volt) or nobody, and sets its mood. The installer adds it to every Claude chat; by hand it is `/plugin install companion --marketplace riteshroshann/nanogravity`.
 
 Coordinator and Artifacts have [their own readme](coordinator/README.md).
@@ -39,7 +40,7 @@ Make my Antigravity look exactly like the repo riteshroshann/nanogravity.
 2. Read settings.json, keybindings.json, extensions.txt, install.ps1, antigravity-ui/titlebar.js, coordinator/package.json, coordinator/scripts/build.ts and glacier-oled/build.ps1 before running anything.
 3. Run `powershell -ExecutionPolicy Bypass -File install.ps1` from the repo. It installs every extension, the Glacier OLED theme, the Coordinator extension (built on the spot with bun) and the JetBrains Mono font, puts titlebar.js in ~/.antigravity-ui, copies keybindings.json, then copies settings.json last with the titlebar.js path pointed at my home folder. My old files are kept as <name>.bak-<date>.
 4. Copying settings reloads the window and ends this chat. Tell me before you run it, and tell me to run "Custom UI Style: Reload" from the command palette afterwards.
-5. When I say continue, run shot.ps1 and check the screenshot: Windows buttons flush top right, sidebar toggle, search, artifacts, a paw, open folder, terminal, settings and a moon button at top left, one row of tabs with close buttons, rounded white panes on a soft grey canvas, no lines or square focus boxes, and grey, never orange, in Claude Code. Then click the moon: it should flip to Glacier OLED, pure black, with a sun in its place.
+5. When I say continue, run shot.ps1 and check the screenshot: Windows buttons flush top right, sidebar toggle, search, artifacts, a crystal, a paw, open folder, terminal, settings and a moon button at top left, one row of tabs with close buttons, rounded white panes on a soft grey canvas, no lines or square focus boxes, and grey, never orange, in Claude Code. Then click the moon: it should flip to Glacier OLED, pure black, with a sun in its place.
 
 Only change Antigravity. Never touch VS Code or any other editor, and don't use the vscode/ folder. Don't edit the repo's files to make something fit. If anything differs, tell me what and why.
 ```

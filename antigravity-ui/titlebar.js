@@ -1,8 +1,8 @@
 // Title bar buttons that extensions can't add here: open a folder in a new
-// window, flip between the light theme and Glacier OLED, open Artifacts, and choose
-// the pet.
+// window, flip between the light theme and Glacier OLED, open Artifacts, open the
+// project's graph in Obsidian, and choose the pet.
 // Each presses a keybinding (keybindings.json, or the Coordinator extension's
-// own for the last two), which runs the real command.
+// own for the last three), which runs the real command.
 (() => {
   const SVG = 'http://www.w3.org/2000/svg';
   const STROKE = { fill: 'none', stroke: 'currentColor', 'stroke-width': 1.25,
@@ -130,7 +130,17 @@
       { d: 'M8 2.2l5.8 2.9L8 8 2.2 5.100zM2.200 8L8 10.900 13.800 8M2.200 10.900L8 13.800l5.800-2.900', ...STROKE },
     ] }],
   };
-  BUTTONS.push(artifacts, pet);
+  const obsidian = {
+    id: 'ag-obsidian',
+    label: 'Project Graph in Obsidian',
+    hidden: true,
+    keyCode: 130, key: 'F19', shift: false, // ctrl+alt+f19
+    icons: [{ cls: 'ag-icon', shapes: [
+      { d: 'M9.4 1.9L5.2 5.2l-.4 3.2-2 3.3 3.9 2.5 4.5-.6 2.2-4-1.3-3.3z', ...STROKE },
+      { d: 'M4.8 8.4c2.3.5 3.3 2.3 1.9 5.8M4.8 8.4c2.5-1.3 4.2-3.3 4.6-6.5', ...STROKE },
+    ] }],
+  };
+  BUTTONS.push(artifacts, obsidian, pet);
 
   let chosen = { animal: 0, habit: 0 };
   let panel = null;
@@ -227,7 +237,7 @@
     const now = home ? await readChoice() : null;
     if (!now) return setTimeout(findPet, 5000);
     chosen = now;
-    pet.hidden = artifacts.hidden = false;
+    pet.hidden = artifacts.hidden = obsidian.hidden = false;
     mount();
     mark();
   }

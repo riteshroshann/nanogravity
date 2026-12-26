@@ -8,6 +8,7 @@ import type { Pet } from "../shared/types";
 import { Agents } from "./agents";
 import { ArtifactsPanel, MemoryTree } from "./artifacts";
 import { MemoryClient } from "./memory";
+import { openGraph } from "./obsidian";
 import { PetChoice } from "./pet";
 import { ProjectTree } from "./projects";
 import { CoordinatorPanel } from "./view";
@@ -47,6 +48,11 @@ export function activate(context: vscode.ExtensionContext): void {
     pet,
     vscode.commands.registerCommand("coordinator.pet", (choice?: Partial<Pet>) =>
       choice ? pet.choose(choice) : pet.ask(),
+    ),
+    vscode.commands.registerCommand("obsidian.openGraph", () =>
+      openGraph(path.join(context.extensionPath, "media", "vanta")).catch((error: Error) =>
+        vscode.window.showErrorMessage(error.message),
+      ),
     ),
     view,
     tree.status,

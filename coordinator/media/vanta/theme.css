@@ -1,0 +1,161 @@
+/* Vanta: pure black in dark mode, pure white in light mode.
+   Dark follows Glacier OLED, light follows the Antigravity white palette. */
+
+.theme-dark {
+  --surface: #000000;
+  --hairline: #14202a;
+  --hairline-strong: #22323f;
+  --accent-h: 198;
+  --accent-s: 77%;
+  --accent-l: 60%;
+
+  --color-base-00: #000000;
+  --color-base-05: #000000;
+  --color-base-10: #000000;
+  --color-base-20: #000000;
+  --color-base-25: #0a1219;
+  --color-base-30: #14202a;
+  --color-base-35: #22323f;
+  --color-base-40: #34495a;
+  --color-base-50: #5f7f93;
+  --color-base-60: #7897aa;
+  --color-base-70: #a9c6d6;
+  --color-base-100: #e6f1f7;
+
+  --color-red: #ff7a90;
+  --color-red-rgb: 255, 122, 144;
+  --color-orange: #f2a97e;
+  --color-orange-rgb: 242, 169, 126;
+  --color-yellow: #f2c48d;
+  --color-yellow-rgb: 242, 196, 141;
+  --color-green: #7ee0b0;
+  --color-green-rgb: 126, 224, 176;
+  --color-cyan: #9fe3d6;
+  --color-cyan-rgb: 159, 227, 214;
+  --color-blue: #4fc3e8;
+  --color-blue-rgb: 79, 195, 232;
+  --color-purple: #c4b5fd;
+  --color-purple-rgb: 196, 181, 253;
+
+  --text-normal: #e6f1f7;
+  --text-muted: #8fb0c4;
+  --text-faint: #5f7f93;
+  --text-accent: #4fc3e8;
+  --text-accent-hover: #8fdcf3;
+  --text-on-accent: #000000;
+  --interactive-accent: #4fc3e8;
+  --interactive-accent-hover: #8fdcf3;
+  --text-selection: rgba(79, 195, 232, 0.22);
+  --text-highlight-bg: rgba(79, 195, 232, 0.28);
+
+  --background-modifier-hover: rgba(255, 255, 255, 0.05);
+  --background-modifier-active-hover: rgba(79, 195, 232, 0.12);
+  --background-modifier-cover: rgba(0, 0, 0, 0.8);
+}
+
+.theme-light {
+  --surface: #ffffff;
+  --hairline: #ececea;
+  --hairline-strong: #d2d2d7;
+  --accent-h: 200;
+  --accent-s: 98%;
+  --accent-l: 39%;
+
+  --color-base-00: #ffffff;
+  --color-base-05: #ffffff;
+  --color-base-10: #ffffff;
+  --color-base-20: #ffffff;
+  --color-base-25: #f5f5f4;
+  --color-base-30: #ececea;
+  --color-base-35: #d2d2d7;
+  --color-base-40: #c7c7cc;
+  --color-base-50: #86868b;
+  --color-base-60: #7a7a7f;
+  --color-base-70: #6e6e73;
+  --color-base-100: #1d1d1f;
+
+  --text-normal: #1d1d1f;
+  --text-muted: #6e6e73;
+  --text-faint: #86868b;
+  --text-accent: #0277b0;
+  --text-accent-hover: #1d1d1f;
+  --text-on-accent: #ffffff;
+  --interactive-accent: #0277b0;
+  --interactive-accent-hover: #02628f;
+  --text-selection: rgba(210, 210, 215, 0.7);
+  --text-highlight-bg: rgba(125, 211, 252, 0.4);
+
+  --background-modifier-hover: rgba(0, 0, 0, 0.045);
+  --background-modifier-active-hover: rgba(0, 0, 0, 0.075);
+  --background-modifier-cover: rgba(255, 255, 255, 0.8);
+}
+
+/* One surface everywhere; hairlines do the separating. */
+.theme-dark,
+.theme-light {
+  --background-primary: var(--surface);
+  --background-primary-alt: var(--surface);
+  --background-secondary: var(--surface);
+  --background-secondary-alt: var(--surface);
+  --background-modifier-border: var(--hairline);
+  --background-modifier-border-hover: var(--hairline-strong);
+  --background-modifier-border-focus: var(--hairline-strong);
+  --background-modifier-form-field: var(--surface);
+  --background-modifier-form-field-hover: var(--surface);
+  --interactive-normal: var(--surface);
+  --interactive-hover: var(--color-base-25);
+
+  --titlebar-background: var(--surface);
+  --titlebar-background-focused: var(--surface);
+  --titlebar-border-color: transparent;
+  --tab-container-background: var(--surface);
+  --tab-background-active: var(--surface);
+  --tab-outline-color: var(--hairline);
+  --tab-text-color: var(--text-faint);
+  --tab-text-color-focused: var(--text-faint);
+  --tab-text-color-active: var(--text-normal);
+  --tab-text-color-focused-active: var(--text-normal);
+  --tab-text-color-focused-active-current: var(--text-normal);
+  --ribbon-background: var(--surface);
+  --ribbon-background-collapsed: var(--surface);
+  --status-bar-background: var(--surface);
+  --status-bar-border-color: var(--hairline);
+  --divider-color: var(--hairline);
+
+  --modal-background: var(--surface);
+  --modal-border-color: var(--hairline-strong);
+  --prompt-background: var(--surface);
+  --prompt-border-color: var(--hairline-strong);
+  --menu-background: var(--surface);
+  --menu-border-color: var(--hairline-strong);
+  --code-background: var(--surface);
+  --code-border-color: var(--hairline);
+  --code-border-width: 1px;
+  --blockquote-border-color: var(--interactive-accent);
+
+  --link-color: var(--text-accent);
+  --link-color-hover: var(--text-accent-hover);
+  --link-external-color: var(--text-accent);
+  --link-external-color-hover: var(--text-accent-hover);
+
+  --graph-node-unresolved: var(--color-base-40);
+  --graph-text: var(--text-muted);
+  --graph-node-focused: var(--interactive-accent);
+  --canvas-background: var(--surface);
+  --canvas-dot-pattern: var(--hairline);
+}
+
+/* The graph has one set of colours for both modes, so white draws the same ones darker. */
+.theme-dark {
+  --graph-line: #14405a;
+  --graph-node: #eaf8ff;
+}
+.theme-light {
+  --graph-line: #cfe3ee;
+  --graph-node: #1d1d1f;
+}
+.theme-light
+  .workspace-leaf-content:is([data-type="graph"], [data-type="localgraph"])
+  :is(iframe, canvas) {
+  filter: brightness(0.86) saturate(1.25);
+}

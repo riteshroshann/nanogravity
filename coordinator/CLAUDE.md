@@ -18,6 +18,7 @@ An Antigravity and VS Code extension in two halves: one coordinator conversation
 - `src/shared/types.ts`: state and the messages between the extension and the page
 - `src/engine/`: projects, threads and Claude sessions; no `vscode` imports, so tests run it directly
 - `src/artifacts/`: the memory. `vault.ts` is the files on disk and is the truth, `memory.ts` the SQLite index built from them, `capture.ts` what gets read, `views.ts` every answer, `worker.ts` the thread it all runs on, `mcp.ts` the server for agents
+- `src/engine/obsidian.ts`: turns a project into its own Obsidian vault; `src/extension/obsidian.ts` is the button. `media/vanta/` is the theme it plants
 - `src/extension/`: activation, the panels, the project lists
 - `src/ui/`: the pages, in Preact; `src/ui/artifacts/` is the memory's
 - `chat-pet/`: the same pet as a Claude Code mod; `hooks/frames.ts` is generated
@@ -32,6 +33,7 @@ An Antigravity and VS Code extension in two halves: one coordinator conversation
 - Everything is bundled, so every dependency is a dev dependency.
 - The memory is append-only: an event is never changed once written, and the same happening always gets the same id. Change the schema by raising `SCHEMA`, which rebuilds the index from the vault.
 - Artifacts shows and searches only the project of the open folder. Never add a view across projects.
+- One project, one Obsidian vault. Never open a folder that holds several projects, never write over a `.obsidian` that is there, and never force Obsidian to close: it writes its vault list from memory, so `register` runs only once it is gone.
 - Secrets are redacted before anything touches the disk, mirrored notes included.
 - A repository, an import, agent text and page messages are hostile until checked. Programs start through `program()`, git reads through `readGit()`, project paths go through `Vault.place`, quoted text through `contain`. Every attack that ever worked is a test in `test/security.test.ts` and a row in the repo's `SECURITY.md`.
 - The pet is `src/ui/pet/`: `animals.ts` holds the drawings, `art.ts` poses them, `sheets.ts` bakes the frames at build time, `brain.ts` picks the pose. The choice lives in `~/.coordinator/pet.json`, not in settings, so a page, a chat and the title bar all follow it. A new animal goes in `ANIMALS` (`src/shared/types.ts`), `animals.ts`, the keybindings and the list in `titlebar.js`, in the same order.
