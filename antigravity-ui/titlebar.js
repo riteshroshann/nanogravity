@@ -24,7 +24,8 @@
       keyCode: 129, key: 'F18', // ctrl+shift+alt+f18
       icons: [
         { cls: 'ag-icon ag-moon', shapes: [
-          { d: 'M13.1 9.7A5.35 5.35 0 1 1 6.3 2.9a4.2 4.2 0 0 0 6.8 6.8z', ...STROKE },
+          { d: 'M8 2.9a5.1 5.1 0 1 0 0 10.2a5.1 5.1 0 1 0 0-10.2z', ...STROKE },
+          { d: 'M8 2.9a5.1 5.1 0 0 1 0 10.2z', fill: 'currentColor' },
         ] },
         { cls: 'ag-icon ag-sun', shapes: [
           { d: 'M8 5.4a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2z', ...STROKE },
