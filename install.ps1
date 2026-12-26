@@ -72,7 +72,9 @@ if ($claude) {
 }
 
 # jetbrains mono for code, and obsidian for the graphs. google sans is optional, segoe ui stands in
-Add-Program 'DEVCOM.JetBrainsMonoNerdFont' -Optional
+# the font may have come some other way, and installing it asks for an administrator
+$fonts = 'HKCU:', 'HKLM:' | ForEach-Object { (Get-Item "$_\Software\Microsoft\Windows NT\CurrentVersion\Fonts" -ErrorAction SilentlyContinue).Property }
+if (-not ($fonts -like 'JetBrainsMono N*')) { Add-Program 'DEVCOM.JetBrainsMonoNerdFont' -Optional }
 if (-not (Test-Path 'HKCU:\Software\Classes\obsidian')) { Add-Program 'Obsidian.Obsidian' -Optional }
 
 # the title bar buttons: a script custom-ui-style loads, and the shortcuts its buttons press
