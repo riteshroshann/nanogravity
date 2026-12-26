@@ -31,9 +31,12 @@ const harmless = (value: string): boolean =>
     value,
   ) || /^[a-z]+(?:[A-Z][a-z]+)*(?:\.[A-Za-z]+)*$/.test(value);
 
-/** without quotes, `tokens[index]` or `form.password` is code that points somewhere */
+/**
+ * Without quotes, `tokens[index]` or `form.password` is code that points somewhere. A bracket never
+ * holds another here: that could be read in so many ways that one line would take hours.
+ */
 const pointer = (value: string): boolean =>
-  /^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*|\[[^\]]*\]?)+$/.test(value);
+  /^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*|\[[^[\]]*\]?)+$/.test(value);
 
 /** secrets are taken out before anything is written, so the memory never holds one */
 export function redact(text: string): string {

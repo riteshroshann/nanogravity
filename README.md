@@ -35,10 +35,11 @@ Only change Antigravity. Never touch VS Code or any other editor, and don't use 
 - On VS Code instead? It mostly works there too, see [vscode/](vscode/). Antigravity comes first though.
 - The selectors poke at Antigravity's internal class names, so a big update can break a rule or two. When that happens, fix the selector, don't add more CSS on top.
 
+
+## security
+
+What was attacked, what broke, how it was fixed and what is still open is in [SECURITY.md](SECURITY.md). Every push is tested and scanned.
+
 ---
 
 Engineered by Ritesh Roshan
-
-## Security
-
-What was attacked, what broke, how it was fixed and what is still open is in [SECURITY.md](SECURITY.md). Every push is tested and scanned.

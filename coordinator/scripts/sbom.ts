@@ -36,7 +36,7 @@ const components = Object.entries(lock.packages).map(([key, [id, , , integrity]]
     "bom-ref": key,
     name: full,
     version: release,
-    purl: `pkg:npm/${full.replace("@", "%40")}@${release}`,
+    purl: `pkg:npm/${full.replace(/^@/, "%40")}@${release}`,
     scope: shipped.has(full) ? "required" : "excluded",
     hashes: algorithm === "sha512" ? [{ alg: "SHA-512", content: hex(digest) }] : [],
   };

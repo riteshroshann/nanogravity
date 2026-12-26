@@ -7,7 +7,7 @@ import { ClaudeReader, type Raw } from "./claude";
 import { diff } from "./diff";
 import { MAX_FILE, type Memory } from "./memory";
 import { isSecretFile } from "./redact";
-import { inside, remote, repository } from "./vault";
+import { inside, openInside, remote, repository } from "./vault";
 
 const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -402,15 +402,21 @@ export class Capture {
   async readFile(file: string): Promise<void> {
     const stat = fs.statSync(file, { throwIfNoEntry: false });
     if (!stat?.isFile() || stat.size > MAX_FILE || isSecretFile(file)) return;
-    // a link inside the project may lead to something private outside it
-    const real = fs.realpathSync(file);
     const root = this.folders.find((f) => inside(f, file)) ?? path.dirname(file);
-    if (!inside(fs.realpathSync(root), real) || isSecretFile(real)) return;
-    const { vault } = this.memory;
     const repo = repository(path.dirname(file));
     if (repo && (await ignored(file))) return;
-    const data = fs.readFileSync(file);
-    if (data.includes(0)) return;
+    // a link inside the project may lead to something private outside it
+    const opened = openInside(root, file);
+    if (!opened) return;
+    let data: Buffer;
+    try {
+      if (isSecretFile(opened.real)) return;
+      data = fs.readFileSync(opened.handle);
+    } finally {
+      fs.closeSync(opened.handle);
+    }
+    if (data.length > MAX_FILE || data.includes(0)) return;
+    const { vault } = this.memory;
     const content = data.toString("utf8");
     const project = vault.owner(file) ?? vault.resolve(root);
     const artifact = `file:${vault.relative(project, file)}`;

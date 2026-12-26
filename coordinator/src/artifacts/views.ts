@@ -24,7 +24,7 @@ import {
   type SessionRow,
   type Version,
 } from "./types";
-import { digest, isHash, projectFile, unpack } from "./vault";
+import { digest, isHash, openInside, projectFile, unpack } from "./vault";
 
 export interface EventRow {
   row: number;
@@ -343,9 +343,12 @@ export class Views implements Api {
     // too big or too new to have been kept, but it is still on the disk
     const file = this.vault.place(artifact.project, artifact.path);
     if (!content && file && !isSecretFile(file)) {
-      const stat = fs.statSync(file, { throwIfNoEntry: false });
-      if (stat?.isFile() && stat.size < 4_000_000)
-        content = redact(fs.readFileSync(file, "utf8").slice(0, 400_000));
+      const opened = openInside(this.vault.folder(artifact.project), file);
+      if (opened) {
+        if (fs.fstatSync(opened.handle).size < 4_000_000 && !isSecretFile(opened.real))
+          content = redact(fs.readFileSync(opened.handle, "utf8").slice(0, 400_000));
+        fs.closeSync(opened.handle);
+      }
     }
     // then the most any change wrote, which is usually the one that made it
     content ||= written(

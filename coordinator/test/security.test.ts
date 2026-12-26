@@ -136,6 +136,33 @@ describe("a hostile repository", () => {
   });
 });
 
+describe("text made to waste time", () => {
+  test("no line keeps the redaction busy", () => {
+    const parts = [
+      "[",
+      "a[",
+      "[]",
+      ".a",
+      "?.",
+      "$",
+      "a.",
+      "x@",
+      "://",
+      "-----BEGIN ",
+      "eyJ",
+      "=",
+      " ",
+    ];
+    for (const name of ["password = ", "token: ", 'api_key="', "", "a://"])
+      for (const part of parts) {
+        const started = performance.now();
+        redact(`${name}$a${part.repeat(20_000 / part.length)}!`);
+        redact(`${name}a[${part.repeat(40)}]!aaaaaaaa`);
+        expect(performance.now() - started).toBeLessThan(1000);
+      }
+  });
+});
+
 describe("a folder that claims to be another", () => {
   function victim() {
     const w = world();

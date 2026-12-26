@@ -52,6 +52,31 @@ function settled(file: string): string {
   return parent === file ? file : path.join(settled(parent), path.basename(file));
 }
 
+/**
+ * Opens a file only if what was opened is really inside the folder, so that swapping a link in
+ * after the check gains nothing. The caller closes it.
+ */
+export function openInside(folder: string, file: string): { handle: number; real: string } | null {
+  if (!fs.existsSync(file)) return null;
+  const handle = fs.openSync(file, "r");
+  try {
+    const real = fs.realpathSync.native(file);
+    const opened = fs.fstatSync(handle, { bigint: true });
+    const checked = fs.statSync(real, { bigint: true });
+    if (
+      opened.isFile() &&
+      opened.ino === checked.ino &&
+      opened.dev === checked.dev &&
+      inside(fs.realpathSync.native(folder), real)
+    )
+      return { handle, real };
+  } catch {
+    // gone or changed since it was opened
+  }
+  fs.closeSync(handle);
+  return null;
+}
+
 /** git's own folder, however Windows lets it be spelled: a file in it can name programs to run */
 const inGit = (relative: string): boolean =>
   relative.split(/[\\/]/).some((part) => /^(\.git|git~\d+)[. ]*$/i.test(part));

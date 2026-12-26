@@ -71,3 +71,11 @@ jobs:
           languages: javascript-typescript, actions
           queries: security-extended
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      # the scan itself passes whatever it finds
+      - name: nothing left open
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts?state=open&ref=$GITHUB_REF" \
+            --jq '.[] | "\(.rule.id) \(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line)"' | tee open.txt
+          test ! -s open.txt
