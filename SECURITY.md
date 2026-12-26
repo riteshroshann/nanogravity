@@ -12,6 +12,8 @@ A living record of what was attacked, what broke and what is still open. Found s
 | An imported memory | No | `importFolder`, `EventShape`, `projectFile` |
 | Files in `~/.artifacts` | Partly: checked by hash and shape | `Vault.read`, `projectFile` |
 | Maths in a document | No | KaTeX with links, html and long macros off, set after DOMPurify has cleaned the page |
+| A tracker or whiteboard in an imported memory | No | `Tracker.merge`, `impossible`, `importScene` |
+| Agents writing to the tracker and whiteboard | Only in their project, under their own name, never past your approval | `Tracker.agent`, `allowed`, `applyItem` |
 | Messages from a panel | Partly: known methods, known settings | `DIRECT`, `Settings` |
 | Agents reading the memory over MCP | Only for the project they run in | `find` in `mcp.ts` |
 | Claude settings a folder brings | Only after you say so, once per folder | `trusts` in `view.ts` |
@@ -20,7 +22,7 @@ Nothing listens on the network. The extension itself sends nothing out; Claude C
 
 ## Fixed
 
-Each was reproduced first. The test for each is in `coordinator/test/security.test.ts` and failed before the fix, unless noted.
+Each was reproduced first. The test for each is in `coordinator/test/security.test.ts`, and failed before the fix unless noted.
 
 | # | Severity | What went wrong | Root cause | Fix |
 |---|---|---|---|---|
@@ -49,12 +51,28 @@ Each was reproduced first. The test for each is in `coordinator/test/security.te
 | 23 | Low | The installer said "done" after a failed step, and a `pet.json` holding `null` stopped the extension | Results weren't checked | They are. By reading; the installer was only parsed |
 | 24 | High | One short line in a file, `token: a[` and some forty more brackets, stopped the memory for good | A pattern that finds secrets took twice as long for about every bracket | The pattern reads each character one way. The first fix still hung on `[.a[.a`; the test now times every pair of such pieces |
 | 25 | Low | Between checking a saved file and reading it, a link could be swapped in | The name was checked, then opened again | What was opened is what is checked. Not timed live |
+| 26 | High | An import could approve, finish or remove items you already had, signed as you | Its lines were replayed like any other | An import only adds. What it signs as you says "you (imported)" |
+| 27 | High | More than 500 open items in a finished cycle stopped the tracker from opening | A limit meant for callers also held for its own rule | Only callers have the limit |
+| 28 | High | An agent could fill the log until it was too large to read, for good | Reading had a limit, writing had none | Writing stops well below what can be read, and agents stop at half |
+| 29 | High | Taking a secret out could make a text too long to read back, and the change was lost without a word | The limit was checked before, not after | Cut after; and nothing is written that can't be read again |
+| 30 | High | A damaged whiteboard looked like an empty one, and the first stroke replaced it | Damaged and missing were treated the same, as in 16 | It is set aside and you are told |
+| 31 | Medium | One imported item due before it started broke every refresh | Rules between fields held only for new changes | What can't be true is skipped when the log is read |
+| 32 | Medium | An old commit finished an item again after you reopened it | It was only marked as seen when it changed something | Whoever moved the item last wins |
+| 33 | Medium | A comment by one agent could look like your approval to the next | Text wasn't set apart from the tracker's own lines | It is set in and contained |
+| 34 | Medium | An item's title, written by an agent, became part of a prompt of yours | The title was pasted into it | Prompts name the key only; titles are one line |
+| 35 | Medium | An agent could turn an item waiting for you into a note, off the board | Only its state was guarded | So is its type |
+| 36 | Low | A secret typed on the whiteboard reached the disk | Only what agents read was cleaned | Text is cleaned when saved |
+| 37 | Low | An agent could sign with a name that looks like yours | Spaces and invisible characters were kept | Plain letters only |
+| 38 | Low | Approval asked for in the moment an agent finished something came too late | It was checked before writing | It is checked again on every replay |
 
-Numbers 1 to 14 are from the first pass. 15 to 23 are from two reviewers who then attacked the result, and broke fixes 4, 7, 9 and 10 on the way. CodeQL then found 24 and 25, in code an earlier check had passed.
+Numbers 1 to 14 are from the first pass. 15 to 23 are from two reviewers who then attacked the result, and broke fixes 4, 7, 9 and 10 on the way. CodeQL then found 24 and 25, in code an earlier check had passed. 26 to 38 are from a reviewer who attacked the tracker and whiteboard before they were first pushed. The tests for them were written with the fixes, not before.
 
 ## Checked, nothing found
 
 - Secret removal: 4,000 random secrets in random surroundings.
+- Your approval: 300 random moves by agents and commits, and no gated item was finished, cancelled or let go.
+- The tracker's log: 3,000 random and broken lines, and it still opens, twice with the same result.
+- The whiteboard asks nothing of the network, under the CSP it ships with.
 - Paths: 4,000 random ones, none leaves the project.
 - SQL: every value is bound; only fixed text is ever joined in.
 - Messages from agents are sanitized, can't load anything and can't navigate the panel.
@@ -62,20 +80,23 @@ Numbers 1 to 14 are from the first pass. 15 to 23 are from two reviewers who the
 
 ## Before every push
 
-`just audit`, on this machine: known holes in dependencies with `bun audit`, secrets over the whole history with gitleaks, and an SBOM in `dist`. `just check` runs format, lint, types and all tests. Nothing runs on GitHub, so nothing there can be turned against the repo; the price is that a push nobody checked isn't caught.
+`just audit`, on this machine: known holes in dependencies with `bun audit`, secrets over the whole history with gitleaks, an SBOM in `dist`, and a stop at any licence that isn't permissive. `just check` runs format, lint, types and all tests. Nothing runs on GitHub, so nothing there can be turned against the repo; the price is that a push nobody checked isn't caught.
 
 ## Still open
 
 - **Threads act as you.** They start in Claude Code's auto mode. Its permission checks are the boundary, not this extension.
 - **The memory is plain text** in your user folder. Any program running as you can read it. Use disk encryption.
 - **Secret removal knows patterns.** A password in a sentence, or in a picture, is kept.
+- **Approval binds agents that use the tracker's tools.** One with a shell runs as you and could write the log itself.
+- **Text in the tracker is still text.** An agent reads what another wrote. It is marked as quoted, and that is a request, not a wall.
+- **Pictures on the whiteboard** aren't searched for secrets.
 - **An Obsidian vault** is only a folder. Projects can't see each other in Obsidian's graph, search or links, but a community plugin you turn on can read anything you can. Obsidian asks before it runs plugins a repository brings.
 - **The title bar script** is loaded from `~/.antigravity-ui` into the editor's window. A program running as you could change it.
-- **`install.ps1` takes the latest** version of each marketplace extension, and the companion from `main`.
+- **`install.ps1` takes the latest** version of each program and marketplace extension, and the companion from `main`.
 - **Antigravity's own agent**, if you connect it, can name any project to read, because it runs in no folder.
 - **Git's own settings can point at a network path**, such as an included file. Reading such a repository would make Windows sign in to that host. The editor's own git does the same in a folder you trust.
 - **A project's id is all it takes** to be taken for it. It is random, and sits in its `.git/config` and in exports.
 - **Making an isolated thread** runs the repository's own hooks and filters, as git normally does.
 - **No size limit** on the memory as a whole.
 - **After a crash**, a project can say it is open elsewhere for as long as another program holds the old process number. Restarting Windows ends it.
-- **Not tested:** macOS and Linux, and clicking through the panels in the live editor.
+- **Not tested:** macOS and Linux. The tracker, whiteboard and launcher were clicked through in the live editor; the older panels weren't.
