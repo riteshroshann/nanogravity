@@ -15,7 +15,7 @@ A living record of what was attacked, what broke and what is still open. Found s
 | A tracker or whiteboard in an imported memory | No | `Tracker.merge`, `impossible`, `importScene` |
 | Agents writing to the tracker and whiteboard | Only in their project, under their own name, never past your approval | `Tracker.agent`, `allowed`, `applyItem` |
 | Messages from a panel | Partly: known methods, known settings | `DIRECT`, `Settings` |
-| Agents reading the memory over MCP | Only for the project they run in | `find` in `mcp.ts` |
+| Agents reading the memory over MCP | Only for the project they run in, and none can be named | `here` in `tools.ts`, `mcp.ts` |
 | Claude settings a folder brings | Only after you say so, once per folder | `trusts` in `view.ts` |
 
 Nothing listens on the network. The extension itself sends nothing out; Claude Code, `gh` and links you click do.
@@ -64,15 +64,32 @@ Each was reproduced first. The test for each is in `coordinator/test/security.te
 | 36 | Low | A secret typed on the whiteboard reached the disk | Only what agents read was cleaned | Text is cleaned when saved |
 | 37 | Low | An agent could sign with a name that looks like yours | Spaces and invisible characters were kept | Plain letters only |
 | 38 | Low | Approval asked for in the moment an agent finished something came too late | It was checked before writing | It is checked again on every replay |
+| 39 | High | A line in the log could remove your items, change the project's rules or reword your comments, whoever signed it | The rules held when an agent wrote, not when the log was read back | The replay takes those from you only |
+| 40 | High | An agent could change what an item says after you approved it, and the approval stayed | Only the state was guarded | Title, text and links are closed once you approve, and so is the kind of a gated item |
+| 41 | High | A tag, a brief or a near miss of a secret, repeated often enough, stopped the memory for half a minute or for good | Three more patterns read the same text over and over, as in 24 | Each part has a longest length. The tests time them |
+| 42 | High | Two windows saving one whiteboard at once: what you had just deleted or changed came back as it was | Excalidraw numbers restored shapes above the ones on the screen, so the older copy won | The newer shape wins. Tested by `scripts/whiteboard.ts` with two windows |
+| 43 | Medium | An agent in no folder could read any project by naming it | The MCP server took a project's name | It takes none. The price is that Antigravity's own agent, which runs in no folder, gets no memory |
+| 44 | Medium | A new repository inside a known folder was taken for a part of it, and its agent read the outer project's memory | The nearest known folder was enough | A repository of its own is a project of its own |
+| 45 | Medium | An item could show a conversation from another project that had touched one of its files | Mentions were looked up by file only | Only this project's conversations count |
+| 46 | Medium | An imported item's id could write a line of your prompt | Ids were trusted | Only ids of the right shape are quoted |
+| 47 | Low | Text could turn around or hide what follows it, and a due date a thousand years away made the roadmap that wide | Invisible characters and any year were kept | Both are refused |
+| 48 | Low | An agent could sign with a name that reads like yours, by its brackets and spaces | 37 allowed too much | Names are matched against yours after cleaning |
+| 49 | Low | `PASSWORD_VALUE=`, basic sign-ins, and secrets in a whiteboard's links, names and library were kept | The patterns ended at the name, and only text was cleaned | All are taken out |
+| 50 | Low | A whiteboard file could bring a web page, a picture to fetch, or things that are no shapes and stop it from opening | Excalidraw's file was opened as it came | Pages become boxes, pictures must travel inside the file, and the rest is dropped. Tested by `scripts/attack.ts` |
+| 51 | Low | A link on an item could open a file outside the project, after you clicked it | The panel's general way to open files was used | Links on items have their own, which stays inside |
 
-Numbers 1 to 14 are from the first pass. 15 to 23 are from two reviewers who then attacked the result, and broke fixes 4, 7, 9 and 10 on the way. CodeQL then found 24 and 25, in code an earlier check had passed. 26 to 38 are from a reviewer who attacked the tracker and whiteboard before they were first pushed. The tests for them were written with the fixes, not before.
+Numbers 1 to 14 are from the first pass. 15 to 23 are from two reviewers who then attacked the result, and broke fixes 4, 7, 9 and 10 on the way. CodeQL then found 24 and 25, in code an earlier check had passed. 26 to 38 are from a reviewer who attacked the tracker and whiteboard before they were first pushed. The tests for them were written with the fixes, not before. 39 to 51 are from the next round: five reviewers and a script that attacks the real panels. The tests for them were run against the code before the fixes, and failed there.
+
+14 has no test of its own; `bun audit` watches it.
 
 ## Checked, nothing found
 
 - Secret removal: 4,000 random secrets in random surroundings.
 - Your approval: 300 random moves by agents and commits, and no gated item was finished, cancelled or let go.
 - The tracker's log: 3,000 random and broken lines, and it still opens, twice with the same result.
-- The whiteboard asks nothing of the network, under the CSP it ships with.
+- The tracker, Artifacts and the whiteboard, filled with 35 hostile texts, links and files, everything clicked: no script ran, nothing was asked of the network, no link left the project. Each is tried under the CSP it ships with and again without it, so the cleaning has to hold alone (`just attack`).
+- The MCP server: 400 random calls, and it neither stopped nor left the project. Four programs writing one log at once lost nothing.
+- A tracker of 3,000 items opens in about 1.5 seconds and saves a change in about 50 ms.
 - Paths: 4,000 random ones, none leaves the project.
 - SQL: every value is bound; only fixed text is ever joined in.
 - Messages from agents are sanitized, can't load anything and can't navigate the panel.
@@ -80,7 +97,7 @@ Numbers 1 to 14 are from the first pass. 15 to 23 are from two reviewers who the
 
 ## Before every push
 
-`just audit`, on this machine: known holes in dependencies with `bun audit`, secrets over the whole history with gitleaks, an SBOM in `dist`, and a stop at any licence that isn't permissive. `just check` runs format, lint, types and all tests. Nothing runs on GitHub, so nothing there can be turned against the repo; the price is that a push nobody checked isn't caught.
+`just hooks` once, and git runs these on this machine before each push, and stops it if one fails: `just check` for format, lint, types and all tests, and `just audit` for known holes in dependencies, secrets over the whole history, an SBOM in `dist`, and a stop at any licence that isn't permissive. Two packages have terms of their own and were read by hand: `khroma` (MIT, by its licence file) and Anthropic's agent SDK. No workflow runs on GitHub, so none there can be turned against the repo; the price is that a push from a clone without the hook isn't caught.
 
 ## Still open
 
@@ -93,7 +110,6 @@ Numbers 1 to 14 are from the first pass. 15 to 23 are from two reviewers who the
 - **An Obsidian vault** is only a folder. Projects can't see each other in Obsidian's graph, search or links, but a community plugin you turn on can read anything you can. Obsidian asks before it runs plugins a repository brings.
 - **The title bar script** is loaded from `~/.antigravity-ui` into the editor's window. A program running as you could change it.
 - **`install.ps1` takes the latest** version of each program and marketplace extension, and the companion from `main`.
-- **Antigravity's own agent**, if you connect it, can name any project to read, because it runs in no folder.
 - **Git's own settings can point at a network path**, such as an included file. Reading such a repository would make Windows sign in to that host. The editor's own git does the same in a folder you trust.
 - **A project's id is all it takes** to be taken for it. It is random, and sits in its `.git/config` and in exports.
 - **Making an isolated thread** runs the repository's own hooks and filters, as git normally does.

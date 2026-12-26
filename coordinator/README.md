@@ -12,7 +12,7 @@ You need the Claude Code extension, installed and signed in.
 just install
 ```
 
-Reload the window and press `Ctrl+Alt+C`, or use the Coordinator icon in the activity bar, the editor's title or the status bar. The status bar also tells you what is running and what is waiting on you.
+Reload the window and press `Ctrl+Alt+C`, or use the Coordinator icon in the activity bar or the editor's title. If you keep the status bar, which this workspace hides, it tells you what is running and what is waiting on you.
 
 ## How it works
 
@@ -38,7 +38,7 @@ The other half. Artifacts remembers everything you do with agents on this machin
 - **Search** goes by words and by meaning, over everything, in a fraction of a second, without a network.
 - **Notes and files** keep every version, with changes, branches and a way back.
 - **Maths** is typeset, whether you write LaTeX (`$\sqrt{S_{AA} S_{BB}}$`) or just type `sqrt(S_AA S_BB)`. Only what you see changes, never the file.
-- **Brief** is one page any agent can read before it starts. New threads get what matters from earlier work by themselves, and "Let agents use this" connects them through a small local server: Claude Code reads only the project it works in, and Antigravity's own agent, which runs in no folder, names the one it means.
+- **Brief** is one page any agent can read before it starts. New threads get what matters from earlier work by themselves, and "Let agents use this" connects them through a small local server: Claude Code reads the project it works in, and no other.
 
 A project keeps its identity when you move, rename or clone it. Everything sits in `~/.artifacts` as plain JSONL, Markdown and gzipped files named by their hash; the SQLite index can be deleted and rebuilds itself. Export a project as a folder and import it on another machine, where it joins the project that is open.
 

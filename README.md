@@ -7,13 +7,14 @@
   <img alt="The tracker: a board with five columns, from backlog to done" src="docs/board-light.png">
 </picture>
 
-A whole place to build things in, on top of a stock Antigravity. No fork, no server, no account. The look is one `settings.json` and a 340-line script, the rest is one extension, and everything you make in it is a plain file on your disk.
+A whole place to build things in, on top of a stock Antigravity. No fork, no server, no account of its own. The look is one `settings.json` and a 370-line script, the rest is one extension, and everything you make in it is a plain file on your disk.
 
 ## install
 
 Windows. One script, from a bare machine to all of it:
 
 ```
+winget install Git.Git    # if you don't have it
 git clone https://github.com/riteshroshann/nanogravity
 cd nanogravity
 powershell -ExecutionPolicy Bypass -File install.ps1
@@ -47,7 +48,7 @@ More in [coordinator/](coordinator/README.md).
 
 ## security
 
-I attacked my own thing and quite a lot broke. All 38 holes are in [SECURITY.md](SECURITY.md) with the cause, the fix and what is still open, and the attacks became tests. It is not "secure". It's a list you can check.
+I attacked my own thing and quite a lot broke. All 51 holes are in [SECURITY.md](SECURITY.md) with the cause, the fix and what is still open, and the attacks became tests. It is not "secure". It's a list you can check.
 
 ## notes
 
