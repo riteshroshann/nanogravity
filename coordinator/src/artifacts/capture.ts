@@ -346,7 +346,7 @@ export class Capture {
       "SELECT id FROM events WHERE artifact = ? ORDER BY at DESC LIMIT 1",
       artifact,
     );
-    const place = mentioned(content) ?? this.folders[0];
+    const place = mentioned(content);
     this.memory.ingest(
       place
         ? (this.memory.vault.owner(path.join(place, "x")) ?? this.memory.vault.resolve(place))

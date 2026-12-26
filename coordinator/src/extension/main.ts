@@ -84,9 +84,7 @@ function remember(context: vscode.ExtensionContext, dist: string): void {
     // its icon in the top bar leads straight to it
     view.onDidChangeVisibility(({ visible }) => visible && panel.show()),
     vscode.workspace.onDidChangeWorkspaceFolders(() => void client.ask.folders(folders())),
-    vscode.commands.registerCommand("artifacts.open", (project?: unknown) =>
-      panel.show(typeof project === "string" ? project : null),
-    ),
+    vscode.commands.registerCommand("artifacts.open", () => panel.show()),
     vscode.window.registerWebviewPanelSerializer("artifacts", {
       async deserializeWebviewPanel(restored) {
         panel.attach(restored);

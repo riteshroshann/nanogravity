@@ -30,5 +30,6 @@ An Antigravity and VS Code extension in two halves: one coordinator conversation
 - Motion lives in `src/ui/motion.tsx` and marks real events only. What was there when you arrived never animates.
 - Everything is bundled, so every dependency is a dev dependency.
 - The memory is append-only: an event is never changed once written, and the same happening always gets the same id. Change the schema by raising `SCHEMA`, which rebuilds the index from the vault.
+- Artifacts shows and searches only the project of the open folder. Never add a view across projects.
 - Secrets are redacted before anything touches the disk, mirrored notes included.
 - The pet is `src/ui/pet/`: `animals.ts` holds the drawings, `art.ts` poses them, `sheets.ts` bakes the frames at build time, `brain.ts` picks the pose. The choice lives in `~/.coordinator/pet.json`, not in settings, so a page, a chat and the title bar all follow it. A new animal goes in `ANIMALS` (`src/shared/types.ts`), `animals.ts`, the keybindings and the list in `titlebar.js`, in the same order.

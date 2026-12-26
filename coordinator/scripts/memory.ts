@@ -1,4 +1,4 @@
-// draws the memory page over a real memory folder: bun scripts/memory.ts <folder>
+// draws the memory page over a real memory folder: bun scripts/memory.ts <folder> [scenes] [project]
 import { mkdirSync } from "node:fs";
 import type { Page } from "playwright-core";
 import { Embedder } from "../src/artifacts/embed";
@@ -8,11 +8,12 @@ import { Vault } from "../src/artifacts/vault";
 import { Views } from "../src/artifacts/views";
 import { browser, mount, SIZES, type Theme } from "./page";
 
-const [root = "", only = ""] = process.argv.slice(2);
+const [root = "", only = "", name = ""] = process.argv.slice(2);
 const memory = new Memory(new Vault(root), new Embedder("media/model.bin"));
-const views = new Views(memory, () => null);
-const { projects } = views.overview();
-const busiest = [...projects].sort((a, b) => b.sessions - a.sessions)[0];
+let here: string | null = null;
+const views = new Views(memory, () => here);
+const busiest = views.overview().projects.sort((a, b) => b.sessions - a.sessions);
+here = (busiest.find((p) => p.name === name) ?? busiest[0])?.id ?? null;
 const problems: string[] = [];
 mkdirSync(".shots/memory", { recursive: true });
 
@@ -25,8 +26,7 @@ async function open(theme: Theme, size: keyof typeof SIZES, name: string): Promi
     let answer: object;
     try {
       const own = views as unknown as Record<string, (...args: unknown[]) => unknown>;
-      const result =
-        method === "landing" ? { project: null, connected: false } : own[method]?.(...args);
+      const result = method === "connected" ? false : own[method]?.(...args);
       answer = { id, result };
     } catch (error) {
       answer = { id, error: String(error) };
@@ -34,48 +34,34 @@ async function open(theme: Theme, size: keyof typeof SIZES, name: string): Promi
     await page.evaluate((a) => window.postMessage(a, "*"), answer).catch(() => {});
   });
   await mount(page, theme, "artifacts");
-  await page.waitForSelector(".moment");
+  await page.waitForSelector(".fold");
   return page;
 }
 
 const tab = (label: string) => (page: Page) =>
   page.getByRole("button", { name: label, exact: true }).click();
-const pick = async (page: Page) => {
-  const show = page.getByLabel("Show the list");
-  if (await show.isVisible()) await show.click();
-  await page
-    .locator(`.memory-project[title="${busiest?.folder.replaceAll("\\", "\\\\")}"]`)
-    .click();
-  await page.waitForSelector(".moment");
-};
-
 const scenes: Record<string, (page: Page) => Promise<void>> = {
-  everything: async () => {},
-  project: pick,
+  board: async () => {},
+  timeline: tab("Timeline"),
   decisions: tab("Decisions"),
   library: async (page) => {
-    await pick(page);
-    await tab("Notes and files")(page);
+    await tab("Files")(page);
     await page.locator(".segments button").nth(1).click();
   },
   brief: async (page) => {
-    await pick(page);
-    await tab("Brief")(page);
+    await page.getByLabel("Project options").click();
+    await page.getByText("Brief for agents").click();
   },
   session: async (page) => {
-    await page.locator(".moment.session").first().click();
+    await page.locator(".talk-open").first().click();
     await page.waitForSelector(".turn");
   },
   search: async (page) => {
-    const show = page.getByLabel("Show the list");
-    if (await show.isVisible()) await show.click();
-    await page.getByLabel("Search", { exact: true }).fill("wolf animation smooth");
-    const hide = page.getByLabel("Hide the list");
-    if (page.viewportSize()?.width === SIZES.narrow[0]) await hide.click();
+    await page.getByLabel("Search this project").fill("what changed in the design");
     await page.waitForSelector(".hit");
   },
   file: async (page) => {
-    await tab("Notes and files")(page);
+    await tab("Files")(page);
     await page.locator(".segments button").nth(1).click();
     const row = page.locator(".moment", { hasText: /[4-9] versions/ }).first();
     await row.click();
@@ -83,8 +69,7 @@ const scenes: Record<string, (page: Page) => Promise<void>> = {
     await page.waitForSelector(".diff");
   },
   write: async (page) => {
-    await pick(page);
-    await tab("Notes and files")(page);
+    await tab("Files")(page);
     await page.getByRole("button", { name: "New note" }).click();
     await page
       .locator(".editor textarea")

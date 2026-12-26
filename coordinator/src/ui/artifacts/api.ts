@@ -82,7 +82,7 @@ export function useAnswer<T>(question: () => Promise<T>, key: string, live = tru
 export const remember = (state: unknown): void => vscode.setState(state);
 export const remembered = <T>(): T | undefined => vscode.getState() as T | undefined;
 
-export function connect(toast: (text: string) => void, open: (project: string) => void): void {
+export function connect(toast: (text: string) => void): void {
   tell = toast;
   outside.copy = copy;
   outside.openUrl = (url) => void attempt(ask.openUrl(url));
@@ -90,10 +90,6 @@ export function connect(toast: (text: string) => void, open: (project: string) =
   window.addEventListener("message", ({ data }: MessageEvent<News>) => {
     if ("changed" in data) {
       for (const change of changes) change();
-      return;
-    }
-    if ("open" in data) {
-      open(data.open);
       return;
     }
     const question = waiting.get(data.id);

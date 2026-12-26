@@ -251,8 +251,9 @@ describe("identity", () => {
     const w = world();
     const from = w.vault.resolve(w.folder("old"));
     const into = w.vault.resolve(w.folder("new"));
+    const old = w.vault.get(from);
+    if (old) w.vault.save({ ...old, mergedInto: into });
     note(w, from, "Ship the pelican feature");
-    w.views.merge(from, into);
     expect(w.vault.list().map((p) => p.id)).toEqual([into]);
     expect(w.views.artifacts(into)).toHaveLength(1);
     expect(w.views.search("pelican", into)[0]?.entry.project).toBe(into);
@@ -474,4 +475,130 @@ test("a pack tells the story, and the session that opens it branches from there"
   next.write(next.ask(prompt));
   await w.capture.readTranscript(next.file);
   expect(w.views.session("s3")?.session).toMatchObject({ parent: "s1", parentEvent: "s1-6:0" });
+});
+
+/** two projects, each with a document of its own, and one conversation from each */
+async function pair(w: World) {
+  const make = async (name: string) => {
+    const cwd = w.folder(name);
+    const project = w.vault.resolve(cwd);
+    const h = history(w.home, name, cwd);
+    h.write(
+      h.ask(`Plan the ${name} launch`),
+      ...h.created(path.join(cwd, `${name}.md`), `# The ${name} plan\n\nShip ${name} first.\n`),
+      ...h.decide(`When does ${name} ship?`, "Friday"),
+      h.reply(`The ${name} plan is written.`),
+    );
+    await w.capture.readTranscript(h.file);
+    return { cwd, project, h };
+  };
+  return { alpha: await make("alpha"), beta: await make("beta") };
+}
+
+/** what a board shows, as names */
+const shown = (w: World, project: string) => {
+  const board = w.views.board(project);
+  return {
+    papers: board.papers.map((p) => p.title),
+    documents: board.documents,
+    sessions: board.sessions.map((s) => [s.session.id, s.papers.map((p) => p.title)]),
+  };
+};
+
+describe("one project at a time", () => {
+  test("a board, search and decisions hold only their own project", async () => {
+    const w = world();
+    const { alpha, beta } = await pair(w);
+    for (const [own, name] of [
+      [alpha, "alpha"],
+      [beta, "beta"],
+    ] as const) {
+      const title = `The ${name} plan`;
+      expect(shown(w, own.project)).toEqual({
+        papers: [title],
+        documents: 1,
+        sessions: [[name, [title]]],
+      });
+      const hits = w.views.search("plan launch ship", own.project);
+      expect(hits.length).toBeGreaterThan(0);
+      expect(new Set(hits.map((h) => h.entry.project))).toEqual(new Set([own.project]));
+      expect(w.views.decisions(own.project).map((d) => d.title)).toEqual([
+        `When does ${name} ship?`,
+      ]);
+    }
+  });
+
+  test("a conversation from elsewhere brings only the document it changed here", async () => {
+    const w = world();
+    const { alpha, beta } = await pair(w);
+    alpha.h.write(
+      alpha.h.ask("Tell beta about it"),
+      ...alpha.h.created(path.join(beta.cwd, "handover.md"), "# Handover\n\nOver to you.\n"),
+    );
+    await w.capture.readTranscript(alpha.h.file);
+    const board = shown(w, beta.project);
+    expect(board.papers.sort()).toEqual(["Handover", "The beta plan"]);
+    expect(board.documents).toBe(2);
+    expect(board.sessions).toEqual([["beta", ["The beta plan"]]]);
+    expect(w.views.brief(beta.project)).not.toContain("alpha");
+    expect(w.views.decisions(beta.project)).toHaveLength(1);
+    const found = w.views.search("alpha beta handover", beta.project);
+    expect(found.map((h) => h.sessionTitle)).not.toContain("Plan the alpha launch");
+    expect(w.views.artifact(beta.project, "file:handover.md")?.versions[0]?.session).toBeNull();
+    const rows = w.views.timeline(beta.project, null).days.flatMap((d) => d.rows);
+    expect(rows.map((r) => r.type).sort()).toEqual(["files", "session"]);
+    expect(shown(w, alpha.project).papers).toEqual(["The alpha plan"]);
+  });
+
+  test("a file outside every project is not one of its files", async () => {
+    const w = world();
+    const { alpha } = await pair(w);
+    alpha.h.write(...alpha.h.created(path.join(w.dir, "loose.md"), "# Loose\n"));
+    await w.capture.readTranscript(alpha.h.file);
+    expect(shown(w, alpha.project).papers).toEqual(["The alpha plan"]);
+  });
+
+  test("a file made to hold secrets is never previewed", async () => {
+    const w = world();
+    const { alpha } = await pair(w);
+    const file = write(path.join(alpha.cwd, "secrets.md"), "# Keys\n\nhunter2 is the password\n");
+    alpha.h.write(...alpha.h.created(file, fs.readFileSync(file, "utf8")));
+    await w.capture.readTranscript(alpha.h.file);
+    expect(JSON.stringify(w.views.board(alpha.project))).not.toContain("hunter2");
+  });
+
+  test("a subagent's document belongs to the conversation that sent it", async () => {
+    const w = world();
+    const { alpha, beta } = await pair(w);
+    const sub = history(w.home, "alpha/subagents/agent-1", alpha.cwd);
+    sub.write(
+      sub.ask("Write up the research"),
+      ...sub.created(path.join(alpha.cwd, "research.md"), "# Research\n\nFindings.\n"),
+    );
+    await w.capture.readTranscript(sub.file);
+    const board = shown(w, alpha.project);
+    expect(board.sessions).toHaveLength(1);
+    expect(board.sessions[0]?.[0]).toBe("alpha");
+    expect([...(board.sessions[0]?.[1] ?? [])].sort()).toEqual(["Research", "The alpha plan"]);
+    expect(shown(w, beta.project).papers).toEqual(["The beta plan"]);
+  });
+});
+
+test("a document is named and opened by what it says", async () => {
+  const w = world();
+  const cwd = w.folder("app");
+  for (const [name, content] of [
+    ["heading.md", "# The **big** idea\n\nIt starts here.\n"],
+    ["matter.md", "---\nlayout: post\n---\n\n# After the matter\n\nBody text.\n"],
+    ["page.html", "<head><title>Launch page</title><style>p{}</style></head><p>Hello there</p>"],
+    ["bare.txt", "No heading at all.\n"],
+  ] as const)
+    await w.capture.readFile(write(path.join(cwd, name), content));
+  const papers = w.views.board(w.vault.resolve(cwd)).papers;
+  expect(Object.fromEntries(papers.map((p) => [p.artifact.path, [p.title, p.start]]))).toEqual({
+    "heading.md": ["The big idea", "It starts here."],
+    "matter.md": ["After the matter", "Body text."],
+    "page.html": ["Launch page", "Hello there"],
+    "bare.txt": ["bare.txt", "No heading at all."],
+  });
 });
