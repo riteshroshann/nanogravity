@@ -146,6 +146,17 @@ const Line = z.object({
 /** what an item says it is */
 const SAID = ["title", "body", "links"] as const;
 const changed = (a: unknown, b: unknown): boolean => JSON.stringify(a) !== JSON.stringify(b);
+
+/** plain letters only: a name that merely looks like the owner's is a lie too */
+function signed(called: string, otherwise: string): string {
+  const by = called
+    .replace(/[^\w.-]+/g, " ")
+    .trim()
+    .slice(0, 40)
+    .trim();
+  const [first = ""] = by.toLowerCase().match(/[a-z\d]+/) ?? [];
+  return !first || RESERVED.has(first) ? otherwise : by;
+}
 const isOwner = (by: string): boolean => by === YOU || by === IMPORTED;
 const isState = (field: { name: string }): boolean => field.name === "state";
 
@@ -154,6 +165,9 @@ function unique<T>(list: T[]): T[] {
 }
 
 type Thing = Record<string, unknown>;
+
+const partOf = ({ parent }: Item): string[] => (parent ? [parent] : []);
+const waitsFor = ({ blockedBy }: Item): string[] => blockedBy;
 
 /** NANO for nanogravity, MSD for my-second-draft */
 export function keyFor(name: string): string {
@@ -177,6 +191,8 @@ export class Tracker {
   private moments = new Map<string, Moment[]>();
   private project: { key: string; rules: Rule[] } | null = null;
   private count = 0;
+  /** cycles from another copy, which nothing here moves into by itself */
+  private foreign = new Set<string>();
 
   constructor(
     file: string,
@@ -193,6 +209,7 @@ export class Tracker {
       this.seen.clear();
       for (const map of [this.items, this.cycles, this.views, this.comments, this.moments])
         map.clear();
+      this.foreign.clear();
       this.project = null;
       this.count = 0;
       lines = this.log.read() ?? [];
@@ -255,14 +272,7 @@ export class Tracker {
       throw new Error("That is too much at once. Save it in smaller parts.");
     if (this.log.used > AGENT.full)
       throw new Error("The tracker is nearly full, so only the owner can add to it.");
-    // plain letters only: a name that merely looks like the owner's is a lie too
-    const by =
-      called
-        .replace(/[^\w.-]+/g, " ")
-        .trim()
-        .slice(0, 40)
-        .trim() || "agent";
-    return this.write(RESERVED.has(by.toLowerCase()) ? "agent" : by, edits);
+    return this.write(signed(called, "agent"), edits);
   }
 
   /** a commit that names items: "fixes NANO-4" finishes it, a bare NANO-4 means it was begun */
@@ -290,7 +300,8 @@ export class Tracker {
   settle(today = dayOf()): void {
     if (!this.rules.includes("carry") || this.log.used > 0.99) return;
     const cycles = this.allCycles();
-    const next = currentCycle(cycles, today) ?? cycles.find((c) => c.start > today);
+    const own = cycles.filter((c) => !this.foreign.has(c.id));
+    const next = currentCycle(own, today) ?? own.find((c) => c.start > today);
     if (!next) return;
     const over = new Set(cycles.filter((c) => c.end < today).map((c) => c.id));
     const left = this.all().filter((i) => i.cycle && over.has(i.cycle) && !isFinished(i.state));
@@ -310,7 +321,9 @@ export class Tracker {
       const change = parse(line);
       if (!change || change.on === "project" || this.seen.has(change.id)) return [];
       if (this.things(change.on).has(change.target)) return [];
-      return [change.by.trim().toLowerCase() === YOU ? { ...change, by: IMPORTED } : change];
+      const by = isOwner(change.by.trim().toLowerCase()) ? IMPORTED : signed(change.by, "import");
+      // a cycle has no owner to show, so its line says where it came from
+      return [{ ...change, by: change.on === "cycle" ? IMPORTED : by }];
     });
     this.log.append(fresh);
     this.sync();
@@ -320,11 +333,14 @@ export class Tracker {
   private write(by: string, edits: Edit[], id?: string): Written {
     this.sync();
     const at = Date.now();
+    // each is checked as if those before it were already there
+    const draft = new Map<string, Thing>();
     const changes = edits.flatMap((edit): Change[] => {
       const { on, target } = edit;
       if (!KINDS.includes(on)) throw new Error("There is no such thing to change.");
       const made = on === "project" ? "project" : (target ?? randomUUID());
-      const set = this.checked(by, on, target, made, edit.set);
+      const set = this.checked(by, on, target, made, edit.set, draft);
+      draft.set(made, { ...draft.get(made), ...set });
       return Object.keys(set).length
         ? [{ id: id ?? randomUUID(), at, by, on, target: made, set }]
         : [];
@@ -367,7 +383,14 @@ export class Tracker {
   }
 
   /** what may be written: the right shape, about things that exist, by someone who may */
-  private checked(by: string, on: On, target: string | undefined, made: string, given: unknown) {
+  private checked(
+    by: string,
+    on: On,
+    target: string | undefined,
+    made: string,
+    given: unknown,
+    draft: Map<string, Thing>,
+  ) {
     const known = target !== undefined;
     if (on !== "project" && known && !this.things(on).has(target))
       throw new Error("That isn't here any more.");
@@ -375,8 +398,10 @@ export class Tracker {
     if (!parsed.success) throw new Error(explain(parsed.error));
     const set = parsed.data as Thing;
     if (by !== YOU && by !== "rule") this.allowed(on, target, set);
-    if (on === "item") this.fits(made, set);
-    const wrong = on !== "project" && impossible(on, { ...this.things(on).get(made), ...set });
+    if (on === "item") this.fits(made, set, draft);
+    const wrong =
+      on !== "project" &&
+      impossible(on, { ...this.things(on).get(made), ...draft.get(made), ...set });
     if (wrong) throw new Error(wrong);
     if (on === "comment" && set.item && !this.item(set.item as string))
       throw new Error("That item isn't here any more.");
@@ -410,11 +435,11 @@ export class Tracker {
   }
 
   /** no item inside itself, waiting on itself, or tied to something that isn't there */
-  private fits(made: string, set: Thing): void {
+  private fits(made: string, set: Thing, draft: Map<string, Thing>): void {
     const parent = set.parent as string | null | undefined;
     if (parent) {
       if (!this.item(parent)) throw new Error("The item it should be part of isn't here.");
-      if (this.reaches(parent, made, (i) => (i.parent ? [i.parent] : [])))
+      if (this.reaches(parent, made, partOf, draft))
         throw new Error("An item can't be part of itself.");
     }
     if (set.cycle && !this.cycles.has(set.cycle as string))
@@ -426,11 +451,16 @@ export class Tracker {
       if (other === made) throw new Error("An item can't be tied to itself.");
       else if (!this.items.has(other)) throw new Error("One of those items isn't here any more.");
     for (const other of (set.blockedBy as string[]) ?? [])
-      if (this.reaches(other, made, (i) => i.blockedBy))
+      if (this.reaches(other, made, waitsFor, draft))
         throw new Error("Those two would wait for each other forever.");
   }
 
-  private reaches(from: string, to: string, next: (item: Item) => string[]): boolean {
+  private reaches(
+    from: string,
+    to: string,
+    next: (item: Item) => string[],
+    draft?: Map<string, Thing>,
+  ): boolean {
     const seen = new Set<string>();
     const left = [from];
     for (let at = left.pop(); at; at = left.pop()) {
@@ -438,7 +468,7 @@ export class Tracker {
       if (seen.has(at)) continue;
       seen.add(at);
       const item = this.items.get(at);
-      if (item) left.push(...next(item));
+      if (item) left.push(...next({ ...item, ...draft?.get(at) }));
     }
     return false;
   }
@@ -499,6 +529,9 @@ export class Tracker {
     const known = things.get(target) as Thing | undefined;
     if ((!known && lacks(on, set)) || impossible(on, { ...known, ...set })) return;
     if (on === "comment") this.told(change, known as Comment | undefined);
+    if (on === "cycle")
+      if (by === IMPORTED) this.foreign.add(target);
+      else if (by === YOU) this.foreign.delete(target);
     things.set(target, { goal: "", removed: false, ...known, ...set, id: target });
   }
 
@@ -517,6 +550,10 @@ export class Tracker {
     const next = set as Partial<Item>;
     let item = this.items.get(target);
     if (impossible("item", { ...item, ...set })) return;
+    // two programs can each write half of a circle
+    if (next.parent && this.reaches(next.parent, target, partOf)) delete next.parent;
+    if (next.blockedBy)
+      next.blockedBy = next.blockedBy.filter((other) => !this.reaches(other, target, waitsFor));
     // the owner may have gated it in the moment this was written
     if (item?.gate && !isOwner(by)) {
       delete next.gate;
