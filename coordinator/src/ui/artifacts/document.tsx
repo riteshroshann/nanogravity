@@ -7,6 +7,7 @@ import { Menu } from "../menu";
 import { ask, attempt, copy, useAnswer } from "./api";
 import { Diff } from "./diff";
 import { back, go, place, show } from "./nav";
+import { paper } from "./paper";
 import { clock, dayOf, lines, when, who } from "./words";
 
 /** writing on the left, how it reads on the right */
@@ -259,6 +260,14 @@ export function Document({
     setPicked(saved.version);
     return true;
   };
+  const download = async (kind: "pdf" | "doc") => {
+    // a note is Markdown, whatever its title ends in
+    const title = note ? `${artifact.title}.md` : artifact.title;
+    // what paper() refuses is said the same way as what the editor refuses
+    const work = async () =>
+      ask.saveDocument(kind, title, paper(kind, title, content?.content ?? ""));
+    await attempt(work(), (saved) => (saved ? "Saved" : null));
+  };
   // carrying on from an old version starts a branch, so neither line is lost
   const branch = tip ? shown.branch : `branch ${new Set(versions.map((v) => v.branch)).size + 1}`;
 
@@ -303,6 +312,18 @@ export function Document({
               >
                 Put back
               </button>
+            )}
+            {content?.content && (
+              <Menu
+                label="Download"
+                align="end"
+                trigger="Download"
+                class="button"
+                entries={[
+                  { label: "PDF", run: () => download("pdf") },
+                  { label: "Word", run: () => download("doc") },
+                ]}
+              />
             )}
             <Menu
               label="Document options"

@@ -30,7 +30,7 @@ Each was reproduced first. The test for each is in `coordinator/test/security.te
 | 2 | Critical | Opening or saving in a repository ran programs named in its `.git/config`, through `fsmonitor`, signature checks and missing objects | Git was asked with the repository's own settings | `readGit()` turns each off and never fetches |
 | 3 | High | A thread could give every session a new folder to read, by sharing it | Shared files counted as folders the owner added | Only the owner widens access |
 | 4 | High | "Put back" could write outside the project after an import | Paths were joined without a check, and the page chose the file | `Vault.place` keeps paths and links inside; the memory names the file |
-| 5 | High | An import with two projects merged into each other stopped Artifacts from starting, for good | Merges were followed without end | Loops end; imports can't bring merges |
+| 5 | High | An import with two projects merged into each other stopped Snow from starting, for good | Merges were followed without end | Loops end; imports can't bring merges |
 | 6 | High | An import could claim a folder on this machine | `project.json` was copied as it came | Imports bring no folders and join the open project |
 | 7 | High | An agent in one project could read every other project's memory | The MCP server took any project's name or any id | It answers for the project it runs in, and in an unknown folder it answers nothing |
 | 8 | Medium | A link in a repository brought in private files from elsewhere | Links were followed | The real path must be in the project |
@@ -102,7 +102,7 @@ Numbers 1 to 14 are from the first pass. 15 to 23 are from two reviewers who the
 - Secret removal: 4,000 random secrets in random surroundings.
 - Your approval: 300 random moves by agents and commits, and no gated item was finished, cancelled or let go.
 - The tracker's log: 3,000 random and broken lines, and it still opens, twice with the same result.
-- The tracker, Artifacts and the whiteboard, filled with 35 hostile texts, links and files, everything clicked: no script ran, nothing was asked of the network, no link left the project. Each is tried under the CSP it ships with and again without it, so the cleaning has to hold alone (`just attack`).
+- The tracker, Snow and the whiteboard, filled with 35 hostile texts, links and files, everything clicked: no script ran, nothing was asked of the network, no link left the project. Each is tried under the CSP it ships with and again without it, so the cleaning has to hold alone (`just attack`).
 - The MCP server: 400 random calls, and it neither stopped nor left the project. Four programs writing one log at once lost nothing.
 - A tracker of 3,000 items opens in about 1.5 seconds and saves a change in about 50 ms.
 - Paths: 4,000 random ones, none leaves the project.

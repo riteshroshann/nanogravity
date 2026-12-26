@@ -1,12 +1,12 @@
 # Coordinator
 
-An Antigravity and VS Code extension: one coordinator conversation that starts, tracks and reports on many Claude Code threads; Artifacts, a local memory of all agent work on this machine; and a tracker and a whiteboard for each project. For Ritesh's own daily use. Good means it never loses work, never hides a failure, and looks native in the editor's theme.
+An Antigravity and VS Code extension: one coordinator conversation that starts, tracks and reports on many Claude Code threads; Snow, a local memory of all agent work on this machine; and a tracker and a whiteboard for each project. For Ritesh's own daily use. Good means it never loses work, never hides a failure, and looks native in the editor's theme.
 
 ## Commands
 
 - `just check`: build, format check, lint, types and tests (must pass before any commit)
 - `just shots`: draw every screen into `.shots`; look at them after any UI change
-- `just memory <folder>`: draw the Artifacts screens over a real memory folder
+- `just memory <folder>`: draw the Snow screens over a real memory folder
 - `just tracker`, `just whiteboard`: use each the way a person would, then draw it into `.shots`; run after touching either
 - `just attack`: fill every panel with hostile content and count what gets out; run after touching what a panel shows
 - `just chat-pet`: redraw the frames of the pet for Claude Code chats, then validate and test it
@@ -39,7 +39,7 @@ An Antigravity and VS Code extension: one coordinator conversation that starts, 
 - The memory is append-only: an event is never changed once written, and the same happening always gets the same id. Change the schema by raising `SCHEMA`, which rebuilds the index from the vault.
 - The tracker's state is only ever a replay of its log. A rule about who may do what belongs in the replay, not just before the write, and a line that can't be true is skipped, never thrown on: a throw there locks the owner out.
 - `Tracker.change` is the owner and only the page calls it. Everything else goes through `Tracker.agent`.
-- Artifacts, the tracker and the whiteboard show and search only the project of the open folder. Never add a view across projects.
+- Snow, the tracker and the whiteboard show and search only the project of the open folder. Never add a view across projects.
 - One project, one Obsidian vault. Never open a folder that holds several projects, never write over a `.obsidian` that is there, and never force Obsidian to close: it writes its vault list from memory, so `register` runs only once it is gone.
 - Secrets are redacted before anything touches the disk, mirrored notes included.
 - A repository, an import, agent text and page messages are hostile until checked. Programs start through `program()`, git reads through `readGit()`, project paths go through `Vault.place`, quoted text through `contain`. Every attack that ever worked is a test in `test/security.test.ts` and a row in the repo's `SECURITY.md`.

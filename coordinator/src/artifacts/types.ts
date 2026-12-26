@@ -271,6 +271,8 @@ export interface Desk {
   copy(text: string): void;
   /** asks where, and writes a picture of the whiteboard there */
   saveImage(kind: "png" | "svg", base64: string): void;
+  /** asks where, and saves a document there. False when the owner changes their mind */
+  saveDocument(kind: "pdf" | "doc", title: string, html: string): boolean;
   /** opens a new Claude chat that knows everything up to this moment */
   continueFrom(event: string): void;
   /** the same context on the clipboard, for any other agent */

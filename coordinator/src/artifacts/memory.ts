@@ -199,7 +199,8 @@ export class Memory {
 
   /** a prompt that opened a context pack names the moment it carries on from */
   private continued(event: Event): Event[] {
-    const from = event.kind === "prompt" && event.text?.match(/\(artifacts:([^\s)]+)\)/)?.[1];
+    const from =
+      event.kind === "prompt" && event.text?.match(/\((?:snow|artifacts):([^\s)]+)\)/)?.[1];
     const source = from
       ? this.one<{ session: string | null }>("SELECT session FROM events WHERE id = ?", from)
           ?.session

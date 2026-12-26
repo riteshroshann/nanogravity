@@ -10,6 +10,7 @@ import { redact } from "../src/artifacts/redact";
 import { Vault } from "../src/artifacts/vault";
 import { Views } from "../src/artifacts/views";
 import { vaultOf } from "../src/engine/obsidian";
+import { fileName, sheet, toPdf } from "../src/engine/paper";
 import { Tracker } from "../src/tracker/tracker";
 import { addDays, dayOf, type Edit } from "../src/tracker/types";
 import { Whiteboard } from "../src/tracker/whiteboard";
@@ -359,3 +360,23 @@ describe("folders around a project", () => {
     expect(vaultOf(docs, { vaults })).toBe("a");
   });
 });
+
+test("a downloaded document runs nothing, asks for nothing, and has a name Windows takes", async () => {
+  let asked = 0;
+  const server = Bun.serve({
+    port: 0,
+    fetch: () => {
+      asked++;
+      return new Response("x");
+    },
+  });
+  const at = server.url.href;
+  const target = path.join(base, "out.pdf");
+  const evil = `<h1>Kite</h1><img src="${at}a"><script src="${at}b"></script><style>@import "${at}c";p{background:url(${at}d)}</style><p>hi</p><iframe src="${at}e"></iframe>`;
+  await toPdf(sheet('x</title><script>fetch("/")</script>', evil, ""), target);
+  server.stop(true);
+  expect(asked).toBe(0);
+  expect(fs.readFileSync(target).subarray(0, 5).toString()).toBe("%PDF-");
+  expect(fileName('..\\a/b:c*?"<>|\u0000.md')).toBe("a b c");
+  expect(fileName("...")).toBe("document");
+}, 60_000);

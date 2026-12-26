@@ -165,7 +165,7 @@ export function pack(
   const folder = vault.folder(row.project);
   const head = [
     `# ${view?.session.title ?? row.title}\n`,
-    `This is the memory of earlier work, kept by Artifacts. It ends at ${date(row.at)}. The project is ${vault.get(row.project)?.name} in \`${folder}\`${commit ? `, and the code was at commit \`${commit.slice(0, 10)}\`` : ""}. Files may have changed since, so read them before you rely on this.\n`,
+    `This is the memory of earlier work, kept by Snow. It ends at ${date(row.at)}. The project is ${vault.get(row.project)?.name} in \`${folder}\`${commit ? `, and the code was at commit \`${commit.slice(0, 10)}\`` : ""}. Files may have changed since, so read them before you rely on this.\n`,
     summary ? section("What came before", clip(full(views, summary), 24_000)) : "",
     section(
       "Decisions",
@@ -211,7 +211,7 @@ export function pack(
   fs.writeFileSync(file, `${text.join("\n").trim()}\n`);
   // the reference lets the memory join the new session to this moment. An imported id could say
   // anything, and this is said in your name
-  const reference = /^[\w:@.-]+$/.test(id) ? `\n(artifacts:${id})` : "";
+  const reference = /^[\w:@.-]+$/.test(id) ? `\n(snow:${id})` : "";
   return {
     file,
     prompt: `Read ${file.replaceAll("\\", "/")} first. It holds the context of earlier work up to one moment; carry on from there.${reference}\n\n`,

@@ -45,32 +45,37 @@ async function tokens(css: string): Promise<string> {
 const builds = await Promise.all([
   ...Object.entries(PROGRAMS).map(([name, entry]) => program(entry, name)),
   ...Object.entries(PAGES).map(([name, entry]) => script(entry, name)),
-  Bun.build({
-    entrypoints: ["src/ui/styles.css"],
-    outdir: "dist",
-    naming: "ui.css",
-    external: ["*.woff2"],
-    plugins: [
-      {
-        // katex names every font three times, for browsers this never meets
-        name: "woff2 only",
-        setup(build) {
-          build.onLoad({ filter: /katex\.min\.css$/ }, async ({ path }) => ({
-            contents: (await Bun.file(path).text()).replace(
-              /,url\([^)]+\.(?:woff|ttf)\) format\("[^"]+"\)/g,
-              "",
-            ),
-            loader: "css",
-          }));
-          build.onLoad({ filter: /tracker[\\/]styles\.css$/ }, async ({ path }) => ({
-            contents: await tokens(await Bun.file(path).text()),
-            loader: "css",
-          }));
+  ...[
+    ["src/ui/styles.css", "ui.css"],
+    ["src/ui/print.css", "print.css"],
+  ].map(([entry = "", naming = ""]) =>
+    Bun.build({
+      entrypoints: [entry],
+      outdir: "dist",
+      naming,
+      external: ["*.woff2"],
+      plugins: [
+        {
+          // katex names every font three times, for browsers this never meets
+          name: "woff2 only",
+          setup(build) {
+            build.onLoad({ filter: /katex\.min\.css$/ }, async ({ path }) => ({
+              contents: (await Bun.file(path).text()).replace(
+                /,url\([^)]+\.(?:woff|ttf)\) format\("[^"]+"\)/g,
+                "",
+              ),
+              loader: "css",
+            }));
+            build.onLoad({ filter: /tracker[\\/]styles\.css$/ }, async ({ path }) => ({
+              contents: await tokens(await Bun.file(path).text()),
+              loader: "css",
+            }));
+          },
         },
-      },
-    ],
-    minify,
-  }),
+      ],
+      minify,
+    }),
+  ),
 ]);
 // the whiteboard is a program of its own: React, and parts that load when they are needed
 await Bun.build({

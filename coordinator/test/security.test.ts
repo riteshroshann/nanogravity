@@ -229,7 +229,7 @@ describe("a hostile import", () => {
     const w = world();
     const id = w.vault.resolve(w.folder("mine"));
     const root = forged(w.dir, { [id.toUpperCase()]: {} });
-    expect(() => w.views.importFolder(root)).toThrow("no artifacts");
+    expect(() => w.views.importFolder(root)).toThrow("export from Snow");
     w.vault.reload();
     expect(w.vault.get(id)?.folders).toHaveLength(1);
   });

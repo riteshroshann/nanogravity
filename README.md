@@ -30,7 +30,7 @@ One button in the title bar opens all of it. Everything is about the project you
 |---|---|---|
 | **Tracker** | `Ctrl+Alt+T` | board, list, cycles, roadmap, ideas, insights. keyboard first, in its own window |
 | **Whiteboard** | `Ctrl+Alt+W` | Excalidraw, one board per project, saves itself |
-| **Artifacts** | `Ctrl+Alt+A` | every conversation, decision and file version, searchable by meaning |
+| **Snow** | `Ctrl+Alt+A` | every conversation, decision and file version, searchable by meaning. any document downloads as PDF or Word |
 | **Coordinator** | `Ctrl+Alt+C` | one conversation that runs many Claude Code threads |
 | **Obsidian** | | the project's graph, one vault per project |
 | **Pet** | | a pixel wolf that acts out what Claude is doing. or 23 others |
@@ -48,7 +48,7 @@ More in [coordinator/](coordinator/README.md).
 
 ## security
 
-I attacked my own thing and quite a lot broke. All 51 holes are in [SECURITY.md](SECURITY.md) with the cause, the fix and what is still open, and nearly all the attacks became tests. It is not "secure". It's a list you can check.
+I attacked my own thing and quite a lot broke. All 64 holes are in [SECURITY.md](SECURITY.md) with the cause, the fix and what is still open, and nearly all the attacks became tests. It is not "secure". It's a list you can check.
 
 ## notes
 

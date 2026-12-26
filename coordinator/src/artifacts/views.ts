@@ -666,7 +666,7 @@ export class Views implements Api {
 
   exportProject(project: string, folder: string): string {
     const name = this.vault.get(project)?.name.replace(/[^\p{L}\p{N}]+/gu, "-") ?? "project";
-    const target = path.join(folder, `${name}-artifacts-${localDay(Date.now())}`);
+    const target = path.join(folder, `${name}-snow-${localDay(Date.now())}`);
     if (fs.existsSync(target)) throw new Error(`${path.basename(target)} is already there.`);
     for (const member of this.vault.family(project))
       fs.cpSync(this.vault.dir(member), path.join(target, "projects", member), { recursive: true });
@@ -702,7 +702,7 @@ export class Views implements Api {
       added += this.memory.index(id, fresh);
       added += this.trackers.importFrom(source, id);
     }
-    if (!found) throw new Error("There are no artifacts in that folder.");
+    if (!found) throw new Error("That folder isn't an export from Snow.");
     return added;
   }
 
@@ -818,7 +818,7 @@ function excerpt(text: string, words: string[]): string {
   return `${start ? "…" : ""}${flat.slice(start, start + 240)}`;
 }
 
-const PORTABLE = `# Exported artifacts
+const PORTABLE = `# Exported from Snow
 
 Everything here is plain and yours. \`brief.md\` is the short version, for a person or any agent.
 
@@ -828,5 +828,5 @@ Everything here is plain and yours. \`brief.md\` is the short version, for a per
 - \`projects/<id>/tracker.jsonl\`: the tracker, one line for each change. Reading it from the top gives every item.
 - \`projects/<id>/whiteboard.excalidraw\`: the whiteboard, which https://excalidraw.com opens too.
 
-To bring it back, choose Import in Artifacts and pick this folder.
+To bring it back, choose Import in Snow and pick this folder.
 `;

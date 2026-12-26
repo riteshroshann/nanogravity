@@ -4,6 +4,7 @@ import path from "node:path";
 import * as vscode from "vscode";
 import type { DeskHost } from "../artifacts/types";
 import { remote } from "../artifacts/vault";
+import { fileName, printed, sheet, toPdf, WORD } from "../engine/paper";
 import type { Item } from "../tracker/types";
 import type { Agents } from "./agents";
 import type { MemoryClient } from "./memory";
@@ -13,6 +14,7 @@ export class Desk {
   constructor(
     private memory: MemoryClient,
     private agents: Agents,
+    private dist: string,
     private openPage: (page: "artifacts" | "tracker", id: string) => void,
   ) {}
 
@@ -51,6 +53,33 @@ export class Desk {
         filters: { Pictures: [kind] },
       });
       if (target) await vscode.workspace.fs.writeFile(target, Buffer.from(base64, "base64"));
+    },
+
+    saveDocument: async (kind, title, html) => {
+      if (kind !== "pdf" && kind !== "doc") throw new Error("That can't be saved as this.");
+      const downloads = path.join(os.homedir(), "Downloads");
+      const target = await vscode.window.showSaveDialog({
+        defaultUri: vscode.Uri.file(
+          path.join(
+            fs.existsSync(downloads) ? downloads : os.homedir(),
+            `${fileName(title)}.${kind}`,
+          ),
+        ),
+        filters: kind === "pdf" ? { PDF: ["pdf"] } : { Word: ["doc"] },
+      });
+      if (!target) return false;
+      // a page brings its own styles
+      const css = kind === "doc" ? WORD : printed(this.dist);
+      const page = sheet(title, html, /\.html?$/i.test(title) ? "" : css);
+      if (kind === "pdf")
+        await vscode.window.withProgress(
+          { location: vscode.ProgressLocation.Notification, title: "Making the PDF" },
+          () => toPdf(page, target.fsPath),
+        );
+      // Word reads a web page as a document of its own
+      else fs.writeFileSync(target.fsPath, `\uFEFF${page}`);
+      await vscode.commands.executeCommand("revealFileInOS", target);
+      return true;
     },
 
     continueFrom: async (event: string) => {
@@ -141,7 +170,7 @@ export class Desk {
       }
       const sure = await confirm(
         "Let your agents use this memory and the tracker?",
-        "This adds a local server called artifacts to Claude Code's user settings. Its chats can then look things up, save notes, keep the tracker and draw on the whiteboard, only in the project they run in. What they look up goes to their model like the rest of a chat. New chats pick it up.",
+        "This adds a local server called snow to Claude Code's user settings. Its chats can then look things up, save notes, keep the tracker and draw on the whiteboard, only in the project they run in. What they look up goes to their model like the rest of a chat. New chats pick it up.",
         "Connect",
       );
       if (sure) await this.agents.connect();
@@ -165,14 +194,14 @@ export class Desk {
 // only the key: a title may be an agent's words, and these prompts are the owner's
 
 const doIt = (item: Item): string =>
-  `Work on ${item.key} from this project's tracker. Read all of it with the artifacts tool task, then set it to doing. While you work, comment on what you find and decide. ${
+  `Work on ${item.key} from this project's tracker. Read all of it with the snow tool task, then set it to doing. While you work, comment on what you find and decide. ${
     item.gate
       ? "It needs my approval, so when it is finished and checked, leave it in review and tell me what to look at."
       : "When it is finished and checked, set it to done."
   }`;
 
 const splitIt = (item: Item): string =>
-  `Split up ${item.key} from this project's tracker. Read it with the artifacts tool task and look at the code it touches. Then add its parts with save_tasks: each small enough to check by itself, with this item as the parent, what has to come first in blockedBy, and how to tell that it is done in the body. Don't start on any of them.`;
+  `Split up ${item.key} from this project's tracker. Read it with the snow tool task and look at the code it touches. Then add its parts with save_tasks: each small enough to check by itself, with this item as the parent, what has to come first in blockedBy, and how to tell that it is done in the body. Don't start on any of them.`;
 
 async function openClaude(session?: string, prompt?: string): Promise<void> {
   try {
@@ -227,7 +256,7 @@ export class MemoryTree implements vscode.TreeDataProvider<vscode.TreeItem> {
       const item = new vscode.TreeItem(p.name);
       item.id = p.id;
       item.tooltip = p.folder;
-      item.command = { command: "artifacts.open", title: "Open" };
+      item.command = { command: "snow.open", title: "Open" };
       return item;
     });
   }

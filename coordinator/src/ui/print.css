@@ -1,0 +1,128 @@
+/* a document on paper: the same type as on screen, black on white */
+@import "katex/dist/katex.min.css";
+@font-face {
+  font-family: "Archivo";
+  src: url("fonts/archivo-latin-wdth-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("fonts/archivo-latin-wdth-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+}
+@page {
+  size: A4;
+  margin: 22mm 20mm;
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    color: #777;
+    font-family: "Archivo", sans-serif;
+    font-size: 8.5pt;
+  }
+}
+body {
+  margin: 0;
+  color: #1a1a1a;
+  font-family: "YouTube Marquee", "Archivo", "Segoe UI", sans-serif;
+  font-size: 11pt;
+  font-stretch: 80%;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 1.5em 0 0.5em;
+  break-after: avoid;
+  font-stretch: 70%;
+  font-weight: 650;
+  line-height: 1.25;
+}
+h1 {
+  font-size: 21pt;
+}
+h2 {
+  font-size: 15pt;
+}
+h3,
+h4 {
+  font-size: 12pt;
+}
+body > :first-child {
+  margin-top: 0;
+}
+p,
+ul,
+ol,
+table,
+pre,
+blockquote {
+  margin: 0 0 0.9em;
+}
+ul,
+ol {
+  padding-left: 1.6em;
+}
+li {
+  margin: 0.25em 0;
+}
+li:has(> input) {
+  margin-left: -1.3em;
+  list-style: none;
+}
+a {
+  color: #005fb8;
+}
+blockquote {
+  padding-left: 1em;
+  border-left: 3px solid #ddd;
+  color: #555;
+}
+code,
+pre {
+  font:
+    9pt / 1.5 Consolas,
+    monospace;
+}
+code {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #f3f3f3;
+}
+pre {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #f6f6f6;
+  white-space: pre-wrap;
+}
+pre code {
+  padding: 0;
+  background: none;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+  vertical-align: top;
+}
+tr,
+blockquote,
+.katex-display {
+  break-inside: avoid;
+}
+thead {
+  display: table-header-group;
+}
+hr {
+  border: 0;
+  border-top: 1px solid #ddd;
+}

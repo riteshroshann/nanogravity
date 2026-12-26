@@ -84,9 +84,10 @@ function remember(context: vscode.ExtensionContext, dist: string): void {
   const { host } = new Desk(
     client,
     new Agents(root, dist, findClaude),
+    dist,
     (page, id) => void (page === "tracker" ? tracker : artifacts).show(id),
   );
-  const artifacts = new Panel(context, client, host, { name: "artifacts", title: "Artifacts" });
+  const artifacts = new Panel(context, client, host, { name: "artifacts", title: "Snow" });
   const tracker = new Panel(context, client, host, {
     name: "tracker",
     title: "Tracker",
@@ -106,7 +107,7 @@ function remember(context: vscode.ExtensionContext, dist: string): void {
     // its icon in the top bar leads straight to it
     view.onDidChangeVisibility(({ visible }) => visible && artifacts.show()),
     vscode.workspace.onDidChangeWorkspaceFolders(() => void client.ask.folders(folders())),
-    vscode.commands.registerCommand("artifacts.open", () => artifacts.show()),
+    vscode.commands.registerCommand("snow.open", () => artifacts.show()),
     vscode.commands.registerCommand("tracker.open", () => tracker.show()),
     vscode.commands.registerCommand("whiteboard.open", () => whiteboard.show()),
   );

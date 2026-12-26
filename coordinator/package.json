@@ -81,9 +81,9 @@
         "category": "Coordinator"
       },
       {
-        "command": "artifacts.open",
-        "title": "Open Artifacts",
-        "category": "Artifacts",
+        "command": "snow.open",
+        "title": "Open Snow",
+        "category": "Snow",
         "icon": "$(layers)"
       },
       {
@@ -109,12 +109,12 @@
         "mac": "cmd+alt+c"
       },
       {
-        "command": "artifacts.open",
+        "command": "snow.open",
         "key": "ctrl+alt+a",
         "mac": "cmd+alt+a"
       },
       {
-        "command": "artifacts.open",
+        "command": "snow.open",
         "key": "ctrl+alt+f18"
       },
       {
@@ -352,7 +352,7 @@
         },
         {
           "id": "artifacts",
-          "title": "Artifacts",
+          "title": "Snow",
           "icon": "media/artifacts.svg"
         }
       ]
@@ -380,7 +380,7 @@
       },
       {
         "view": "artifacts.projects",
-        "contents": "What you do in this project is remembered here, on this machine only.\n[Open Artifacts](command:artifacts.open)"
+        "contents": "What you do in this project is remembered here, on this machine only.\n[Open Snow](command:snow.open)"
       }
     ],
     "menus": {
@@ -391,7 +391,7 @@
           "group": "navigation"
         },
         {
-          "command": "artifacts.open",
+          "command": "snow.open",
           "when": "view == artifacts.projects",
           "group": "navigation"
         }

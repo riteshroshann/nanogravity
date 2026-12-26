@@ -148,7 +148,7 @@ export function Board({ project }: { project: string }) {
   return (
     <div class="board">
       {papers.length > 0 && (
-        <Fold title="Artifacts">
+        <Fold title="Documents">
           <Shelf papers={papers} documents={documents} />
         </Fold>
       )}

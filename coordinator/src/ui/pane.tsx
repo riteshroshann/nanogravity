@@ -51,7 +51,7 @@ function Artifacts({ files }: { files: ContextFile[] }) {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Artifacts <Icon name="down" size={12} />
+        Documents <Icon name="down" size={12} />
       </button>
       {open && (
         <div class="shelf">

@@ -53,7 +53,7 @@ function fragment(html: string): DocumentFragment {
 }
 
 /** a message keeps the line breaks its writer typed; a document flows, as its lines were only wrapped */
-function render(text: string, page = false): string {
+export function render(text: string, page = false): string {
   const html = marked.parse(text, { async: false, breaks: !page });
   const clean = DOMPurify.sanitize(html, {
     FORBID_TAGS: ["style", "form", "img", "video", "audio", "svg", "math", "button"],

@@ -1,5 +1,5 @@
 // Two title bar buttons that extensions can't add here: open a folder in a new
-// window, and the launcher, a small panel with the tracker, whiteboard, Artifacts,
+// window, and the launcher, a small panel with the tracker, whiteboard, Snow,
 // Obsidian, the pet and the theme. Each presses a keybinding (keybindings.json, or
 // the Coordinator extension's own), which runs the real command.
 (() => {
@@ -43,7 +43,7 @@
       ['l', 'M9.1 20.8C19.4 14.8 26.1 16.6 20.9 19.9S13.9 23.6 21.2 23.2'],
       ['f', 'M21.2 23.2L21.8 18.6L28.6 7.6L31.8 9.6L25.1 20.5z'],
     ] },
-    { label: 'Artifacts', hint: 'Ctrl+Alt+A', mine: true, keyCode: 129, key: 'F18', shift: false, art: [
+    { label: 'Snow', hint: 'Ctrl+Alt+A', mine: true, keyCode: 129, key: 'F18', shift: false, art: [
       ['o', 'M5 27.1L20 35.8L20 34.2L5 25.5zM20 16.9L35 25.5L20 34.2L5 25.5zM35 27.1L20 35.8L20 34.2L35 25.5z'],
       ['o', 'M5 20.9L20 29.6L20 28L5 19.3zM20 10.7L35 19.3L20 28L5 19.3zM35 20.9L20 29.6L20 28L35 19.3z'],
       ['o', 'M5 14.7L20 23.4L20 21.8L5 13.1zM20 4.5L35 13.1L20 21.8L5 13.1zM35 14.7L20 23.4L20 21.8L35 13.1z'],

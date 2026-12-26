@@ -644,7 +644,7 @@ function History({ item, shown }: { item: Item; shown: Shown }) {
                     ? copy(m.id)
                     : void attempt(ask.openIn("artifacts", `${m.kind}:${m.id}`))
                 }
-                title={m.kind === "commit" ? "Copy the commit's hash" : "Open in Artifacts"}
+                title={m.kind === "commit" ? "Copy the commit's hash" : "Open in Snow"}
               >
                 <Icon name={MENTION[m.kind]} size={14} />
                 <span class="clip">{m.title}</span>

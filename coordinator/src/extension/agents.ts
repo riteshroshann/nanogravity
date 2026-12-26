@@ -6,7 +6,9 @@ import { promisify } from "node:util";
 import { writeAtomic } from "../engine/store";
 
 const run = promisify(execFile);
-const NAME = "artifacts";
+const NAME = "snow";
+/** what it was called before; Claude has artifacts of its own */
+const OLD = "artifacts";
 
 interface Config {
   mcpServers?: Record<string, unknown>;
@@ -31,6 +33,7 @@ export class Agents {
     private claude: () => string,
   ) {
     if (fs.existsSync(this.program)) this.copy();
+    void this.renamed().catch(() => {});
   }
 
   /** kept outside the extension, whose folder changes with every version */
@@ -40,10 +43,23 @@ export class Agents {
 
   get connected(): boolean {
     try {
-      return Boolean(read(this.claudeConfig).mcpServers?.[NAME]);
+      const servers = read(this.claudeConfig).mcpServers;
+      return Boolean(servers?.[NAME] ?? servers?.[OLD]);
     } catch {
       return false;
     }
+  }
+
+  /** whoever was connected under the old name stays connected under the new one */
+  async renamed(): Promise<void> {
+    const old = read(this.claudeConfig).mcpServers?.[OLD] as { args?: unknown[] } | undefined;
+    if (old?.args?.[0] !== this.program) return;
+    if (!read(this.claudeConfig).mcpServers?.[NAME]) await this.connect();
+    await this.remove(OLD);
+  }
+
+  private async remove(name: string): Promise<void> {
+    await run(this.claude(), ["mcp", "remove", "--scope", "user", name], { windowsHide: true });
   }
 
   private copy(): void {
@@ -75,11 +91,12 @@ export class Agents {
   }
 
   async disconnect(): Promise<void> {
-    await run(this.claude(), ["mcp", "remove", "--scope", "user", NAME], { windowsHide: true });
+    for (const name of [NAME, OLD])
+      if (read(this.claudeConfig).mcpServers?.[name]) await this.remove(name);
     // an earlier version connected this one too
     const config = read(this.antigravityConfig);
-    if (!config.mcpServers?.[NAME]) return;
-    delete config.mcpServers[NAME];
+    if (!config.mcpServers?.[OLD]) return;
+    delete config.mcpServers[OLD];
     writeAtomic(this.antigravityConfig, `${JSON.stringify(config, null, 2)}\n`);
   }
 }

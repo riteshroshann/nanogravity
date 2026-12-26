@@ -472,7 +472,7 @@ test("a pack tells the story, and the session that opens it branches from there"
   const text = fs.readFileSync(file, "utf8");
   expect(text).toContain("Add a dark theme to the settings page");
   expect(text).toContain("Which accent colour? **Teal**");
-  expect(prompt).toContain("(artifacts:s1-6:0)");
+  expect(prompt).toContain("(snow:s1-6:0)");
   const next = history(w.home, "s3", cwd);
   next.write(next.ask(prompt));
   await w.capture.readTranscript(next.file);

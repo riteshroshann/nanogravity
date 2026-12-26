@@ -62,10 +62,10 @@ export class MemoryClient {
       else waiting?.done(answer.result);
     });
     worker.on("error", (error: Error) => {
-      console.error("Artifacts stopped", error);
+      console.error("Snow stopped", error);
       this.lose(error);
     });
-    worker.on("exit", () => this.lose(new Error("Artifacts restarted. Try that again.")));
+    worker.on("exit", () => this.lose(new Error("Snow restarted. Try that again.")));
     this.worker = worker;
   }
 
@@ -82,7 +82,7 @@ export class MemoryClient {
 
   call(method: string, args: unknown[]): Promise<unknown> {
     const { worker } = this;
-    if (!worker) return Promise.reject(new Error("Artifacts is starting again. Try in a moment."));
+    if (!worker) return Promise.reject(new Error("Snow is starting again. Try in a moment."));
     const id = this.next++;
     return new Promise((done, failed) => {
       this.waiting.set(id, { done, failed });

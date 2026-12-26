@@ -74,7 +74,7 @@ function Title({ project, overview: { status }, connected, onConnect }: TitlePro
               ),
           },
           {
-            label: status.paused ? "Resume Artifacts" : "Pause Artifacts",
+            label: status.paused ? "Resume Snow" : "Pause Snow",
             run: () => attempt(ask.pause(!status.paused)),
           },
           {
@@ -156,7 +156,7 @@ function App() {
       {!current ? (
         <div class="empty">
           <h2>No project open</h2>
-          <p>Open a folder, and Artifacts shows what was done in it.</p>
+          <p>Open a folder, and Snow shows what was done in it.</p>
         </div>
       ) : project !== current.id ? null : top && !query ? (
         top.type === "session" ? (

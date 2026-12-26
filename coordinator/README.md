@@ -31,13 +31,13 @@ Reload the window and press `Ctrl+Alt+C`, or use the Coordinator icon in the act
 
 If the window closes in the middle of something, the thread says so and offers to continue. If you hit a usage limit, threads park and carry on when it resets.
 
-## Artifacts
+## Snow
 
-The other half. Artifacts remembers everything you do with agents on this machine, by itself, in the background: conversations, reasoning, decisions, every version of every file that changed, commits, plans and notes. Each project keeps to itself: you see the one whose folder is open, its documents on a shelf and its conversations under them, and nothing from anywhere else. Press `Ctrl+Alt+A`.
+The other half. Snow remembers everything you do with agents on this machine, by itself, in the background: conversations, reasoning, decisions, every version of every file that changed, commits, plans and notes. Each project keeps to itself: you see the one whose folder is open, its documents on a shelf and its conversations under them, and nothing from anywhere else. Press `Ctrl+Alt+A`.
 
 - **Timeline** shows half a year at a glance, then day by day. Open a conversation and press Continue: a new Claude chat starts already knowing all of it. You can carry on from any moment in the middle, too.
 - **Search** goes by words and by meaning, over everything, in a fraction of a second, without a network.
-- **Notes and files** keep every version, with changes, branches and a way back.
+- **Notes and files** keep every version, with changes, branches and a way back. Download any of them as a PDF or for Word.
 - **Maths** is typeset, whether you write LaTeX (`$\sqrt{S_{AA} S_{BB}}$`) or just type `sqrt(S_AA S_BB)`. Only what you see changes, never the file.
 - **Brief** is one page any agent can read before it starts. New threads get what matters from earlier work by themselves, and "Let agents use this" connects them through a small local server: Claude Code reads the project it works in, and no other.
 

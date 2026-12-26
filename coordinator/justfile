@@ -22,7 +22,7 @@ build:
 shots: build
     bun scripts/shots.ts
 
-# Draw the Artifacts screens over a memory folder
+# Draw the Snow screens over a memory folder
 memory folder: build
     bun scripts/memory.ts "{{folder}}"
 
