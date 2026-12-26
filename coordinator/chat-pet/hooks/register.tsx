@@ -2,6 +2,7 @@ import type { EngineInterface, Register } from "claude-code";
 import { atom, read, update } from "claude-code";
 
 import type { Mood, Pet, Scene } from "../types";
+import { ANIMALS } from "./frames";
 import { height, hop, placeAt, scene, width } from "./scene";
 
 const HOME: Scene = { mood: "idle", from: 0.08, facing: 1, since: 0 };
@@ -17,7 +18,6 @@ const chosen = atom(
 /** these wait for a person, whatever the permission mode */
 const ASKS = new Set(["AskUserQuestion", "ExitPlanMode"]);
 
-const NAMES = { snow: "a white wolf", wolf: "a gray wolf", corgi: "a corgi", fox: "a fox" };
 const SAYS: Record<Mood, string> = {
   idle: "resting",
   thinking: "thinking along",
@@ -62,7 +62,7 @@ const follow = async ($: EngineInterface) => {
     return;
   }
   const { animal = "snow", habit = "auto" } = pet;
-  if (!(animal in NAMES || animal === "none")) return;
+  if (!(animal in ANIMALS || animal === "none")) return;
   const was = await read($, chosen);
   if (was.animal === animal && was.habit === habit) return;
   await update($, chosen, () => ({ animal, habit }));
@@ -136,7 +136,7 @@ export const register: Register = (on) => {
       <Box>
         <Svg
           source={scene(animal, mood, from, facing)}
-          alt={`Your companion, ${NAMES[animal]}, ${SAYS[mood]}`}
+          alt={`Your companion, ${ANIMALS[animal]}, ${SAYS[mood]}`}
           width={width}
           height={height}
         />

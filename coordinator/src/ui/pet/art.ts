@@ -1,255 +1,19 @@
-// every animal is drawn here, pixel by pixel, from a few parts and one set of moving legs
+// puts the animals together, frame by frame, from their parts and one set of moving legs
 import type { Species } from "../../shared/types";
+import { LOOKS, type Walker, type Whole } from "./animals";
 
-export type { Species };
+export { LOOKS, type Species };
 
 export const WIDTH = 42;
-export const HEIGHT = 30;
-const GROUND = HEIGHT - 2;
+/** rows you see; the two below stay empty, so a neighbouring frame never shows at the edge */
+export const TALL = 30;
+export const HEIGHT = TALL + 2;
+const GROUND = TALL - 2;
 
 export type Pose = "stand" | "walk" | "run" | "sit" | "think" | "howl" | "sleep" | "joy";
 
 /** one letter per pixel; a dot is empty */
 export type Frame = string[][];
-
-interface Look {
-  palette: Record<string, string>;
-  head: string[];
-  /** muzzle to the sky */
-  headUp: string[];
-  body: string[];
-  sitting: string[];
-  tail: string[];
-  tailUp: string[];
-  tailSat: string[];
-  leg: number;
-  /** where the hind and front legs meet the body */
-  hips: [number, number];
-}
-
-const WOLF: Look = {
-  palette: {
-    O: "#23272f",
-    D: "#4d5561",
-    G: "#7f8894",
-    L: "#b4bcc6",
-    W: "#eceff2",
-    F: "#3f4651",
-    N: "#16181d",
-    E: "#f3b53f",
-    P: "#a98088",
-  },
-  head: [
-    "..D...D......",
-    "..DD..DD.....",
-    ".DPD.DPDD....",
-    ".DDDDDDDD....",
-    "DDDGGGGGGD...",
-    "DDGGGGENGG...",
-    "DGGGGGGGGGGNN",
-    "LLGGGWWWWWWWN",
-    "LLLGWWWWWWWW.",
-    ".LLLWWWWW....",
-    "..LLLWW......",
-  ],
-  headUp: [
-    ".........NN.",
-    "........GWN.",
-    ".......GGWW.",
-    "......GGWW..",
-    ".....GGWWW..",
-    "D...GNGWW...",
-    "DDDGGGGWW...",
-    ".DDDGGGWW...",
-    "DDDGGGGLW...",
-    ".DDGGGLLL...",
-    "..DGGLLL....",
-  ],
-  body: [
-    "............DDDDD.",
-    "..DDDDDDDDDDDDDDDD",
-    ".DDDDDDDDDDDDDDDDD",
-    "DDDGGDDDDDGGGGDDGG",
-    "DGGGGGGGGGGGGGGGGL",
-    "GGGGGGGGGGGGGGGLLL",
-    "GGGGGGGGGGGGGLLLLL",
-    "GGGGGLLLLLLGGLLLW.",
-    ".GGG..LLWWWWLLWW..",
-  ],
-  sitting: [
-    ".......DGGGG..",
-    "......DDGGLLL.",
-    ".....DDDGGLLW.",
-    "....DDDGGGLWW.",
-    "...DDDGGGGLWW.",
-    "..DDDGGGGGLWW.",
-    ".DDDGGGGGGLLL.",
-    ".DDGGGGGGGGLG.",
-    "DDGGGGGGGGGGG.",
-    "DDGGGGGGGFGGG.",
-    "DGGGGGGGGFGGG.",
-    "DGGGGGGGLFGGL.",
-    ".GLLLLLLLLLLLL",
-  ],
-  tail: [
-    "........DD",
-    "......DDDG",
-    ".....DDGGG",
-    "....DDGGG.",
-    "...DDGGL..",
-    "..DDGGL...",
-    ".DDGLL....",
-    ".DDLL.....",
-    "..NN......",
-  ],
-  tailUp: [
-    "..DD.......",
-    ".DDDDD.....",
-    "NDDGGDDDDDD",
-    "NNDGGGGGGGG",
-    "..NDLLLLGGG",
-    "....LLLL...",
-  ],
-  tailSat: ["....DD", "NDDDDG", "NNDGGG", ".NLLL."],
-  leg: 7,
-  hips: [2, 13],
-};
-
-const FOX: Look = {
-  ...WOLF,
-  palette: {
-    O: "#3a2018",
-    D: "#b5501f",
-    G: "#df7431",
-    L: "#f2a566",
-    W: "#fff3e6",
-    F: "#6b3420",
-    N: "#1d1513",
-    E: "#df7431",
-    P: "#8a3f34",
-  },
-  head: [
-    "..N...N......",
-    "..DN..ND.....",
-    ".DPD.DPDD....",
-    ".DDGDDGDD....",
-    "DDGGGGGNGG...",
-    "DGGGGGENGG...",
-    "GGGGGGGGGGGNN",
-    "WWGGGWWWWWWW.",
-    ".WWWWWWWWW...",
-    "..WWWWWW.....",
-    "...WWW.......",
-  ],
-  tail: [
-    ".........D",
-    "......DDDG",
-    "....DDDGGG",
-    "..DDDGGGG.",
-    ".DDGGGGG..",
-    ".DGGGGG...",
-    "WWGGGL....",
-    "WWWWL.....",
-    ".WWW......",
-  ],
-  tailUp: [
-    "...DDD.....",
-    ".WDDDDDD...",
-    "WWGGGGGDDDD",
-    "WWWGGGGGGGG",
-    ".WWWLLLLGGG",
-    "...LLLL....",
-  ],
-  tailSat: ["...DDD", "WDDGGG", "WWWGGG", ".WWLL."],
-  leg: 6,
-};
-
-const CORGI: Look = {
-  palette: {
-    O: "#3b2415",
-    D: "#b8691f",
-    G: "#de9038",
-    L: "#f6c98a",
-    W: "#fffaf1",
-    F: "#a55e22",
-    N: "#1f1613",
-    E: "#fffaf1",
-    P: "#f0a9a0",
-  },
-  head: [
-    ".DD....DD....",
-    ".DPD..DPD....",
-    ".DPPD.DPPD...",
-    ".DGPGGGPGD...",
-    ".GGGGWGNGG...",
-    "GGGGWWENGG...",
-    "GGGGGWWGGGNN.",
-    "WGGGWWWWWWWN.",
-    "WWWWWWWWWWW..",
-    "WWWWWWWPP....",
-    ".WWWWW.......",
-  ],
-  headUp: [
-    "........NN..",
-    ".......WWN..",
-    "......GWWW..",
-    ".....GWWW...",
-    "D...GNWWW...",
-    "DD.GGGWWW...",
-    "PDDGGGWW....",
-    "DPDGGGWW....",
-    ".DGGGWWW....",
-    "..GGWWWW....",
-    "..GWWWW.....",
-  ],
-  body: [
-    ".............DGGG.",
-    "...DDDDDDDDDDGGGGG",
-    ".DDDGGGGGGGGGGGGGW",
-    "DDGGGGGGGGGGGGGGWW",
-    "DGGGGGGGGGGGGGGWWW",
-    "WGGGGGGGGGGGGGWWWW",
-    "WWGGGGGGGGGGGGWWWW",
-    "WWGGGGLLLLLLGGWWW.",
-    ".WGGG.WWWWWWWWWW..",
-  ],
-  sitting: [
-    ".......GGGGW..",
-    "......DGGGWWW.",
-    ".....DDGGGWWW.",
-    "....DDGGGGWWW.",
-    "...DDGGGGGWWW.",
-    "..DDGGGGGGWWW.",
-    ".DDGGGGGGGGWW.",
-    ".DGGGGGGGGGWW.",
-    "DDGGGGGGGFGGW.",
-    "WGGGGGGGGFGGW.",
-    "WWGGGGGGWWWWWW",
-  ],
-  tail: ["....DD", "...DGG", "...WGG", "....W."],
-  tailUp: ["..DD..", "..DGGG", "...WGG"],
-  tailSat: [".DD", "DGG", "WWG"],
-  leg: 4,
-  hips: [2, 13],
-};
-
-/** the same wolf in its winter coat */
-const SNOW: Look = {
-  ...WOLF,
-  palette: {
-    O: "#465062",
-    D: "#cdd6df",
-    G: "#e4eaf0",
-    L: "#f2f5f8",
-    W: "#ffffff",
-    F: "#b3bfcc",
-    N: "#1b2029",
-    E: "#4aa3df",
-    P: "#e0b4ba",
-  },
-};
-
-export const LOOKS: Record<Species, Look> = { wolf: WOLF, snow: SNOW, corgi: CORGI, fox: FOX };
 
 const blank = (): Frame => Array.from({ length: HEIGHT }, () => Array(WIDTH).fill("."));
 
@@ -258,10 +22,18 @@ function put(frame: Frame, x: number, y: number, color: string): void {
   if (row && x >= 0 && x < WIDTH) row[Math.round(x)] = color;
 }
 
+const wide = (part: string[]): number => Math.max(0, ...part.map((row) => row.length));
+
 function stamp(frame: Frame, part: string[], x: number, y: number): void {
   for (const [dy, row] of part.entries())
     for (const [dx, color] of [...row].entries())
       if (color !== ".") put(frame, x + dx, y + dy, color);
+}
+
+interface Legs {
+  fur: string;
+  paw: string;
+  wide: number;
 }
 
 /** a leg from hip to paw; `swing` moves the paw, `lift` raises it, and the knee follows */
@@ -270,20 +42,19 @@ function leg(
   hip: { x: number; y: number },
   swing: number,
   lift: number,
-  colors: { fur: string; paw: string },
+  { fur, paw, wide }: Legs,
   hind: boolean,
 ): void {
-  const paw = GROUND - lift;
-  const length = Math.max(1, paw - hip.y);
+  const floor = GROUND - lift;
+  const length = Math.max(1, floor - hip.y);
   for (let y = 0; y <= length; y++) {
     const t = y / length;
     const bend = Math.sin(t * Math.PI) * (hind ? -1 : 0.6) * (lift ? 1.6 : 0.8);
     const x = Math.round(hip.x + swing * t + bend);
-    const width = t < 0.45 && hind ? 4 : 3;
-    const color = t > 0.72 ? colors.paw : colors.fur;
-    for (let i = 0; i < width; i++) put(frame, x + i, hip.y + y, color);
+    const across = t < 0.45 && hind ? wide + 1 : wide;
+    for (let i = 0; i < across; i++) put(frame, x + i, hip.y + y, t > 0.72 ? paw : fur);
   }
-  put(frame, Math.round(hip.x + swing) + 3, paw, colors.paw);
+  put(frame, Math.round(hip.x + swing) + wide, floor, paw);
 }
 
 /** a one-pixel edge around everything, so the animal reads on any theme */
@@ -299,15 +70,39 @@ function outline(frame: Frame): Frame {
   );
 }
 
-const closed = (head: string[]): string[] =>
-  head.map((row, y) => {
-    const eye = head[y]?.indexOf("EN") ?? -1;
-    const under = head[y + 1]?.indexOf("EN") ?? -1;
+/** the whole picture leaning: nose up when positive, nose down when negative */
+function tilted(frame: Frame, amount: number): Frame {
+  if (!amount) return frame;
+  const out = blank();
+  for (const [y, row] of frame.entries())
+    for (const [x, color] of row.entries())
+      if (color !== ".")
+        put(out, x, Math.min(GROUND, y - Math.round(((x - WIDTH / 2) / 12) * amount)), color);
+  return out;
+}
+
+/** eyes shut: what is above the last row of an eye takes the colour beside it */
+const closed = (part: string[]): string[] =>
+  part.map((row, y) => {
+    const eye = row.indexOf("EN");
+    const under = part[y + 1]?.indexOf("EN") ?? -1;
     if (eye >= 0) return `${row.slice(0, eye)}DD${row.slice(eye + 2)}`;
-    return under >= 0 && row[under + 1] === "N"
-      ? `${row.slice(0, under + 1)}G${row.slice(under + 2)}`
-      : row;
+    if (under >= 0 && row[under + 1] === "N")
+      return `${row.slice(0, under + 1)}G${row.slice(under + 2)}`;
+    const keys = [...row];
+    for (const [x, key] of keys.entries())
+      if (key === "E" || (key === "I" && (part[y + 1]?.[x] === "I" || part[y - 1]?.[x] !== "I")))
+        keys[x] = keys[x - 1] ?? key;
+    return keys.join("");
   });
+
+const paws = ({ legs: [fur, paw, far] = ["G", "W", "F"], stout }: Walker) => {
+  const wide = stout ? 4 : 3;
+  return { near: { fur, paw, wide }, far: { fur: far, paw: far, wide } };
+};
+
+/** where the body starts from the left */
+const LEFT = 14;
 
 interface Stance {
   /** paw swing and lift: near hind, near front, far hind, far front */
@@ -318,62 +113,89 @@ interface Stance {
   tail?: "low" | "up";
   tailY?: number;
   blink?: boolean;
+  tilt?: number;
 }
 
-function standing(look: Look, stance: Stance): Frame {
+const headAt = ({ head, headAt = { x: 9, y: 4 - head.length } }: Walker) => headAt;
+
+function standing(look: Walker, stance: Stance): Frame {
   const frame = blank();
   const rise = stance.rise ?? 0;
   const top = GROUND - look.leg - look.body.length + 2 - rise;
-  const left = 12;
-  const near = { fur: "G", paw: look === FOX ? "N" : "W" };
-  const far = { fur: "F", paw: look === FOX ? "N" : "F" };
+  const { near, far } = paws(look);
   const [hind, front] = look.hips;
   const hipY = top + look.body.length - 3;
-  const at = (hip: number, i: number) => ({ x: left + hip + i, y: hipY });
+  const at = (hip: number, i: number) => ({ x: LEFT + hip + i, y: hipY });
   const [nh = [0, 0], nf = [0, 0], fh = [0, 0], ff = [0, 0]] = stance.legs;
   leg(frame, at(hind, 2), fh[0], fh[1] + rise, far, true);
   leg(frame, at(front, 1), ff[0], ff[1] + rise, far, false);
-  const tail = stance.tail === "up" ? look.tailUp : look.tail;
-  const width = tail[0]?.length ?? 0;
-  stamp(frame, tail, left - width + 2, top + (stance.tail === "up" ? 0 : 2) + (stance.tailY ?? 0));
-  stamp(frame, look.body, left, top);
+  const up = stance.tail === "up" && look.tailUp;
+  const tail = up || look.tail;
+  const tailTop = up ? 3 - up.length : (look.tailAt ?? 2);
+  stamp(frame, tail, LEFT - wide(tail) + 2, top + tailTop + (stance.tailY ?? 0));
+  stamp(frame, look.body, LEFT, top);
   leg(frame, at(hind, -1), nh[0], nh[1] + rise, near, true);
   leg(frame, at(front, -1), nf[0], nf[1] + rise, near, false);
+  const { x, y } = headAt(look);
   const head = stance.blink ? closed(look.head) : look.head;
-  stamp(frame, head, left + 13 + (stance.headX ?? 0), top - 7 + (stance.headY ?? 0));
-  return outline(frame);
+  stamp(frame, head, LEFT + x + (stance.headX ?? 0), top + y + (stance.headY ?? 0));
+  return outline(tilted(frame, stance.tilt ?? 0));
 }
 
-function seated(
-  look: Look,
-  { up = false, blink = false, tail = 0, headY = 0, headX = 0 } = {},
-): Frame {
+interface Seat {
+  up?: boolean;
+  blink?: boolean;
+  tail?: number;
+  headX?: number;
+  headY?: number;
+}
+
+function seated(look: Walker, seat: Seat = {}): Frame {
+  const { up = false, blink = false, tail = 0, headY = 0, headX = 0 } = seat;
+  if (!look.sitting) return crouched(look, { ...seat, headY: headY - (up ? 1 : 0) });
   const frame = blank();
   const top = GROUND - look.sitting.length + 1;
   const left = 13;
-  stamp(
-    frame,
-    look.tailSat,
-    left - (look.tailSat[0]?.length ?? 0) + 2,
-    GROUND - look.tailSat.length + 1 - tail,
-  );
+  const behind = look.tailSat ?? look.tail;
+  stamp(frame, behind, left - wide(behind) + 2, GROUND - behind.length + 1 - tail);
   stamp(frame, look.sitting, left, top);
-  const head = up ? look.headUp : blink ? closed(look.head) : look.head;
-  stamp(frame, head, left + (up ? 5 : 4) + headX, top - (up ? 8 : 9) + headY);
+  const back = up && look.headUp;
+  const head = back || (blink || up ? closed(look.head) : look.head);
+  const y = back ? top - 8 : top + 2 - head.length - (up ? 1 : 0);
+  stamp(frame, head, left + (back ? 5 : 4) + headX, y + headY);
   return outline(frame);
 }
 
-function lying(look: Look, breath: number): Frame {
+/** down on its belly with its feet under it */
+function crouched(look: Walker, { up, blink, tail = 0, headY = 0, headX = 0 }: Seat): Frame {
   const frame = blank();
-  const height = look.body.length - 1;
-  const top = GROUND - height + 1;
-  stamp(frame, look.tailSat, 5, GROUND - look.tailSat.length + 1);
-  stamp(frame, look.body.slice(1), 8, top);
-  if (breath) stamp(frame, ["DDDDDDDDD"], 12, top - 1);
+  const top = GROUND - look.body.length + 1;
+  const { near } = paws(look);
+  stamp(frame, look.tail, LEFT - wide(look.tail) + 2, top + (look.tailAt ?? 2) - tail);
+  stamp(frame, look.body, LEFT, top);
+  for (const hip of look.hips) stamp(frame, [near.paw.repeat(near.wide + 1)], LEFT + hip, GROUND);
+  const { x, y } = headAt(look);
+  const head = blink || up ? closed(look.head) : look.head;
+  // a long neck or trunk still ends above the ground
+  stamp(frame, head, LEFT + x + headX, Math.min(top + y + headY, GROUND - head.length + 1));
+  return outline(frame);
+}
+
+function lying(look: Walker, breath: number): Frame {
+  if (!look.sitting) return crouched(look, { blink: true, headY: breath ? 2 : 3 });
+  const frame = blank();
+  const left = 11;
+  const top = GROUND - look.body.length + 2;
+  const { near } = paws(look);
+  const behind = look.tailSat ?? look.tail;
+  stamp(frame, behind, left - wide(behind) + 3, GROUND - behind.length + 1);
+  stamp(frame, look.body.slice(1), left, top);
+  if (breath) stamp(frame, [look.body[1]?.slice(3, 10) ?? ""], left + 3, top - 1);
   // paws out in front, chin on top of them
-  stamp(frame, ["GGGGGGGWWW", "GGGGGGGWWW"], 24, GROUND - 1);
+  const arm = near.fur.repeat(7) + near.paw.repeat(3);
+  stamp(frame, [arm, arm], left + 12, GROUND - 1);
   const head = blank();
-  stamp(head, closed(look.head), 24, GROUND - look.head.length + 1);
+  stamp(head, closed(look.head), left + 11, GROUND - look.head.length + 1);
   // its own edge, so it doesn't melt into the body behind it
   stamp(
     frame,
@@ -381,6 +203,41 @@ function lying(look: Look, breath: number): Frame {
     0,
     0,
   );
+  return outline(frame);
+}
+
+interface Shape {
+  /** near and far foot, as swing and lift */
+  feet?: [number, number][];
+  rise?: number;
+  sit?: boolean;
+  lean?: number;
+  blink?: boolean;
+  flap?: boolean;
+  breath?: number;
+  spout?: number;
+}
+
+function shaped(look: Whole, shape: Shape): Frame {
+  const { feet = STILL, rise = 0, sit = false, lean = 0, breath = 0 } = shape;
+  const frame = blank();
+  let part = (shape.flap && look.flap) || look.body;
+  if (shape.blink) part = look.asleep ?? closed(part);
+  // breathing out makes it a row shorter
+  if (breath) part = part.toSpliced(Math.round(part.length * 0.7), 1);
+  const left = Math.round((WIDTH - wide(part)) / 2);
+  const top = GROUND - part.length + 1 - rise - (look.feet ? (sit ? 1 : 2) : 0);
+  for (const [i, x] of (look.feet ?? []).entries()) {
+    const [swing, lift] = feet[i] ?? [0, 0];
+    const floor = GROUND - rise - lift;
+    stamp(frame, [".SS", ".SS", "SSSS"], left + x + swing + (sit ? 1 : 0), floor - 2);
+  }
+  for (const [y, row] of part.entries())
+    stamp(frame, [row], left + Math.round((lean * (part.length - y)) / part.length), top + y);
+  if (look.spout && shape.spout !== undefined) {
+    const { at, frames } = look.spout;
+    stamp(frame, frames[shape.spout % frames.length] ?? [], left + at.x, top + at.y);
+  }
   return outline(frame);
 }
 
@@ -415,88 +272,155 @@ export const lasts = (pose: Pose): number => CLIPS[pose].frames * CLIPS[pose].pa
 
 export function draw(species: Species, pose: Pose): Frame[] {
   const look = LOOKS[species];
+  const { frames: count } = CLIPS[pose];
+  return frames(count, (n) =>
+    look.kind === "whole" ? whole(look, pose, n) : walker(look, pose, n),
+  );
+}
+
+/** one jump: how high, and which way it leans on the way up and down */
+const JUMP = [0, 0, 0.6, 1, 1, 0.6, 0, 0];
+const POUNCE = [0, 0, 3, 2, -1, -2, 0, 0];
+
+function walker(look: Walker, pose: Pose, n: number): Frame {
   const lift = look.leg > 5 ? 2 : 1;
+  const hop = look.hop ?? 5;
   switch (pose) {
     case "stand":
-      return frames(8, (n) =>
-        standing(look, {
-          legs: STILL,
-          tailY: n % 4 === 1 ? -1 : 0,
-          blink: n === 6,
-          headY: n > 3 ? 1 : 0,
-        }),
-      );
-    case "walk":
+      return standing(look, {
+        legs: STILL,
+        tailY: n % 4 === 1 ? -1 : 0,
+        blink: n === 6,
+        headY: n > 3 ? 1 : 0,
+      });
+    case "walk": {
       // diagonal pairs, the way a wolf trots
-      return frames(8, (n) => {
-        const step = (shift: number): [number, number] => [
-          wave(n, 8, 3, shift),
-          Math.cos(((n + shift) / 8) * Math.PI * 2) > 0.3 ? lift : 0,
-        ];
-        return standing(look, {
-          legs: [step(0), step(4), step(4), step(0)],
-          rise: n % 4 === 1 ? 1 : 0,
-          headY: n % 4 === 3 ? 1 : 0,
-          tailY: n % 4 === 1 ? -1 : 0,
-        });
+      const step = (shift: number): [number, number] => [
+        wave(n, 8, 3, shift),
+        Math.cos(((n + shift) / 8) * Math.PI * 2) > 0.3 ? lift : 0,
+      ];
+      return standing(look, {
+        legs: [step(0), step(4), step(4), step(0)],
+        rise: n % 4 === 1 ? 1 : 0,
+        headY: n % 4 === 3 ? 1 : 0,
+        tailY: n % 4 === 1 ? -1 : 0,
       });
-    case "run":
-      return frames(6, (n) => {
-        const reach = [5, 3, -1, -4, -2, 2][n] ?? 0;
-        const air = [2, 1, 0, 0, 0, 1][n] ?? 0;
-        return standing(look, {
-          legs: [
-            [-reach, reach > 0 ? lift : 0],
-            [reach, reach > 0 ? lift : 0],
-            [-reach + 1, n === 2 ? lift : 0],
-            [reach - 1, n === 4 ? lift : 0],
-          ],
-          rise: air,
-          tail: "up",
-          tailY: n < 3 ? 0 : 1,
-          headX: 1,
-          headY: n < 3 ? 2 : 3,
-        });
+    }
+    case "run": {
+      const reach = [4, 2, -1, -3, -2, 1][n] ?? 0;
+      return standing(look, {
+        legs: [
+          [-reach, reach > 0 ? lift : 0],
+          [reach, reach > 0 ? lift : 0],
+          [-reach + 1, n === 2 ? lift : 0],
+          [reach - 1, n === 4 ? lift : 0],
+        ],
+        rise: hop > 3 ? ([2, 1, 0, 0, 0, 1][n] ?? 0) : 0,
+        tail: "up",
+        tailY: n < 3 ? 0 : 1,
+        headY: n < 3 ? 1 : 2,
+        tilt: hop > 3 ? ([1, 0, -1, -1, 0, 1][n] ?? 0) : 0,
       });
+    }
     case "sit":
-      return frames(10, (n) =>
-        seated(look, { blink: n === 4, tail: n === 7 || n === 9 ? 1 : 0, headY: n > 5 ? 1 : 0 }),
-      );
-    case "think":
-      return frames(8, (n) =>
-        seated(look, {
-          headY: n < 4 ? -1 : 0,
-          headX: n < 4 ? 0 : 1,
-          blink: n === 3,
-          tail: n % 4 === 2 ? 1 : 0,
-        }),
-      );
-    case "howl":
-      return frames(10, (n) =>
-        seated(look, n < 2 ? { headY: 1 } : { up: true, headY: n % 4 === 0 ? 1 : 0 }),
-      );
-    case "sleep":
-      return frames(2, (n) => lying(look, n));
-    case "joy":
-      return frames(8, (n) => {
-        const rise = [0, 0, 3, 5, 5, 3, 0, 0][n] ?? 0; // one hop
-        const low = n === 1 || n === 6 ? 1 : 0;
-        return standing(look, {
-          legs: rise
-            ? [
-                [-2, 0],
-                [2, 0],
-                [-1, 0],
-                [3, 0],
-              ]
-            : STILL,
-          rise,
-          headY: low,
-          tail: "up",
-          tailY: n % 2 ? -2 : 0,
-          blink: rise > 3,
-        });
+      return seated(look, {
+        blink: n === 4,
+        tail: n === 7 || n === 9 ? 1 : 0,
+        headY: n > 5 ? 1 : 0,
       });
+    case "think":
+      return seated(look, {
+        headY: n < 4 ? -1 : 0,
+        headX: n < 4 ? 0 : 1,
+        blink: n === 3,
+        tail: n % 4 === 2 ? 1 : 0,
+      });
+    case "howl":
+      return seated(look, n < 2 ? { headY: 1 } : { up: true, headY: n % 4 === 0 ? 1 : 0 });
+    case "sleep":
+      return lying(look, n);
+    case "joy": {
+      const rise = Math.round((JUMP[n] ?? 0) * hop);
+      return standing(look, {
+        // feet tucked in while it is in the air
+        legs: rise
+          ? [
+              [1, 1],
+              [1, 2],
+              [2, 1],
+              [2, 2],
+            ]
+          : STILL,
+        rise,
+        headY: n === 1 || n === 6 ? 1 : 0,
+        tail: "up",
+        tailY: n % 2 ? -1 : 0,
+        blink: n === 3 || n === 4,
+        tilt: hop > 3 ? POUNCE[n] : 0,
+      });
+    }
+  }
+}
+
+function whole(look: Whole, pose: Pose, n: number): Frame {
+  // without feet it swims, up and down a little and with its tail
+  const swims = !look.feet;
+  const float = swims ? 2 + wave(n, 8, 1) : 0;
+  switch (pose) {
+    case "stand":
+      return shaped(look, { rise: float, blink: n === 6, flap: swims && n % 4 > 1 });
+    case "walk": {
+      const step = (shift: number): [number, number] => [
+        wave(n, 8, 2, shift),
+        Math.cos(((n + shift) / 8) * Math.PI * 2) > 0.3 ? 1 : 0,
+      ];
+      return shaped(look, {
+        feet: [step(0), step(4)],
+        rise: swims ? float : n % 4 === 1 ? 1 : 0,
+        flap: swims && n % 4 > 1,
+      });
+    }
+    case "run": {
+      const reach = [3, 1, -1, -3, -1, 1][n] ?? 0;
+      return shaped(look, {
+        feet: [
+          [reach, reach > 0 ? 1 : 0],
+          [-reach, reach < 0 ? 1 : 0],
+        ],
+        rise: (swims ? 2 : 0) + ([2, 1, 0, 2, 1, 0][n] ?? 0),
+        lean: swims ? 0 : 2,
+        flap: n % 3 !== 0,
+      });
+    }
+    case "sit":
+      return shaped(look, { sit: true, blink: n === 4, breath: n > 5 ? 1 : 0 });
+    case "think":
+      return shaped(look, { sit: true, blink: n === 3, lean: n < 4 ? 0 : 1 });
+    case "howl":
+      return shaped(look, {
+        sit: true,
+        rise: n % 4 === 3 ? 1 : 0,
+        flap: n > 1 && n % 4 > 1,
+        blink: !look.asleep && n > 1,
+        spout: n > 1 ? n : undefined,
+      });
+    case "sleep":
+      return shaped(look, { sit: true, blink: true, breath: n });
+    case "joy": {
+      const rise = Math.round((JUMP[n] ?? 0) * 5);
+      return shaped(look, {
+        rise,
+        flap: rise > 0 && n !== 4,
+        breath: n === 1 || n === 6 ? 1 : 0,
+        feet: rise
+          ? [
+              [0, -1],
+              [0, -1],
+            ]
+          : STILL,
+        spout: look.spout && rise ? n : undefined,
+      });
+    }
   }
 }
 

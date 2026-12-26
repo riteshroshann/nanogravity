@@ -49,10 +49,10 @@
     return svg;
   }
 
-  function press({ key, keyCode, shift = true }) {
+  function press({ key, keyCode, ctrl = true, shift = true, alt = true }) {
     const target = document.activeElement || document.body;
     const ev = new KeyboardEvent('keydown', {
-      key, code: key, ctrlKey: true, shiftKey: shift, altKey: true,
+      key, code: key, ctrlKey: ctrl, shiftKey: shift, altKey: alt,
       bubbles: true, cancelable: true,
     });
     // windows resolves keybindings from keyCode, which the constructor can't set
@@ -98,8 +98,15 @@
   // the pet: who it is and what it does, for every Claude chat and Coordinator.
   // the extension keeps the choice as a picture, since pictures are all this page may load:
   // its width says who, its height says how
-  const ANIMALS = ['White wolf', 'Gray wolf', 'Corgi', 'Fox', 'None'];
-  const FILES = ['snow', 'wolf', 'corgi', 'fox'];
+  const ANIMALS = [
+    ['snow', 'White wolf'], ['wolf', 'Gray wolf'], ['fox', 'Fox'], ['corgi', 'Corgi'],
+    ['volt', 'Volt the spark gecko'], ['polar', 'Polar bear'], ['bear', 'Brown bear'], ['panda', 'Panda'],
+    ['redpanda', 'Red panda'], ['capybara', 'Capybara'], ['cat', 'Cat'], ['tiger', 'Tiger'],
+    ['lion', 'Lion'], ['elephant', 'Elephant'], ['deer', 'Deer'], ['rabbit', 'Rabbit'],
+    ['hedgehog', 'Hedgehog'], ['owl', 'Owl'], ['duck', 'Duckling'], ['penguin', 'Penguin'],
+    ['frog', 'Frog'], ['turtle', 'Turtle'], ['axolotl', 'Axolotl'], ['whale', 'Whale'],
+    ['', 'None'],
+  ];
   const HABITS = ['Follows the work', 'Calm', 'Playful', 'Asleep'];
   const home = globalThis.vscode?.context?.configuration?.()?.homeDir;
   const picture = name => `vscode-file://vscode-app/${encodeURI(home.replace(/\\/g, '/')).replace(/^\//, '')}/.coordinator/pets/${name}`;
@@ -127,6 +134,7 @@
 
   let chosen = { animal: 0, habit: 0 };
   let panel = null;
+  let catcher = null;
 
   function readChoice() {
     return new Promise(done => {
@@ -151,7 +159,7 @@
     button.setAttribute('aria-label', label);
     button.append(content);
     button.addEventListener('mousedown', e => e.preventDefault());
-    button.addEventListener('click', e => { e.stopPropagation(); pick(); mark(); });
+    button.addEventListener('click', e => { e.stopPropagation(); pick(); mark(); setTimeout(closePanel, 160); });
     return button;
   }
 
@@ -171,12 +179,13 @@
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Pet');
     const animals = el('div', 'ag-animals');
-    ANIMALS.forEach((label, i) => {
-      const face = el('span', FILES[i] ? 'ag-face' : 'ag-none', FILES[i] ? '' : label);
-      if (FILES[i]) face.style.backgroundImage = `url("${picture(`${FILES[i]}.png`)}")`;
+    ANIMALS.forEach(([file, label], i) => {
+      const face = el('span', file ? 'ag-face' : 'ag-none', file ? '' : label);
+      if (file) face.style.backgroundImage = `url("${picture(`${file}.png`)}")`;
       animals.append(choice('ag-animal', label, face, () => {
         chosen.animal = i;
-        press({ key: `F${13 + i}`, keyCode: 124 + i }); // ctrl+shift+alt+f13 to f17
+        // f13 to f24 with ctrl+shift, then with shift+alt, then with all three
+        press({ key: `F${13 + (i % 12)}`, keyCode: 124 + (i % 12), ctrl: i < 12 || i > 23, alt: i > 11 });
       }));
     });
     const habits = el('div', 'ag-habits');
@@ -185,31 +194,31 @@
       press({ key: `F${13 + i}`, keyCode: 124 + i, shift: false }); // ctrl+alt+f13 to f16
     })));
     panel.append(animals, habits);
-    (document.querySelector('.monaco-workbench') ?? document.body).append(panel);
+    // chats are frames of their own and keep their clicks, so an unseen sheet over them catches
+    // the one that closes the panel
+    catcher = el('div', 'ag-catcher');
+    catcher.addEventListener('pointerdown', e => { e.preventDefault(); closePanel(); });
+    catcher.addEventListener('mousedown', e => e.preventDefault());
+    (document.querySelector('.monaco-workbench') ?? document.body).append(catcher, panel);
     const at = button.getBoundingClientRect();
     panel.style.top = `${at.bottom + 6}px`;
     panel.style.left = `${Math.max(8, Math.min(at.left, innerWidth - panel.offsetWidth - 8))}px`;
     panel.style.transformOrigin = `${at.left + at.width / 2 - panel.offsetLeft}px top`;
     mark();
     requestAnimationFrame(() => panel?.classList.add('ag-in'));
-    setTimeout(() => {
-      addEventListener('pointerdown', outside, true);
-      addEventListener('keydown', escape, true);
-      addEventListener('blur', closePanel);
-    });
+    addEventListener('keydown', escape, true);
+    addEventListener('blur', closePanel);
   }
 
-  const outside = e => { if (!panel?.contains(e.target) && !e.target.closest?.('.ag-pet')) closePanel(); };
   const escape = e => { if (e.key === 'Escape') { e.stopPropagation(); closePanel(); } };
 
   function closePanel() {
-    removeEventListener('pointerdown', outside, true);
     removeEventListener('keydown', escape, true);
     removeEventListener('blur', closePanel);
-    const old = panel;
-    panel = null;
-    old?.classList.remove('ag-in');
-    setTimeout(() => old?.remove(), 140);
+    const old = [panel, catcher];
+    panel?.classList.remove('ag-in');
+    panel = catcher = null;
+    setTimeout(() => old.forEach(node => node?.remove()), 140);
   }
 
   async function findPet() {
@@ -242,6 +251,7 @@
       transition: opacity 0.12s, transform 0.18s cubic-bezier(0.23, 1, 0.32, 1);
       -webkit-app-region: no-drag;
     }
+    .ag-catcher { position: fixed; inset: 0; z-index: 2599; -webkit-app-region: no-drag; }
     .ag-panel.ag-in { opacity: 1; transform: none; }
     .ag-panel button {
       border: 0; margin: 0; background: none; color: inherit; font: inherit; cursor: pointer;
@@ -264,7 +274,7 @@
       .ag-animal:hover .ag-face, .ag-animal[aria-pressed="true"] .ag-face { animation: ag-alive 3s steps(10) infinite; }
     }
     @media (prefers-reduced-motion: reduce) { .ag-panel { transform: none; transition: opacity 0.12s; } }
-    @keyframes ag-alive { to { background-position-y: -450px; } }`;
+    @keyframes ag-alive { to { background-position-y: -480px; } }`;
   document.head.append(style);
 
   new MutationObserver(mount).observe(document.documentElement, { childList: true, subtree: true });

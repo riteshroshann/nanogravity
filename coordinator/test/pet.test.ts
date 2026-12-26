@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { SHEETS } from "../chat-pet/hooks/frames";
 import { placeAt, scene } from "../chat-pet/hooks/scene";
+import manifest from "../package.json";
+import { COMPANIONS } from "../src/shared/types";
 import {
   CLIPS,
   draw,
@@ -30,6 +32,8 @@ test.each(species)("every frame of the %s fits its box and uses known colours", 
         expect(".O").toContain(row.at(-1) ?? "");
         for (const pixel of row) expect(pixel === "." || pixel in LOOKS[kind].palette).toBe(true);
       }
+      // or the next frame would show a line of this one above its head
+      expect(frame.at(-1)?.every((pixel) => pixel === ".")).toBe(true);
     }
   }
 });
@@ -88,4 +92,12 @@ test("the chat takes every scene, and the next one starts where the last one was
 test.each(species)("the chat's %s is the one drawn here", (kind) => {
   for (const pose of poses)
     expect(SHEETS[kind][pose]).toBe(png(film(kind, pose), WIDTH).toString("base64"));
+});
+
+test("the title bar has a key for everyone, in the order they are shown", () => {
+  const keys = manifest.contributes.keybindings.flatMap((k) =>
+    k.command === "coordinator.pet" && k.args && "animal" in k.args ? [k] : [],
+  );
+  expect(keys.map((k) => k.args?.animal)).toEqual(COMPANIONS);
+  expect(new Set(keys.map((k) => k.key)).size).toBe(COMPANIONS.length);
 });

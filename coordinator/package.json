@@ -85,35 +85,175 @@
       },
       {
         "command": "coordinator.pet",
-        "key": "ctrl+shift+alt+f13",
+        "key": "ctrl+shift+f13",
         "args": {
           "animal": "snow"
         }
       },
       {
         "command": "coordinator.pet",
-        "key": "ctrl+shift+alt+f14",
+        "key": "ctrl+shift+f14",
         "args": {
           "animal": "wolf"
         }
       },
       {
         "command": "coordinator.pet",
-        "key": "ctrl+shift+alt+f15",
-        "args": {
-          "animal": "corgi"
-        }
-      },
-      {
-        "command": "coordinator.pet",
-        "key": "ctrl+shift+alt+f16",
+        "key": "ctrl+shift+f15",
         "args": {
           "animal": "fox"
         }
       },
       {
         "command": "coordinator.pet",
-        "key": "ctrl+shift+alt+f17",
+        "key": "ctrl+shift+f16",
+        "args": {
+          "animal": "corgi"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+f17",
+        "args": {
+          "animal": "volt"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+f18",
+        "args": {
+          "animal": "polar"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+f19",
+        "args": {
+          "animal": "bear"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+f20",
+        "args": {
+          "animal": "panda"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+f21",
+        "args": {
+          "animal": "redpanda"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+f22",
+        "args": {
+          "animal": "capybara"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+f23",
+        "args": {
+          "animal": "cat"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+f24",
+        "args": {
+          "animal": "tiger"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "shift+alt+f13",
+        "args": {
+          "animal": "lion"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "shift+alt+f14",
+        "args": {
+          "animal": "elephant"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "shift+alt+f15",
+        "args": {
+          "animal": "deer"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "shift+alt+f16",
+        "args": {
+          "animal": "rabbit"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "shift+alt+f17",
+        "args": {
+          "animal": "hedgehog"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "shift+alt+f18",
+        "args": {
+          "animal": "owl"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "shift+alt+f19",
+        "args": {
+          "animal": "duck"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "shift+alt+f20",
+        "args": {
+          "animal": "penguin"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "shift+alt+f21",
+        "args": {
+          "animal": "frog"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "shift+alt+f22",
+        "args": {
+          "animal": "turtle"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "shift+alt+f23",
+        "args": {
+          "animal": "axolotl"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "shift+alt+f24",
+        "args": {
+          "animal": "whale"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+alt+f13",
         "args": {
           "animal": "none"
         }

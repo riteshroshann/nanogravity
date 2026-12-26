@@ -1,5 +1,16 @@
 import type { Mood } from "../types";
-import { type Animal, CLIPS, HEIGHT, JOY, type Pose, SHEETS, SIGN, SIGNS, WIDTH } from "./frames";
+import {
+  type Animal,
+  CLIPS,
+  HEIGHT,
+  JOY,
+  type Pose,
+  SHEETS,
+  SIGN,
+  SIGNS,
+  TALL,
+  WIDTH,
+} from "./frames";
 
 type Sign = keyof typeof SIGNS;
 type Act = { pose: Pose; ms?: number; to?: number; sign?: Sign };
@@ -112,7 +123,7 @@ export const placeAt = (
   return { from: step.from + (step.to - step.from) * share, facing: step.way };
 };
 
-export const height = HEIGHT * PX;
+export const height = TALL * PX;
 export const width = LANE * PX;
 /** how long the hop of a finished turn takes */
 export const hop = JOY;
@@ -179,5 +190,5 @@ export const scene = (animal: Animal, mood: Mood, from: number, facing: 1 | -1):
     `@media(max-resolution:1.4dppx){image{image-rendering:auto}}`,
     `@media(prefers-reduced-motion:reduce){*{animation:none!important}image~image{display:none}}`,
   );
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${LANE} ${HEIGHT}" shape-rendering="crispEdges"><style>${css.join("")}</style><g class="go"><g class="turn"><svg width="${WIDTH}" height="${HEIGHT}">${films.join("")}</svg>${signs.join("")}</g></g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${LANE} ${TALL}" shape-rendering="crispEdges"><style>${css.join("")}</style><g class="go"><g class="turn"><svg width="${WIDTH}" height="${TALL}">${films.join("")}</svg>${signs.join("")}</g></g></svg>`;
 };
