@@ -3,7 +3,16 @@ import { useState } from "preact/hooks";
 import type { Fields, Item, State } from "../../tracker/types";
 import { isWork } from "../../tracker/types";
 import { Icon } from "../icons";
-import { Facts, NewButton, Nothing, PriorityMark, STATE_NAMES, StateMark, Who } from "./bits";
+import {
+  Facts,
+  Heard,
+  NewButton,
+  Nothing,
+  PriorityMark,
+  STATE_NAMES,
+  StateMark,
+  Who,
+} from "./bits";
 import { useDraggable, useZone } from "./drag";
 import { put, type Shown, state } from "./store";
 
@@ -21,17 +30,19 @@ export function List({ shown }: { shown: Shown }) {
         <NewButton />
       </Nothing>
     );
+  const folded = (s: State) => (s === "done" || s === "cancelled") && !state.query;
   return (
     <div class="tracker-page">
       {groups.map((g) => (
         <Group
-          key={g.state}
+          // a search opens what is folded, or it would hide what it found
+          key={`${g.state} ${folded(g.state)}`}
           title={STATE_NAMES[g.state]}
           mark={<StateMark state={g.state} />}
           items={g.items}
           into={{ state: g.state }}
           shown={shown}
-          closed={(g.state === "done" || g.state === "cancelled") && !state.query}
+          closed={folded(g.state)}
         />
       ))}
     </div>
@@ -117,8 +128,9 @@ export function Row({ item, shown }: { item: Item; shown: Shown }) {
     >
       <PriorityMark priority={item.priority} />
       <span class="key">{item.key}</span>
+      <Heard item={item} />
       <StateMark state={item.state} />
-      <span class="clip row-title">
+      <span class="clip row-title" dir="auto">
         {item.title}
         {parent && <span class="part-of"> in {parent.title}</span>}
       </span>

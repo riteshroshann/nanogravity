@@ -9,10 +9,19 @@ import {
   type Snapshot,
 } from "../../tracker/types";
 import { ask, attempt, remember, remembered, say } from "../artifacts/api";
+import { words } from "./fields";
 import type { Pick } from "./picker";
 
-export const VIEWS = ["board", "list", "cycles", "roadmap", "ideas", "insights"] as const;
-export type View = (typeof VIEWS)[number];
+export const VIEW_NAMES = {
+  board: "Board",
+  list: "List",
+  cycles: "Cycles",
+  roadmap: "Roadmap",
+  ideas: "Ideas",
+  insights: "Insights",
+};
+export type View = keyof typeof VIEW_NAMES;
+export const VIEWS = Object.keys(VIEW_NAMES) as View[];
 
 interface State {
   work: Snapshot | null;
@@ -24,6 +33,8 @@ interface State {
   open: string | null;
   /** a new item being written, and what it starts with */
   draft: Partial<Fields> | null;
+  /** what was typed when that closed without an answer, so Escape never costs any words */
+  unsent: Partial<Fields>;
   pick: Pick | null;
   help: boolean;
 }
@@ -36,12 +47,18 @@ export const state: State = {
   query: kept?.query ?? "",
   open: kept?.open ?? null,
   draft: null,
+  unsent: {},
   pick: null,
   help: false,
 };
 
 const listeners = new Set<() => void>();
-const undos: Edit[][] = [];
+interface Undo {
+  edits: Edit[];
+  /** what each of them would change, as it was left */
+  left: string[];
+}
+const undos: Undo[] = [];
 
 export function put(patch: Partial<State>): void {
   Object.assign(state, patch);
@@ -73,25 +90,45 @@ export async function load(): Promise<void> {
     if (mine !== asked) return;
     // nothing of one project stays on screen in another
     const moved = state.work && work?.project !== state.work.project;
-    if (moved) undos.length = 0;
+    if (moved) {
+      undos.length = 0;
+      words.clear();
+    }
     put({
       work,
       problem: "",
-      ...(moved ? { open: null, query: "", draft: null, pick: null } : {}),
+      ...(moved ? { open: null, query: "", draft: null, unsent: {}, pick: null } : {}),
     });
   } catch (error) {
     if (mine === asked) put({ problem: error instanceof Error ? error.message : String(error) });
   }
 }
 
+/** the change on its way now, which has to land before it can be taken back */
+let doing: Promise<unknown> = Promise.resolve();
+
 /** does something, shows it at once, and remembers how to take it back */
-export async function act(edits: Edit[], done?: string): Promise<string[]> {
+export function act(edits: Edit[], done?: string): Promise<string[]> {
+  const run = write(edits, done);
+  doing = run;
+  return run;
+}
+
+async function write(edits: Edit[], done?: string): Promise<string[]> {
   if (!here || !edits.length) return [];
   preview(edits);
   const written = await attempt(ask.change(here, edits), () => done ?? null);
-  if (written?.undo.length) undos.push(written.undo);
   await load();
+  if (written?.undo.length) undos.push({ edits: written.undo, left: written.undo.map(holds) });
   return written?.targets ?? [];
+}
+
+/** sends what a field says and empties it; words that couldn't be kept come back */
+export async function send(field: HTMLInputElement | HTMLTextAreaElement, edit: Edit) {
+  const text = field.value;
+  field.value = "";
+  const made = await act([edit]);
+  if (!made.length && !field.value) field.value = text;
 }
 
 export const set = (items: Item[], fields: Partial<Fields>, done?: string): Promise<string[]> =>
@@ -100,11 +137,34 @@ export const set = (items: Item[], fields: Partial<Fields>, done?: string): Prom
     done,
   );
 
+/** what the fields an edit is about hold now */
+function holds({ on, target, set }: Edit): string {
+  const thing = on === "item" ? current(target) : undefined;
+  return JSON.stringify(Object.keys(set).map((k) => thing?.[k as keyof Item]));
+}
+
+/** takes back the last thing you did, unless someone has changed the same since */
 export async function undo(): Promise<void> {
-  const edits = undos.pop();
-  if (!edits) return say("There is nothing to undo.");
-  if (here) await attempt(ask.change(here, edits), () => "Undone");
+  await doing;
+  const last = undos.pop();
+  if (!last || !here) return say("There is nothing to undo.");
   await load();
+  const edits = last.edits.filter((edit, i) => holds(edit) === last.left[i]);
+  if (!edits.length) return say("That has changed since, so it stays as it is.");
+  await attempt(ask.change(here, edits), () => "Undone");
+  await load();
+}
+
+/** an item as it is now, not as it was when something about it was opened */
+export const current = (id: string | undefined): Item | undefined =>
+  state.work?.items.find((i) => i.id === id);
+
+/** gives an item the focus, when what had it is gone */
+export function focusItem(id: string | undefined): void {
+  requestAnimationFrame(() => {
+    if (!id || (document.activeElement && document.activeElement !== document.body)) return;
+    document.querySelector<HTMLElement>(`.tracker-main [data-item="${CSS.escape(id)}"]`)?.focus();
+  });
 }
 
 /** what the answer will most likely be, so nothing jumps back while it is on its way */

@@ -4,13 +4,15 @@ import { FIELDS } from "../../tracker/query";
 import { RULES, type Rule } from "../../tracker/types";
 import { ask, attempt, connect, onChange } from "../artifacts/api";
 import { Icon } from "../icons";
-import { Menu, Popover } from "../menu";
+import { keepFocus, Menu, Popover } from "../menu";
+import { outside } from "../outside";
 import { Toast } from "../toast";
 import { NewButton, Nothing } from "./bits";
 import { Board } from "./board";
 import { Cycles } from "./cycles";
 import { Draft } from "./draft";
 import { listenForDrops } from "./drag";
+import { Settled, useFocus } from "./fields";
 import { Ideas } from "./ideas";
 import { Insights } from "./insights";
 import { Detail } from "./item";
@@ -18,16 +20,8 @@ import { KEYS, onKey } from "./keys";
 import { List } from "./list";
 import { Picker } from "./picker";
 import { Roadmap } from "./roadmap";
-import { act, load, put, type Shown, state, useShown, useStore, type View } from "./store";
+import { act, load, put, type Shown, state, useShown, useStore, VIEW_NAMES, VIEWS } from "./store";
 
-const TABS: { id: View; label: string }[] = [
-  { id: "board", label: "Board" },
-  { id: "list", label: "List" },
-  { id: "cycles", label: "Cycles" },
-  { id: "roadmap", label: "Roadmap" },
-  { id: "ideas", label: "Ideas" },
-  { id: "insights", label: "Insights" },
-];
 const PAGES = { list: List, cycles: Cycles, roadmap: Roadmap, ideas: Ideas, insights: Insights };
 
 const QUICK = [
@@ -62,8 +56,10 @@ function Search() {
           .join("\n")}
         onInput={(event) => put({ query: event.currentTarget.value })}
         onKeyDown={(event) => {
-          if (event.key !== "Escape") return;
-          put({ query: "" });
+          if (event.key === "Escape") put({ query: "" });
+          if (event.isComposing || (event.key !== "ArrowDown" && event.key !== "Enter")) return;
+          event.preventDefault();
+          document.querySelector<HTMLElement>(".tracker-main [data-item]")?.focus();
         }}
       />
       <Menu
@@ -139,17 +135,15 @@ function Settings({
               {RULE_NAMES[rule]}
             </label>
           ))}
-          <label class="key-field">
+          <label class="key-field" for="key">
             Keys start with
-            <input
+            <Settled
+              id="key"
               value={work.key}
+              required
               maxLength={8}
               pattern="[A-Za-z][A-Za-z0-9]*"
-              onChange={(event) => {
-                const key = event.currentTarget.value.trim().toUpperCase();
-                if (/^[A-Z][A-Z0-9]*$/.test(key)) void act([{ on: "project", set: { key } }]);
-                else event.currentTarget.value = work.key;
-              }}
+              onSettle={(key) => void act([{ on: "project", set: { key: key.toUpperCase() } }])}
             />
           </label>
           <button
@@ -182,14 +176,27 @@ function Settings({
 }
 
 function Help() {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.focus(), []);
+  const box = useFocus<HTMLDivElement>();
+  const before = useRef(document.activeElement as HTMLElement | null);
+  const close = () => {
+    put({ help: false });
+    before.current?.focus();
+  };
   return (
-    <div
-      class="veil shaded"
-      onPointerDown={(e) => e.target === e.currentTarget && put({ help: false })}
-    >
-      <div ref={box} class="help" role="dialog" aria-label="Keyboard shortcuts" tabIndex={-1}>
+    <div class="veil shaded" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+      <div
+        ref={box}
+        class="help"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Keyboard shortcuts"
+        tabIndex={-1}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          keepFocus(event);
+          if (event.key === "Escape" || event.key === "?") close();
+        }}
+      >
         <h2>Keyboard shortcuts</h2>
         <dl>
           {KEYS.map(([keys, does]) => (
@@ -212,7 +219,7 @@ function Page({ shown }: { shown: Shown }) {
   const empty = !work?.items.length && view === "board";
   const View = view === "board" ? null : PAGES[view];
   return (
-    <div class={`tracker-main ${item ? "with-detail" : ""}`}>
+    <div class="tracker-main">
       <div class={view === "board" ? "board-scroll" : "scroller"} key={view}>
         {empty ? (
           <Nothing title="What are you working on?">
@@ -243,15 +250,15 @@ function Loaded() {
         <h1 class="clip">{work.name}</h1>
         <span class="spacer" />
         <span class="memory-tabs">
-          {TABS.map((t) => (
+          {VIEWS.map((v) => (
             <button
               type="button"
-              key={t.id}
+              key={v}
               class="tab"
-              aria-pressed={view === t.id}
-              onClick={() => put({ view: t.id })}
+              aria-pressed={view === v}
+              onClick={() => put({ view: v })}
             >
-              {t.label}
+              {VIEW_NAMES[v]}
             </button>
           ))}
         </span>
@@ -291,6 +298,11 @@ function App() {
       },
       (open) => put({ open }),
     );
+    // a link in an item leads to a file in its project, whatever else it says
+    outside.openFile = (link) => {
+      const file = link.replace(/(?::|#L)\d+$/, "").replaceAll("%20", " ");
+      void attempt(ask.openLinked(state.work?.project ?? "", file));
+    };
     void load().then(() => setReady(true));
     const off = [onChange(() => void load()), listenForDrops()];
     window.addEventListener("keydown", onKey);

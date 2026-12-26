@@ -938,6 +938,11 @@ pre.output {
   list-style: none;
 }
 
+/* an empty box is empty on black too */
+body.vscode-dark input {
+  color-scheme: dark;
+}
+
 .prose input[type="checkbox"] {
   margin: 0 8px 0 0;
   vertical-align: -1.5px;

@@ -1,6 +1,13 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { type Item, isFinished, type Moment, type State, type Trail } from "../../tracker/types";
+import {
+  type Item,
+  isFinished,
+  type Mention,
+  type Moment,
+  type State,
+  type Trail,
+} from "../../tracker/types";
 import { ask, attempt, copy } from "../artifacts/api";
 import { who } from "../artifacts/words";
 import { age, moment } from "../format";
@@ -10,6 +17,7 @@ import { Menu } from "../menu";
 import { outside } from "../outside";
 import {
   Bar,
+  dayName,
   Label,
   PRIORITY_NAMES,
   PriorityMark,
@@ -20,8 +28,10 @@ import {
   Who,
 } from "./bits";
 import { QuickAdd } from "./board";
-import { beside, choose, itemOptions, pick } from "./picker";
-import { act, put, type Shown, set, state } from "./store";
+import { Day, Settled, useFocus, words } from "./fields";
+import { closeItem, remove } from "./keys";
+import { beside, choose, itemOptions, pick, toggled } from "./picker";
+import { act, current, put, type Shown, set, state } from "./store";
 
 /** everything about one item, beside the rest */
 export function Detail({ item, shown }: { item: Item; shown: Shown }) {
@@ -29,13 +39,8 @@ export function Detail({ item, shown }: { item: Item; shown: Shown }) {
   const parent = item.parent ? shown.byId.get(item.parent) : undefined;
   const project = shown.work.project;
   const work = (how: "do" | "split") => void attempt(ask.startWork(project, item.id, how));
-  const panel = useRef<HTMLElement>(null);
-  const remove = () => {
-    put({ open: null });
-    void set([item], { removed: true }, `${item.key} is removed. Ctrl+Z brings it back.`);
-  };
   return (
-    <aside ref={panel} class="detail" aria-label={item.key}>
+    <aside class="detail" aria-label={`${item.key}, ${item.title}`} tabIndex={-1}>
       <header>
         {parent && (
           <button
@@ -63,7 +68,7 @@ export function Detail({ item, shown }: { item: Item; shown: Shown }) {
           entries={[
             { label: "Let Claude split it up", run: () => work("split") },
             { label: "Copy a branch name", run: () => copy(branchName(item)) },
-            { label: "Remove", danger: true, run: remove },
+            { label: "Remove", danger: true, run: () => remove(item) },
           ]}
         />
         <button
@@ -71,7 +76,7 @@ export function Detail({ item, shown }: { item: Item; shown: Shown }) {
           class="icon-button"
           aria-label="Close"
           title="Close (Esc)"
-          onClick={() => put({ open: null })}
+          onClick={closeItem}
         >
           <Icon name="close" />
         </button>
@@ -100,15 +105,12 @@ export function Detail({ item, shown }: { item: Item; shown: Shown }) {
             {parts.map((i) => (
               <Line key={i.id} item={i} />
             ))}
-            <QuickAdd fields={{ parent: item.id, state: "todo", cycle: item.cycle }} />
           </Section>
         )}
-        {parts.length === 0 && item.type !== "epic" && (
-          <QuickAdd
-            label="Add a part"
-            fields={{ parent: item.id, state: "todo", cycle: item.cycle }}
-          />
-        )}
+        <QuickAdd
+          label="Add a part"
+          fields={{ parent: item.id, state: "todo", cycle: item.cycle }}
+        />
         <Ties item={item} shown={shown} />
         <Links item={item} />
         <History item={item} shown={shown} />
@@ -146,21 +148,33 @@ function Section({
 }
 
 function Title({ item }: { item: Item }) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  const opened = useRef(item.title);
+  // someone else's change shows, but never over words being typed
+  useEffect(() => {
+    if (field.current && field.current !== document.activeElement) field.current.value = item.title;
+  }, [item.title]);
   const save = (field: HTMLTextAreaElement) => {
     const title = field.value.replace(/\s+/g, " ").trim();
-    if (title && title !== item.title) void set([item], { title });
+    if (title && title !== opened.current) void set([item], { title });
     else field.value = item.title;
   };
   return (
     <textarea
       class="detail-title"
+      dir="auto"
       rows={1}
       maxLength={300}
       aria-label="Title"
-      value={item.title}
+      defaultValue={item.title}
+      ref={field}
+      onFocus={(event) => {
+        opened.current = event.currentTarget.value;
+      }}
       onBlur={(event) => save(event.currentTarget)}
       onKeyDown={(event) => {
-        if (event.key === "Escape") event.currentTarget.value = item.title;
+        if (event.isComposing) return;
+        if (event.key === "Escape") event.currentTarget.value = opened.current;
         if (event.key !== "Enter" && event.key !== "Escape") return;
         event.preventDefault();
         event.stopPropagation();
@@ -171,53 +185,57 @@ function Title({ item }: { item: Item }) {
 }
 
 function Body({ item }: { item: Item }) {
-  const [editing, setEditing] = useState(false);
-  const cancelled = useRef(false);
-  if (!editing && !item.body)
+  /** what it said when the writing began */
+  const [opened, setOpened] = useState<string | null>(null);
+  const edit = () => setOpened(item.body);
+  if (opened !== null) return <Editor item={item} opened={opened} onDone={() => setOpened(null)} />;
+  if (!item.body)
     return (
-      <button type="button" class="detail-text unwritten" onClick={() => setEditing(true)}>
+      <button type="button" class="detail-text unwritten" onClick={edit}>
         Add a description
       </button>
     );
-  if (!editing)
-    return (
-      <div
-        class="detail-text"
-        onClick={(event) => {
-          // a link in it is for following, and marked text for copying
-          if ((event.target as HTMLElement).closest("a") || getSelection()?.toString()) return;
-          setEditing(true);
-        }}
-      >
-        <Markdown text={item.body} page />
-        <IconButton
-          icon="edit"
-          size={14}
-          label="Edit the description"
-          onClick={() => setEditing(true)}
-        />
-      </div>
-    );
+  return (
+    <div
+      class="detail-text"
+      onClick={(event) => {
+        // a link in it is for following, and marked text for copying
+        if ((event.target as HTMLElement).closest("a") || getSelection()?.toString()) return;
+        edit();
+      }}
+    >
+      <Markdown text={item.body} page />
+      <IconButton icon="edit" size={14} label="Edit the description" onClick={edit} />
+    </div>
+  );
+}
+
+function Editor({ item, opened, onDone }: { item: Item; opened: string; onDone: () => void }) {
+  const field = useFocus<HTMLTextAreaElement>();
+  const save = (body: string) => {
+    const theirs = current(item.id)?.body ?? opened;
+    if (body !== opened && theirs === opened) void set([item], { body });
+    // neither of two people's words is worth less than the other's
+    else if (body !== opened && theirs !== body)
+      void set(
+        [item],
+        { body: `${body}\n\n---\n\n${theirs}` },
+        "Someone else changed this while you wrote, so both texts are kept.",
+      );
+    onDone();
+  };
   return (
     <textarea
       class="detail-edit"
-      ref={(field) => {
-        if (!field || field.dataset.met) return;
-        field.dataset.met = "yes";
-        field.focus();
-        field.setSelectionRange(field.value.length, field.value.length);
-      }}
+      dir="auto"
+      ref={field}
       aria-label="Description"
       placeholder="What it is, and how to tell that it is done. Markdown works."
-      defaultValue={item.body}
-      onBlur={(event) => {
-        const body = event.currentTarget.value;
-        if (!cancelled.current && body !== item.body) void set([item], { body });
-        cancelled.current = false;
-        setEditing(false);
-      }}
+      defaultValue={opened}
+      onFocus={(event) => event.currentTarget.setSelectionRange(opened.length, opened.length)}
+      onBlur={(event) => save(event.currentTarget.value)}
       onKeyDown={(event) => {
-        if (event.key === "Escape") cancelled.current = true;
+        if (event.isComposing) return;
         if (event.key !== "Escape" && !(event.key === "Enter" && (event.ctrlKey || event.metaKey)))
           return;
         event.stopPropagation();
@@ -230,6 +248,7 @@ function Body({ item }: { item: Item }) {
 /** an agent stops here, and only the owner goes on */
 function Approval({ item }: { item: Item }) {
   const [reason, setReason] = useState<string | null>(null);
+  const field = useFocus<HTMLTextAreaElement>(reason !== null);
   const sendBack = () =>
     void act(
       [
@@ -248,7 +267,8 @@ function Approval({ item }: { item: Item }) {
       {reason !== null && (
         <textarea
           rows={2}
-          ref={(field) => field?.focus()}
+          ref={field}
+          dir="auto"
           aria-label="What still has to change"
           placeholder="What still has to change?"
           value={reason}
@@ -275,6 +295,12 @@ function Approval({ item }: { item: Item }) {
   );
 }
 
+const Unset = ({ icon }: { icon: IconName }) => (
+  <>
+    <Icon name={icon} /> <span class="muted">None</span>
+  </>
+);
+
 function Fields({ item, shown }: { item: Item; shown: Shown }) {
   const cycle = item.cycle ? shown.cycles.get(item.cycle) : undefined;
   const field = (name: string, value: ComponentChildren, open: (from: DOMRect) => void) => (
@@ -288,18 +314,14 @@ function Fields({ item, shown }: { item: Item; shown: Shown }) {
       </dd>
     </>
   );
-  const none = <span class="muted">None</span>;
   const date = (name: string, key: "start" | "due") => (
     <>
       <dt>{name}</dt>
       <dd>
-        <input
-          type="date"
-          class={item[key] ? "" : "unset"}
-          aria-label={name}
+        <Day
+          name={name}
           value={item[key] ?? ""}
-          min={key === "due" ? (item.start ?? undefined) : undefined}
-          onChange={(event) => void set([item], { [key]: event.currentTarget.value || null })}
+          onSettle={(day) => void set([item], { [key]: day || null })}
         />
       </dd>
     </>
@@ -315,13 +337,12 @@ function Fields({ item, shown }: { item: Item; shown: Shown }) {
       )}
       {field(
         "Priority",
-        item.priority === "none" ? (
-          none
-        ) : (
-          <>
-            <PriorityMark priority={item.priority} /> {PRIORITY_NAMES[item.priority]}
-          </>
-        ),
+        <>
+          <PriorityMark priority={item.priority} />
+          <span class={item.priority === "none" ? "muted" : ""}>
+            {item.priority === "none" ? "None" : PRIORITY_NAMES[item.priority]}
+          </span>
+        </>,
         (from) => choose(item, "priority", from),
       )}
       {field(
@@ -331,13 +352,17 @@ function Fields({ item, shown }: { item: Item; shown: Shown }) {
             <Who name={item.assignee} /> {who(item.assignee)}
           </>
         ) : (
-          none
+          <Unset icon="person" />
         ),
         (from) => choose(item, "assignee", from),
       )}
       {field(
         "Labels",
-        item.labels.length ? item.labels.map((l) => <Label key={l} name={l} />) : none,
+        item.labels.length ? (
+          item.labels.map((l) => <Label key={l} name={l} />)
+        ) : (
+          <Unset icon="tag" />
+        ),
         (from) => choose(item, "labels", from),
       )}
       {field(
@@ -347,7 +372,7 @@ function Fields({ item, shown }: { item: Item; shown: Shown }) {
             <Icon name="cycle" /> <span class="clip">{cycle.name}</span>
           </>
         ) : (
-          none
+          <Unset icon="cycle" />
         ),
         (from) => choose(item, "cycle", from),
       )}
@@ -361,19 +386,17 @@ function Fields({ item, shown }: { item: Item; shown: Shown }) {
       {date("Start", "start")}
       {date("Due", "due")}
       <dt>Estimate</dt>
-      <dd>
-        <input
+      <dd class="with-icon">
+        <Icon name="gauge" />
+        <Settled
           type="number"
           min={0}
           max={1000}
           step="any"
           placeholder="None"
           aria-label="Estimate"
-          value={item.estimate ?? ""}
-          onChange={(event) => {
-            const { value } = event.currentTarget;
-            void set([item], { estimate: value === "" ? null : Number(value) });
-          }}
+          value={String(item.estimate ?? "")}
+          onSettle={(n) => void set([item], { estimate: n === "" ? null : Number(n) })}
         />
       </dd>
       <dt>Approval</dt>
@@ -385,6 +408,7 @@ function Fields({ item, shown }: { item: Item; shown: Shown }) {
           title="Agents take it as far as review, and you finish it"
           onClick={() => void set([item], { gate: !item.gate })}
         >
+          <Icon name="lock" />
           {item.gate ? "Only you finish it" : <span class="muted">Not needed</span>}
         </button>
       </dd>
@@ -429,15 +453,14 @@ function Ties({ item, shown }: { item: Item; shown: Shown }) {
     ]),
   ];
   const tie = (field: "blockedBy" | "related", title: string, from: DOMRect) => {
-    let ids = item[field];
     pick({
       title,
       many: true,
       from,
-      options: itemOptions(others, ids),
+      options: itemOptions(others, item[field]),
       choose: (id, on) => {
-        ids = on ? [...ids, id] : ids.filter((i) => i !== id);
-        void set([item], { [field]: ids });
+        const now = current(item.id);
+        if (now) void set([now], { [field]: toggled(id, on)(now[field]) });
       },
     });
   };
@@ -499,6 +522,12 @@ function Ties({ item, shown }: { item: Item; shown: Shown }) {
 
 function Links({ item }: { item: Item }) {
   const [adding, setAdding] = useState(false);
+  const field = useFocus<HTMLInputElement>(adding);
+  const opener = useRef<HTMLButtonElement>(null);
+  const done = () => {
+    setAdding(false);
+    opener.current?.focus();
+  };
   const web = (to: string) => /^https?:/i.test(to);
   return (
     <Section
@@ -507,6 +536,7 @@ function Links({ item }: { item: Item }) {
         <button
           type="button"
           class="icon-button"
+          ref={opener}
           aria-label="Add a link"
           title="Add a link"
           onClick={() => setAdding(true)}
@@ -543,18 +573,18 @@ function Links({ item }: { item: Item }) {
       {adding && (
         <input
           class="quick-field"
-          ref={(field) => field?.focus()}
+          ref={field}
           placeholder="https://… or src/file.ts"
           aria-label="Web address or file"
           onBlur={() => setAdding(false)}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.stopPropagation();
-              setAdding(false);
+              done();
             }
             const to = event.currentTarget.value.trim();
             if (event.key !== "Enter" || !to) return;
-            setAdding(false);
+            done();
             void set([item], { links: [...item.links, { title: "", to }] });
           }}
         />
@@ -563,7 +593,11 @@ function Links({ item }: { item: Item }) {
   );
 }
 
-const MENTION: Record<string, IconName> = { session: "bubble", commit: "commit", document: "note" };
+const MENTION: Record<Mention["kind"], IconName> = {
+  session: "bubble",
+  commit: "commit",
+  document: "note",
+};
 
 function History({ item, shown }: { item: Item; shown: Shown }) {
   const [trail, setTrail] = useState<Trail | null>(null);
@@ -597,7 +631,7 @@ function History({ item, shown }: { item: Item; shown: Shown }) {
                 }
                 title={m.kind === "commit" ? "Copy the commit's hash" : "Open in Artifacts"}
               >
-                <Icon name={MENTION[m.kind] ?? "note"} size={14} />
+                <Icon name={MENTION[m.kind]} size={14} />
                 <span class="clip">{m.title}</span>
                 <time class="muted small">{age(m.at)}</time>
               </button>
@@ -637,7 +671,7 @@ function History({ item, shown }: { item: Item; shown: Shown }) {
                           void act(
                             [{ on: "comment", target: m.id, set: { removed: true } }],
                             "Comment removed",
-                          ).then(() => ask.trail(project, item.id).then(setTrail)),
+                          ),
                       },
                     ]}
                   />
@@ -654,24 +688,34 @@ function History({ item, shown }: { item: Item; shown: Shown }) {
 }
 
 function CommentBox({ item }: { item: Item }) {
-  const [text, setText] = useState("");
-  const send = () => {
+  const mine = `comment ${item.id}`;
+  const [text, setText] = useState(words.get(mine) ?? "");
+  const field = useRef<HTMLTextAreaElement>(null);
+  const write = (next: string) => {
+    words.set(mine, next);
+    setText(next);
+  };
+  const send = async () => {
     if (!text.trim()) return;
-    void act([{ on: "comment", set: { item: item.id, text } }]);
-    setText("");
+    write("");
+    field.current?.focus();
+    const made = await act([{ on: "comment", set: { item: item.id, text } }]);
+    if (!made.length && !words.get(mine)) write(text);
   };
   return (
     <div class="comment-box">
       <textarea
+        ref={field}
+        dir="auto"
         rows={1}
         placeholder="Comment"
         aria-label="Comment"
         value={text}
-        onInput={(event) => setText(event.currentTarget.value)}
+        onInput={(event) => write(event.currentTarget.value)}
         onKeyDown={(event) => {
           if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
           event.preventDefault();
-          send();
+          void send();
         }}
       />
       <button
@@ -680,7 +724,7 @@ function CommentBox({ item }: { item: Item }) {
         aria-label="Send"
         title="Send (Ctrl+Enter)"
         disabled={!text.trim()}
-        onClick={send}
+        onClick={() => void send()}
       >
         <Icon name="send" />
       </button>
@@ -720,7 +764,7 @@ function line({ fields }: Moment, shown: Shown): string {
         ];
       case "start":
       case "due":
-        return [to ? `set the ${name} date to ${to}` : `cleared the ${name} date`];
+        return [to ? `set the ${name} date to ${dayName(String(to))}` : `cleared the ${name} date`];
       case "estimate":
         return [to === null ? "cleared the estimate" : `estimated ${to}`];
       case "removed":

@@ -78,7 +78,9 @@ function onClick(event: MouseEvent): void {
 
 export const Markdown = memo(({ text, page }: { text: string; page?: boolean }) => {
   const html = useMemo(() => render(text, page), [text, page]);
-  return <div class="prose" onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />;
+  return (
+    <div class="prose" dir="auto" onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />
+  );
 });
 
 const FADE = 320;

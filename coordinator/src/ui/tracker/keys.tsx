@@ -1,7 +1,7 @@
 import { type Item, STATES } from "../../tracker/types";
 import { Icon } from "../icons";
 import { choose, itemOptions, pick } from "./picker";
-import { act, between, put, set, state, undo, VIEWS } from "./store";
+import { act, between, focusItem, put, set, state, undo, VIEW_NAMES, VIEWS } from "./store";
 
 export const KEYS: [keys: string, does: string][] = [
   ["Ctrl K", "Find or do anything"],
@@ -20,8 +20,6 @@ export const KEYS: [keys: string, does: string][] = [
   ["Esc", "Close"],
 ];
 
-const NAMES = ["Board", "List", "Cycles", "Roadmap", "Ideas", "Insights"];
-
 export function palette(): void {
   pick({
     title: "Find an item, or do something",
@@ -30,7 +28,7 @@ export function palette(): void {
       ...VIEWS.map((v, i) => ({
         id: `view:${v}`,
         mark: <Icon name="forward" />,
-        label: `Go to ${NAMES[i]}`,
+        label: `Go to ${VIEW_NAMES[v]}`,
         hint: String(i + 1),
       })),
       { id: "undo", label: "Undo", mark: <Icon name="reply" />, hint: "Ctrl Z" },
@@ -86,29 +84,49 @@ function step(key: string): void {
 function shift(item: Item, key: string): void {
   if (key === "ArrowLeft" || key === "ArrowRight") {
     const next = STATES[STATES.indexOf(item.state) + (key === "ArrowRight" ? 1 : -1)];
-    if (next) void set([item], { state: next }).then(() => again(item.id));
+    // off the board is no place to move to
+    if (next && !(next === "cancelled" && state.view === "board"))
+      void set([item], { state: next }).then(() => focusItem(item.id));
     return;
   }
   const box = focused()?.closest("section, .tracker-page");
+  // what is done stands by when it was, not by hand
+  if (item.state === "done" && box?.matches(".column")) return;
   const ids = [...(box?.querySelectorAll<HTMLElement>("[data-item]") ?? [])].map(
     (e) => e.dataset.item,
   );
   const list = ids.flatMap((id) => state.work?.items.find((i) => i.id === id) ?? []);
   const at = list.findIndex((i) => i.id === item.id) + (key === "ArrowDown" ? 1 : -1);
   if (at < 0 || at >= list.length) return;
-  void act(between(list, item, at, {})).then(() => again(item.id));
+  void act(between(list, item, at, {})).then(() => focusItem(item.id));
 }
 
-const again = (id: string): void => {
-  requestAnimationFrame(() =>
-    document.querySelector<HTMLElement>(`.tracker-main [data-item="${CSS.escape(id)}"]`)?.focus(),
+/** closes the item at the side, and goes back to where it was opened from */
+export function closeItem(): void {
+  const { open } = state;
+  put({ open: null });
+  focusItem(open ?? undefined);
+}
+
+/** removes an item, and goes on to the one after it */
+export function remove(item: Item): void {
+  const ids = [...document.querySelectorAll<HTMLElement>(".tracker-main [data-item]")].map(
+    (e) => e.dataset.item,
   );
-};
+  const at = ids.indexOf(item.id);
+  if (state.open === item.id) put({ open: null });
+  void set([item], { removed: true }, `${item.key} is removed. Ctrl+Z brings it back.`).then(() =>
+    focusItem(ids[at + 1] ?? ids[at - 1]),
+  );
+}
 
 export function onKey(event: KeyboardEvent) {
   const { key } = event;
   const control = event.ctrlKey || event.metaKey;
-  const typing = (event.target as HTMLElement).matches("input, textarea, select");
+  const from = event.target as HTMLElement;
+  // a menu or a dialog has keys of its own, and nothing behind it moves
+  if (event.isComposing || state.help || state.draft || from.closest("[role=dialog]")) return;
+  const typing = from.matches("input, textarea, select");
   const plain = !control && !event.altKey;
   const does = (run: () => void) => {
     event.preventDefault();
@@ -118,17 +136,11 @@ export function onKey(event: KeyboardEvent) {
   if (control && !event.altKey && key.toLowerCase() === "k") return does(palette);
   if (control && !event.altKey && key.toLowerCase() === "f") return does(search);
   if (key === "Escape") {
-    if (typing) return (event.target as HTMLElement).blur();
-    if (state.help) return put({ help: false });
-    const { open } = state;
-    if (open) {
-      put({ open: null });
-      again(open);
-    }
-    return;
+    if (typing) return from.blur();
+    return state.open ? closeItem() : undefined;
   }
   if (typing) return;
-  if (control && key.toLowerCase() === "z") return does(() => void undo());
+  if (control && !event.shiftKey && key.toLowerCase() === "z") return does(() => void undo());
   const item = target();
   if (event.altKey && !control && item && key.startsWith("Arrow"))
     return does(() => shift(item, key));
@@ -143,14 +155,13 @@ export function onKey(event: KeyboardEvent) {
   if (letter === "c") return does(() => put({ draft: {} }));
   if (!item) return;
   if ((key === "Enter" || key === " ") && focused() === document.activeElement)
-    return does(() => put({ open: item.id }));
+    return does(() => {
+      put({ open: item.id });
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(".detail")?.focus());
+    });
   if (letter === "s") return does(() => choose(item, "state"));
   if (letter === "p") return does(() => choose(item, "priority"));
   if (letter === "a") return does(() => choose(item, "assignee"));
   if (letter === "l") return does(() => choose(item, "labels"));
-  if (key === "Delete")
-    return does(() => {
-      if (state.open === item.id) put({ open: null });
-      void set([item], { removed: true }, `${item.key} is removed. Ctrl+Z brings it back.`);
-    });
+  if (key === "Delete" && focused() === document.activeElement) return does(() => remove(item));
 }

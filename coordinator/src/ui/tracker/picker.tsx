@@ -14,7 +14,7 @@ import {
   Who,
   whose,
 } from "./bits";
-import { labelsOf, put, set, state } from "./store";
+import { current, focusItem, labelsOf, put, set, state } from "./store";
 
 export interface Option {
   id: string;
@@ -30,8 +30,8 @@ export interface Pick {
   options: Option[];
   /** stays open, for choosing several */
   many?: boolean;
-  /** what typing something new does, if anything */
-  make?: (text: string) => void;
+  /** what typing something new does, if anything, and how to show it from then on */
+  make?: (text: string) => Option;
   choose: (id: string, on: boolean) => void;
   /** opens beside this, or in the middle */
   from?: DOMRect;
@@ -41,9 +41,14 @@ export const pick = (value: Pick): void => put({ pick: value });
 export const beside = (event: Event): DOMRect =>
   (event.currentTarget as HTMLElement).getBoundingClientRect();
 
+/** more than this is for searching, not for reading */
+const MOST = 200;
+
 /** one searchable list for every choice there is */
 export function Picker({ pick }: { pick: Pick }) {
-  const { title, options, many, make, choose, from } = pick;
+  const { title, many, make, choose, from } = pick;
+  const [made, setMade] = useState<Option[]>([]);
+  const options = [...pick.options, ...made];
   const [text, setText] = useState("");
   const [at, setAt] = useState(() =>
     Math.max(
@@ -55,7 +60,8 @@ export function Picker({ pick }: { pick: Pick }) {
   const box = useRef<HTMLDivElement>(null);
   const before = useRef(document.activeElement as HTMLElement | null);
   const wanted = text.trim().toLowerCase();
-  const found = options.filter((o) => `${o.label}\n${o.hint ?? ""}`.toLowerCase().includes(wanted));
+  const all = options.filter((o) => `${o.label}\n${o.hint ?? ""}`.toLowerCase().includes(wanted));
+  const found = all.slice(0, MOST);
   const makes = make && wanted && !options.some((o) => o.label.toLowerCase() === wanted);
   const count = found.length + (makes ? 1 : 0);
   // when some have a mark, the names of all of them still line up
@@ -69,8 +75,10 @@ export function Picker({ pick }: { pick: Pick }) {
     const option = found[index];
     if (!option) {
       if (!makes || !make) return;
-      make(text.trim());
+      const option = make(text.trim());
       if (!many) return close();
+      setMade([...made, option]);
+      setFlipped({ ...flipped, [option.id]: true });
       setText("");
       return;
     }
@@ -100,6 +108,7 @@ export function Picker({ pick }: { pick: Pick }) {
         onKeyDown={(event) => {
           event.stopPropagation();
           keepFocus(event);
+          if (event.isComposing) return;
           if (event.key === "Escape") close();
           if (event.key === "Enter") {
             event.preventDefault();
@@ -133,8 +142,14 @@ export function Picker({ pick }: { pick: Pick }) {
             setAt(0);
           }}
         />
-        <div id="options" role="listbox" aria-label={title} hidden={!count}>
-          {found.slice(0, 200).map((option, i) => (
+        <div
+          id="options"
+          role="listbox"
+          aria-label={title}
+          aria-multiselectable={many}
+          hidden={!count}
+        >
+          {found.map((option, i) => (
             <div
               key={option.id}
               id={`option-${i}`}
@@ -167,6 +182,7 @@ export function Picker({ pick }: { pick: Pick }) {
             </div>
           )}
         </div>
+        {all.length > MOST && <p class="no-choice">Type to find the other {all.length - MOST}</p>}
         {!count && (
           <p class="no-choice">{options.length ? "Nothing matches" : "Type a name to add it"}</p>
         )}
@@ -236,31 +252,51 @@ export function choose(item: Item, field: Choice, from?: DOMRect): void {
       title,
       options,
       from,
-      choose: (id) => void set([item], { [field]: id || empty }),
+      choose: (id) => void set([item], { [field]: id || empty }).then(() => focusItem(item.id)),
     });
   if (field === "state") one("Set state", stateOptions(item.state));
   if (field === "priority") one("Set priority", priorityOptions(item.priority));
   if (field === "type") one("Change type", typeOptions(item.type));
   if (field === "assignee") one("Assign to", assigneeOptions(item.assignee));
   if (field === "cycle") one("Move to cycle", cycleOptions(item.cycle), null);
-  if (field === "labels") {
-    let labels = item.labels;
-    const save = (next: string[]) => {
-      labels = next;
-      void set([item], { labels });
-    };
-    pick({
-      title: "Add labels",
-      many: true,
+  if (field === "labels")
+    pickLabels(
+      item.labels,
+      (change) => {
+        const now = current(item.id);
+        if (now) void set([now], { labels: change(now.labels) });
+      },
       from,
-      options: labelsOf(state.work?.items ?? []).map((l) => ({
-        id: l,
-        label: l,
-        mark: <LabelDot name={l} />,
-        on: labels.includes(l),
-      })),
-      choose: (label, on) => save(on ? [...labels, label] : labels.filter((l) => l !== label)),
-      make: (label) => save([...labels, label]),
-    });
-  }
+    );
+}
+
+/** adds something to a list or takes it out, whatever else has happened to the list since */
+export const toggled =
+  (id: string, on: boolean) =>
+  (list: string[]): string[] =>
+    on ? [...new Set([...list, id])] : list.filter((x) => x !== id);
+
+/** labels are chosen several at a time, and a new one is made by typing it */
+export function pickLabels(
+  now: string[],
+  change: (edit: (labels: string[]) => string[]) => void,
+  from?: DOMRect,
+): void {
+  const option = (l: string): Option => ({
+    id: l,
+    label: l,
+    mark: <LabelDot name={l} />,
+    on: now.includes(l),
+  });
+  pick({
+    title: "Labels",
+    many: true,
+    from,
+    options: [...new Set([...labelsOf(state.work?.items ?? []), ...now])].map(option),
+    choose: (l, on) => change(toggled(l, on)),
+    make: (l) => {
+      change(toggled(l, true));
+      return option(l);
+    },
+  });
 }

@@ -34,6 +34,14 @@ export const PRIORITY_NAMES: Record<Priority, string> = {
   high: "High",
   urgent: "Urgent",
 };
+/** what the marks show, for those who hear it */
+export const Heard = ({ item }: { item: Item }) => (
+  <span class="unseen">
+    {STATE_NAMES[item.state]}
+    {item.priority === "none" ? "" : `, ${PRIORITY_NAMES[item.priority].toLowerCase()} priority`}
+  </span>
+);
+
 const TYPE_ICONS: Record<Type, IconName> = {
   task: "task",
   bug: "bug",
@@ -103,7 +111,7 @@ export const TypeMark = ({ type }: { type: Type }) => (
 
 const TINTS = ["blue", "teal", "green", "purple", "magenta", "orange", "yellow", "red"];
 /** the same label has the same colour everywhere */
-export const tint = (label: string): string => {
+const tint = (label: string): string => {
   let hash = 7;
   for (const c of label.toLowerCase()) hash = (hash * 31 + (c.codePointAt(0) ?? 0)) >>> 0;
   return TINTS[hash % TINTS.length] ?? "blue";
@@ -203,7 +211,7 @@ export function Facts({ item, shown }: { item: Item; shown: Shown }) {
       {item.labels.slice(0, 3).map((l) => (
         <Label key={l} name={l} />
       ))}
-      {item.labels.length > 3 && <span class="fact">+{item.labels.length - 3}</span>}
+      {item.labels.length > 3 && <span class="fact more-labels">+{item.labels.length - 3}</span>}
       <Due item={item} />
     </>
   );

@@ -24,7 +24,6 @@ export function Insights({ shown }: { shown: Shown }) {
     { label: "In progress", value: at.doing, query: "state:doing" },
     { label: "Waiting for you", value: at.waiting, query: "is:waiting" },
     { label: "Overdue", value: at.overdue, query: "is:overdue" },
-    { label: "Done in 7 days", value: at.done, query: "is:done" },
   ];
   return (
     <div class="tracker-page insights">
@@ -35,6 +34,10 @@ export function Insights({ shown }: { shown: Shown }) {
             <span>{f.label}</span>
           </button>
         ))}
+        <div>
+          <strong>{at.done}</strong>
+          <span>Done in 7 days</span>
+        </div>
         <div title="The middle of how long items took once they were begun">
           <strong>{days === null ? "–" : days < 1 ? "<1" : Math.round(days)}</strong>
           <span>Days to finish</span>

@@ -12,7 +12,8 @@ interface PopoverProps {
 
 /** puts a floating layer under what opened it, or over it where there is no room */
 export function place(layer: HTMLElement, anchor: DOMRect, align: "start" | "end" = "start"): void {
-  const box = layer.getBoundingClientRect();
+  // its size as laid out, as it is still growing into place
+  const box = { width: layer.offsetWidth, height: layer.offsetHeight };
   const left = align === "end" ? anchor.right - box.width : anchor.left;
   const below = anchor.bottom + 6;
   const fits = below + box.height <= window.innerHeight - 8 || anchor.top < window.innerHeight / 3;
@@ -31,6 +32,7 @@ export function keepFocus(event: KeyboardEvent): void {
   const stops = [
     ...box.querySelectorAll<HTMLElement>("button:not(:disabled), input, textarea, [tabindex='0']"),
   ];
+  if (!stops.length) event.preventDefault();
   const last = event.shiftKey ? stops[0] : stops.at(-1);
   if (stops.length && document.activeElement !== last && document.activeElement !== box) return;
   event.preventDefault();

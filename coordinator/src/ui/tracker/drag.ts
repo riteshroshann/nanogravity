@@ -12,12 +12,14 @@ import {
 import type { RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Fields, Item } from "../../tracker/types";
-import { act, between, state } from "./store";
+import { act, between, set, state } from "./store";
 
 /** a place items can be dropped: what it makes of them, and what it holds now */
 interface Zone {
   set: Partial<Fields>;
   list: Item[];
+  /** it has an order of its own, so an item only joins it */
+  sorted?: boolean;
 }
 
 /** an item that can be picked up, and others dropped above or below it */
@@ -83,6 +85,7 @@ export const listenForDrops = (): (() => void) =>
       const zone = (targets.find((t) => t.data.zone)?.data.zone as RefObject<Zone> | undefined)
         ?.current;
       if (!moved || !zone) return;
+      if (zone.sorted) return void (moved.state !== zone.set.state && set([moved], zone.set));
       const others = zone.list.filter((i) => i.id !== moved.id);
       const card = targets.find((t) => t.data.over);
       const on = card ? others.findIndex((i) => i.id === card.data.over) : -1;

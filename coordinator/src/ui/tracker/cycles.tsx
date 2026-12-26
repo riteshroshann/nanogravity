@@ -1,10 +1,11 @@
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { burndown, progress } from "../../tracker/stats";
 import { addDays, type Cycle, currentCycle, dayOf, daysBetween, isWork } from "../../tracker/types";
 import { Menu } from "../menu";
 import { Bar, dayName, Nothing } from "./bits";
 import { QuickAdd } from "./board";
 import { Burndown } from "./charts";
+import { Day, useFocus, words } from "./fields";
 import { Group } from "./list";
 import { act, isOpen, type Shown, state } from "./store";
 
@@ -18,6 +19,7 @@ const about = (cycle: Cycle, today: string): string => {
 /** planning: what is in each cycle, and what waits for one. Rows move between them */
 export function Cycles({ shown }: { shown: Shown }) {
   const [editing, setEditing] = useState<Cycle | "new" | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const today = dayOf();
   const { cycles, items: everything } = shown.work;
   const now = currentCycle(cycles, today);
@@ -92,7 +94,7 @@ export function Cycles({ shown }: { shown: Shown }) {
             ? "Drag items between cycles. What isn't done when one ends moves to the next."
             : "A cycle is a week or two of work with a goal."}
         </p>
-        <button type="button" class="button" onClick={() => setEditing("new")}>
+        <button type="button" class="button" ref={opener} onClick={() => setEditing("new")}>
           New cycle
         </button>
       </div>
@@ -101,7 +103,10 @@ export function Cycles({ shown }: { shown: Shown }) {
           key={editing === "new" ? "new" : editing.id}
           cycle={editing === "new" ? null : editing}
           after={cycles.at(-1)?.end ?? null}
-          onDone={() => setEditing(null)}
+          onDone={() => {
+            setEditing(null);
+            opener.current?.focus();
+          }}
         />
       )}
       {now && section(now)}
@@ -132,8 +137,13 @@ function CycleForm({
   const first = after && after >= today ? addDays(after, 1) : today;
   const [start, setStart] = useState(cycle?.start ?? first);
   const [end, setEnd] = useState(cycle?.end ?? addDays(first, 13));
+  const name = useFocus<HTMLInputElement>();
+  const busy = useRef(false);
+  const mine = cycle?.id ?? "new";
   const save = (event: SubmitEvent) => {
     event.preventDefault();
+    if (busy.current) return;
+    busy.current = true;
     const given = new FormData(event.currentTarget as HTMLFormElement);
     void act([
       {
@@ -141,55 +151,50 @@ function CycleForm({
         target: cycle?.id,
         set: { name: given.get("name"), goal: given.get("goal"), start, end },
       },
-    ]).then((made) => made.length && onDone());
+    ]).then((made) => {
+      busy.current = false;
+      if (made.length) leave();
+    });
   };
+  const leave = () => {
+    for (const field of ["name", "goal"]) words.delete(`cycle ${mine} ${field}`);
+    onDone();
+  };
+  const kept = (field: "name" | "goal") => ({
+    name: field,
+    defaultValue: words.get(`cycle ${mine} ${field}`) ?? cycle?.[field] ?? "",
+    onInput: (event: Event) =>
+      words.set(`cycle ${mine} ${field}`, (event.target as HTMLInputElement).value),
+  });
   return (
     <form class="cycle-form" onSubmit={save} onKeyDown={(e) => e.key === "Escape" && onDone()}>
       <label>
         Name
-        <input
-          ref={(input) => {
-            if (input && !input.dataset.met) {
-              input.dataset.met = "yes";
-              input.focus();
-            }
-          }}
-          name="name"
-          required
-          maxLength={120}
-          defaultValue={cycle?.name ?? ""}
-        />
+        <input ref={name} required maxLength={120} {...kept("name")} />
       </label>
-      <label>
+      <label for="day-Starts">
         Starts
-        <input
-          type="date"
+        <Day
+          name="Starts"
           required
           value={start}
-          onInput={(e) => {
-            const next = e.currentTarget.value;
+          onSettle={(next) => {
             // it keeps its length
-            if (next && start) setEnd(addDays(next, daysBetween(start, end)));
+            setEnd(addDays(next, daysBetween(start, end)));
             setStart(next);
           }}
         />
       </label>
-      <label>
+      <label for="day-Ends">
         Ends
-        <input
-          type="date"
-          required
-          min={start}
-          value={end}
-          onInput={(e) => setEnd(e.currentTarget.value)}
-        />
+        <Day name="Ends" required value={end} onSettle={setEnd} />
       </label>
       <label class="wide">
         Goal
-        <input name="goal" maxLength={2000} defaultValue={cycle?.goal ?? ""} />
+        <input maxLength={2000} {...kept("goal")} />
       </label>
       <span class="form-end">
-        <button type="button" class="button quiet" onClick={onDone}>
+        <button type="button" class="button quiet" onClick={leave}>
           Cancel
         </button>
         <button type="submit" class="button primary">

@@ -5,7 +5,6 @@ import { Icon } from "../icons";
 import { keepFocus } from "../menu";
 import {
   Label,
-  LabelDot,
   PRIORITY_NAMES,
   PriorityMark,
   STATE_NAMES,
@@ -15,30 +14,31 @@ import {
   Who,
   whose,
 } from "./bits";
+import { useFocus } from "./fields";
 import {
   assigneeOptions,
   beside,
   cycleOptions,
   type Option,
   pick,
+  pickLabels,
   priorityOptions,
   stateOptions,
   typeOptions,
 } from "./picker";
-import { act, labelsOf, put, state } from "./store";
-
-/** what was typed when the dialog closed without an answer, so Escape never costs any words */
-let unsent: Partial<Fields> = {};
+import { act, put, state } from "./store";
 
 /** a new item: a title is enough */
 export function Draft({ start }: { start: Partial<Fields> }) {
+  const { unsent } = state;
   const [item, setItem] = useState<Partial<Fields>>({
     type: "task",
     state: "todo",
     ...unsent,
     ...start,
   });
-  const title = useRef<HTMLInputElement>(null);
+  const title = useFocus<HTMLInputElement>();
+  const busy = useRef(false);
   const body = useRef<HTMLTextAreaElement>(null);
   const before = useRef(document.activeElement as HTMLElement | null);
   const written = () => ({
@@ -47,15 +47,17 @@ export function Draft({ start }: { start: Partial<Fields> }) {
     body: body.current?.value ?? "",
   });
   const close = (keep: Partial<Fields> = {}) => {
-    unsent = keep;
-    put({ draft: null });
+    put({ draft: null, unsent: keep });
     before.current?.focus();
   };
   const leave = () => close(written().title || written().body ? written() : {});
   const save = async () => {
     const set = written();
     if (!set.title.trim()) return title.current?.focus();
+    if (busy.current) return;
+    busy.current = true;
     const [made] = await act([{ on: "item", set }]);
+    busy.current = false;
     if (!made) return;
     close();
     document.querySelector<HTMLElement>(`[data-item="${CSS.escape(made)}"]`)?.focus();
@@ -65,29 +67,15 @@ export function Draft({ start }: { start: Partial<Fields> }) {
       title,
       options,
       from: beside(event),
-      choose: (id) => setItem({ ...item, [name]: id || (name === "cycle" ? null : "") }),
+      choose: (id) => setItem((now) => ({ ...now, [name]: id || (name === "cycle" ? null : "") })),
     });
   const labels = item.labels ?? [];
-  const pickLabels = (event: Event) => {
-    let chosen = labels;
-    const keep = (next: string[]) => {
-      chosen = next;
-      setItem((now) => ({ ...now, labels: next }));
-    };
-    pick({
-      title: "Labels",
-      many: true,
-      from: beside(event),
-      options: labelsOf(state.work?.items ?? []).map((l) => ({
-        id: l,
-        label: l,
-        mark: <LabelDot name={l} />,
-        on: labels.includes(l),
-      })),
-      choose: (l, on) => keep(on ? [...chosen, l] : chosen.filter((x) => x !== l)),
-      make: (l) => keep([...chosen, l]),
-    });
-  };
+  const chooseLabels = (event: Event) =>
+    pickLabels(
+      labels,
+      (change) => setItem((now) => ({ ...now, labels: change(now.labels ?? []) })),
+      beside(event),
+    );
   const type = item.type ?? "task";
   const at = item.state ?? "todo";
   const priority = item.priority ?? "none";
@@ -102,26 +90,27 @@ export function Draft({ start }: { start: Partial<Fields> }) {
         onKeyDown={(event) => {
           event.stopPropagation();
           keepFocus(event);
+          if (event.isComposing) return;
           if (event.key === "Escape") leave();
           if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void save();
         }}
       >
         <input
-          ref={(input) => {
-            if (input && !title.current) input.focus();
-            title.current = input;
-          }}
+          ref={title}
+          dir="auto"
           class="draft-title"
           maxLength={300}
           placeholder="Title"
           aria-label="Title"
           defaultValue={unsent.title}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) void save();
+            if (event.key !== "Enter" || event.isComposing) return;
+            if (!event.ctrlKey && !event.metaKey) void save();
           }}
         />
         <textarea
           ref={body}
+          dir="auto"
           rows={4}
           placeholder="What it is, and how to tell that it is done"
           aria-label="Description"
@@ -150,7 +139,7 @@ export function Draft({ start }: { start: Partial<Fields> }) {
             {item.assignee ? <Who name={item.assignee} /> : <Icon name="person" />}
             {item.assignee ? whose(item.assignee) : "Assignee"}
           </Chip>
-          <Chip name="Labels" unset={!labels.length} onClick={pickLabels}>
+          <Chip name="Labels" unset={!labels.length} onClick={chooseLabels}>
             {labels.length ? (
               labels.map((l) => <Label key={l} name={l} />)
             ) : (

@@ -4,7 +4,8 @@ import { isWork } from "../../tracker/types";
 import { age } from "../format";
 import { Markdown } from "../markdown";
 import { Label, Nothing, TypeMark } from "./bits";
-import { act, isOpen, put, type Shown, set, state } from "./store";
+import { words } from "./fields";
+import { isOpen, put, type Shown, send, set, state } from "./store";
 
 /** things worth keeping that aren't work yet */
 export function Ideas({ shown }: { shown: Shown }) {
@@ -15,10 +16,9 @@ export function Ideas({ shown }: { shown: Shown }) {
   const keep = (field: HTMLTextAreaElement) => {
     const [title = "", ...rest] = field.value.trim().split("\n");
     if (!title) return;
-    void act([
-      { on: "item", set: { type, title: title.slice(0, 300), body: rest.join("\n").trim() } },
-    ]);
-    field.value = "";
+    const set = { type, title: title.slice(0, 300), body: rest.join("\n").trim() };
+    words.delete("idea");
+    void send(field, { on: "item", set });
   };
   return (
     <div class="tracker-page">
@@ -32,6 +32,9 @@ export function Ideas({ shown }: { shown: Shown }) {
         <textarea
           rows={2}
           aria-label={type === "idea" ? "New idea" : "New note"}
+          dir="auto"
+          defaultValue={words.get("idea")}
+          onInput={(event) => words.set("idea", event.currentTarget.value)}
           placeholder={type === "idea" ? "What if…" : "Worth remembering…"}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;

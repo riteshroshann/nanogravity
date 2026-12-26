@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { addDays, dayOf, daysBetween, type Item, isWork } from "../../tracker/types";
 import { NewButton, Nothing, StateMark } from "./bits";
-import { put, type Shown, set, state } from "./store";
+import { current, put, type Shown, set, state } from "./store";
 
 const ROW = 40;
 /** however short, a bar can still be grabbed */
@@ -58,10 +58,15 @@ export function Roadmap({ shown }: { shown: Shown }) {
   const width = x(to);
   const row = new Map(rows.map((i, n) => [i.id, n]));
 
-  // opens on today
+  // opens around today
   useLayoutEffect(() => {
     const box = scroller.current;
-    if (box) box.scrollLeft = x(today) - (box.clientWidth - 260) / 3;
+    if (!box) return;
+    const room = box.clientWidth - 260;
+    // from the first of the month nearest to a third before today, so its name isn't cut
+    const before = Math.max(15, Math.round(room / 3 / px));
+    const month = `${addDays(today, 15 - before).slice(0, 7)}-01`;
+    box.scrollLeft = Math.max(x(month), x(today) - room * 0.75);
   }, [zoom, rows.length > 0]);
 
   if (!rows.length && !loose.length)
@@ -234,6 +239,9 @@ function Stretch({
   const to = addDays(time.to, shift?.to ?? 0);
   const width = Math.max(LEAST, x(to) - x(from) + px);
   const move = (days: { from: number; to: number }) => {
+    // several quick steps each go on from the one before
+    const time = span(current(item.id) ?? item);
+    if (!time) return;
     const next = { start: addDays(time.from, days.from), due: addDays(time.to, days.to) };
     if (next.start <= next.due) void set([item], next);
   };
@@ -277,6 +285,7 @@ function Stretch({
         });
       }}
       onPointerUp={() => {
+        if (!grip.current) return;
         grip.current = null;
         if (!shift) return put({ open: item.id });
         if (shift.from || shift.to) move(shift);
@@ -287,6 +296,11 @@ function Stretch({
         setShift(null);
       }}
       onKeyDown={(event) => {
+        if (event.key === "Escape" && grip.current) {
+          event.stopPropagation();
+          grip.current = null;
+          return setShift(null);
+        }
         const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
         if (!step || !(event.altKey || event.shiftKey)) return;
         event.preventDefault();

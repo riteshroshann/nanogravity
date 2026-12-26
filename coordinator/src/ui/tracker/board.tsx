@@ -2,9 +2,10 @@ import { useState } from "preact/hooks";
 import type { Fields, Item, State } from "../../tracker/types";
 import { isWork } from "../../tracker/types";
 import { Icon } from "../icons";
-import { Facts, PriorityMark, STATE_NAMES, StateMark, Who } from "./bits";
+import { Facts, Heard, PriorityMark, STATE_NAMES, StateMark, Who } from "./bits";
 import { useDraggable, useZone } from "./drag";
-import { act, put, type Shown, state } from "./store";
+import { useFocus } from "./fields";
+import { put, type Shown, send, state } from "./store";
 
 const COLUMNS: State[] = ["backlog", "todo", "doing", "review", "done"];
 /** a column of everything ever done would only be slow */
@@ -24,7 +25,7 @@ function Column({ column, shown }: { column: State; shown: Shown }) {
   const [all, setAll] = useState(false);
   const list = shown.items.filter((i) => i.state === column && isWork(i));
   if (column === "done") list.sort((a, b) => (b.finished ?? 0) - (a.finished ?? 0));
-  const { ref, over } = useZone({ set: { state: column }, list });
+  const { ref, over } = useZone({ set: { state: column }, list, sorted: column === "done" });
   const visible = all ? list : list.slice(0, column === "done" ? SHOWN : 200);
   return (
     <section
@@ -46,8 +47,8 @@ function Column({ column, shown }: { column: State; shown: Shown }) {
             Show {list.length - visible.length} more
           </button>
         )}
-        <QuickAdd fields={{ state: column }} />
       </div>
+      <QuickAdd fields={{ state: column }} />
     </section>
   );
 }
@@ -58,7 +59,7 @@ function Card({ item, shown }: { item: Item; shown: Shown }) {
   return (
     <div
       ref={ref}
-      class={`item-card ${lifted ? "lifted-card" : ""} ${edge ? `edge-${edge}` : ""}`}
+      class={`item-card ${lifted ? "lifted-card" : ""} ${edge && item.state !== "done" ? `edge-${edge}` : ""}`}
       data-item={item.id}
       role="button"
       tabIndex={0}
@@ -67,12 +68,15 @@ function Card({ item, shown }: { item: Item; shown: Shown }) {
     >
       <span class="card-top">
         <span class="key">{item.key}</span>
+        <Heard item={item} />
         {parent && <span class="clip part-of">{parent.title}</span>}
         <span class="spacer" />
         {item.priority !== "none" && <PriorityMark priority={item.priority} />}
         <Who name={item.assignee} />
       </span>
-      <span class="card-title">{item.title}</span>
+      <span class="card-title" dir="auto">
+        {item.title}
+      </span>
       <span class="facts">
         <Facts item={item} shown={shown} />
       </span>
@@ -83,6 +87,7 @@ function Card({ item, shown }: { item: Item; shown: Shown }) {
 /** a line to type in; it stays, so several can be added in a row */
 export function QuickAdd({ fields, label = "Add" }: { fields: Partial<Fields>; label?: string }) {
   const [open, setOpen] = useState(false);
+  const input = useFocus<HTMLInputElement>(open);
   if (!open)
     return (
       <button type="button" class="quick-add" onClick={() => setOpen(true)}>
@@ -93,7 +98,8 @@ export function QuickAdd({ fields, label = "Add" }: { fields: Partial<Fields>; l
   return (
     <input
       class="quick-field"
-      ref={(input) => input?.focus()}
+      ref={input}
+      dir="auto"
       maxLength={300}
       placeholder="What needs doing?"
       aria-label={label}
@@ -101,9 +107,8 @@ export function QuickAdd({ fields, label = "Add" }: { fields: Partial<Fields>; l
       onKeyDown={(event) => {
         const field = event.currentTarget;
         if (event.key === "Escape") setOpen(false);
-        if (event.key !== "Enter" || !field.value.trim()) return;
-        void act([{ on: "item", set: { ...fields, title: field.value } }]);
-        field.value = "";
+        if (event.key !== "Enter" || event.isComposing || !field.value.trim()) return;
+        void send(field, { on: "item", set: { ...fields, title: field.value } });
       }}
     />
   );

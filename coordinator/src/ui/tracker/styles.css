@@ -33,6 +33,7 @@ body.vscode-dark .tracker {
 }
 .tracker .memory-search {
   gap: 8px;
+  padding-block: 3px;
   padding-right: 2px;
 }
 
@@ -119,7 +120,7 @@ body.vscode-dark .tracker {
 
 .priority-mark {
   flex: none;
-  fill: color-mix(in srgb, var(--fg) 22%, var(--bg));
+  fill: color-mix(in srgb, var(--fg) 38%, var(--bg));
 }
 .priority-mark .on {
   fill: var(--muted);
@@ -313,11 +314,19 @@ body.vscode-dark .priority-mark.urgent path {
 
 .cards {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   flex-direction: column;
   gap: 8px;
+  min-height: 0;
   padding: 2px 8px 8px;
   overflow: hidden auto;
+}
+.column > .quick-add {
+  margin: 0 8px 8px;
+}
+.column > .quick-field {
+  width: calc(100% - 16px);
+  margin: 0 8px 8px;
 }
 
 .item-card {
@@ -431,6 +440,44 @@ body.vscode-dark .priority-mark.urgent path {
   font-size: 14px;
 }
 
+/* a day */
+
+.day,
+.with-icon {
+  position: relative;
+  display: block;
+}
+:is(.day, .with-icon) > .icon {
+  position: absolute;
+  top: 50%;
+  left: 9px;
+  color: var(--muted);
+  pointer-events: none;
+  translate: 0 -50%;
+}
+.day > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 33px;
+  color: var(--fg);
+  pointer-events: none;
+}
+.day > .muted {
+  color: var(--muted);
+}
+.day input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+/* the digits show while they are being typed */
+.day:not(.digits) input {
+  color: transparent;
+}
+.day.digits > span {
+  display: none;
+}
+
 /* rows */
 
 .group {
@@ -440,6 +487,9 @@ body.vscode-dark .priority-mark.urgent path {
 .group.over {
   background: color-mix(in srgb, var(--blue) 6%, transparent);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--blue) 6%, transparent);
+}
+.group > header > .icon-button {
+  margin-right: -7px;
 }
 .group > header {
   display: flex;
@@ -560,11 +610,9 @@ body.vscode-dark .priority-mark.urgent path {
   justify-content: end;
   gap: 6px;
 }
-.tracker input[type="date"] {
-  color-scheme: light;
-}
-body.vscode-dark .tracker input[type="date"] {
-  color-scheme: dark;
+.cycle-form .day input {
+  width: 100%;
+  padding-left: 32px;
 }
 
 /* charts */
@@ -578,6 +626,10 @@ body.vscode-dark .tracker input[type="date"] {
   gap: 6px;
   margin-bottom: 8px;
   font-size: 14px;
+}
+/* as thin on a wide page as on a narrow one */
+.chart :is(line, .line, .spot) {
+  vector-effect: non-scaling-stroke;
 }
 .chart svg {
   display: block;
@@ -913,7 +965,7 @@ body.vscode-dark .tracker input[type="date"] {
   height: 26px;
   padding: 0 10px;
   border-radius: 8px;
-  background: var(--ds-background-accent-blue-subtler);
+  background: color-mix(in srgb, var(--fg) 20%, var(--bg));
   color: var(--fg);
   font-size: 13px;
   cursor: grab;
@@ -935,6 +987,11 @@ body.vscode-dark .tracker input[type="date"] {
 .stretch::after {
   right: 0;
 }
+/* what it says stays in sight for as long as the bar does */
+.stretch .clip {
+  position: sticky;
+  left: 270px;
+}
 /* a day or two is too short to write on */
 .stretch.short .clip {
   position: absolute;
@@ -946,14 +1003,9 @@ body.vscode-dark .tracker input[type="date"] {
   cursor: grabbing;
   box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
 }
-.stretch:is(.backlog, .todo) {
-  background: var(--ds-background-accent-gray-subtler);
-}
-.stretch.review {
-  background: var(--ds-background-accent-purple-subtler);
-}
-.stretch.done {
-  background: var(--ds-background-accent-green-subtler);
+/* darkest where the work is */
+.stretch:is(.backlog, .todo, .done) {
+  background: color-mix(in srgb, var(--fg) 10%, var(--bg));
 }
 .give-dates {
   position: absolute;
@@ -1049,6 +1101,10 @@ body.vscode-dark .tracker input[type="date"] {
 .detail-text.unwritten {
   color: var(--muted);
 }
+.detail-text > .prose {
+  /* the pencil's room, so it never lies on a word */
+  padding-right: 28px;
+}
 .detail-text > .icon-button {
   position: absolute;
   top: 4px;
@@ -1066,7 +1122,7 @@ body.vscode-dark .tracker input[type="date"] {
   margin: 10px 0 14px;
   padding: 14px 16px;
   border-radius: 12px;
-  background: var(--ds-background-accent-purple-subtlest);
+  background: var(--fill);
 }
 .approval textarea {
   padding: 8px 10px;
@@ -1109,22 +1165,18 @@ body.vscode-dark .tracker input[type="date"] {
 .fields :is(button, input):hover {
   background: var(--fill);
 }
+.fields :is(.day, .with-icon) input {
+  padding-left: 33px;
+}
+.fields button > .icon {
+  color: var(--muted);
+}
 .fields .label {
   max-width: 200px;
   color: var(--fg);
 }
-.fields input[type="date"].unset:not(:focus) {
-  color: var(--muted);
-}
 .fields input[type="number"] {
   appearance: textfield;
-}
-.tracker input::-webkit-calendar-picker-indicator {
-  margin-left: 4px;
-  opacity: 0.55;
-}
-.tracker input::-webkit-calendar-picker-indicator:hover {
-  opacity: 1;
 }
 .fields input::-webkit-inner-spin-button {
   display: none;
@@ -1153,8 +1205,7 @@ body.vscode-dark .tracker input[type="date"] {
   flex-wrap: wrap;
   margin: 8px -8px 0;
 }
-.detail-body > .quick-add,
-.detail-section > .quick-add {
+.detail-body > .quick-add {
   margin-left: -8px;
 }
 
@@ -1207,6 +1258,7 @@ body.vscode-dark .tracker input[type="date"] {
 }
 .moments li {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 16px;
   color: var(--muted);
@@ -1312,14 +1364,15 @@ body.vscode-dark .tracker input[type="date"] {
   top: 14vh;
   left: calc(50% - min(280px, 50vw - 12px));
   width: min(560px, 100vw - 24px);
-  max-height: 60vh;
+  /* ends between two rows, never through one */
+  max-height: calc(57px + round(down, 60vh - 57px, 36px));
   font-size: 15px;
 }
 .choices > input {
   flex: none;
   width: 100%;
   height: 40px;
-  padding: 0 14px;
+  padding: 0 17px;
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
@@ -1373,7 +1426,7 @@ body.vscode-dark .tracker input[type="date"] {
   font-variant-numeric: tabular-nums;
 }
 .no-choice {
-  padding: 10px 14px;
+  padding: 10px 17px;
   color: var(--muted);
 }
 
@@ -1448,7 +1501,11 @@ body.vscode-dark .tracker input[type="date"] {
   width: min(560px, 100vw - 24px);
   padding: 22px 26px;
 }
-.help:focus {
+.help {
+  max-height: 80vh;
+  overflow: auto;
+}
+:is(.help, .detail):focus {
   outline: none;
 }
 .help h2 {
@@ -1494,7 +1551,10 @@ body.vscode-dark .tracker input[type="date"] {
   gap: 10px;
   padding: 6px 10px;
   border-radius: 7px;
-  line-height: 1.35;
+  line-height: 20px;
+}
+.settings-box .menu-item {
+  min-height: 32px;
 }
 .settings-box label:not(.key-field):hover {
   background: var(--fill);
@@ -1512,7 +1572,7 @@ body.vscode-dark .tracker input[type="date"] {
 }
 .key-field input {
   width: 96px;
-  padding: 3px 8px;
+  padding: 0 8px;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--bg);
@@ -1527,7 +1587,7 @@ body.vscode-dark .tracker input[type="date"] {
   .tracker .memory-tabs {
     order: 1;
     flex-basis: 100%;
-    margin-left: -11px;
+    margin-left: -9px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -1544,7 +1604,7 @@ body.vscode-dark .tracker input[type="date"] {
   .tracker-page {
     padding: 18px 20px 48px;
   }
-  .item-row .label,
+  .item-row :is(.label, .more-labels),
   .item-row .key,
   .group > header .bar {
     display: none;
@@ -1565,6 +1625,12 @@ body.vscode-dark .tracker input[type="date"] {
   }
   .roadmap-dates b {
     left: 158px;
+  }
+  .stretch .clip {
+    left: 160px;
+  }
+  .figures {
+    grid-template-columns: repeat(3, 1fr);
   }
   .help dl {
     grid-template-columns: 1fr;
