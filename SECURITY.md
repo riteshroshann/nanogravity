@@ -22,7 +22,7 @@ Nothing listens on the network. The extension itself sends nothing out; Claude C
 
 ## Fixed
 
-Each was reproduced first. The test for each is in `coordinator/test/security.test.ts`, and failed before the fix unless noted.
+Each was reproduced first. The test for each is in `coordinator/test/security.test.ts`, or `review.test.ts` from 52 on, and failed before the fix unless noted.
 
 | # | Severity | What went wrong | Root cause | Fix |
 |---|---|---|---|---|
@@ -77,8 +77,23 @@ Each was reproduced first. The test for each is in `coordinator/test/security.te
 | 49 | Low | `PASSWORD_VALUE=`, basic sign-ins, and secrets in a whiteboard's links, names and library were kept | The patterns ended at the name, and only text was cleaned | All are taken out |
 | 50 | Low | A whiteboard file could bring a web page, a picture to fetch, or things that are no shapes and stop it from opening | Excalidraw's file was opened as it came | Pages become boxes, pictures must travel inside the file, and the rest is dropped. Tested by `scripts/attack.ts` |
 | 51 | Low | A link on an item could open a file outside the project, after you clicked it | The panel's general way to open files was used | Links on items have their own, which stays inside |
+| 52 | High | An imported memory could finish your tracker items, with commits that never happened and a date in the future | Every commit in the memory counted as git's | Imported commits are shown, and only git's own move an item |
+| 53 | Medium | An imported note, title or reply could pose as yours in the brief agents read | Its name and line breaks were kept | It says it was imported, its titles stay on one line, and what others wrote is quoted |
+| 54 | Medium | Blank lines in a repository's git files could stall the memory and the MCP server for minutes | Two patterns read the same lines over and over | They stay on their line |
+| 55 | Medium | Passwords such as `Yourdog2024!x`, ones with punctuation or a space, and Supabase, Brevo SMTP and Azure keys were kept | Placeholders were matched by how they start, and values ended at punctuation | Placeholders must match whole, and a quoted value ends at its quote |
+| 56 | Medium | Most of a token could stay in the title of a command | Titles were cut before they were cleaned | Cleaned first |
+| 57 | Medium | A key that its box on the whiteboard broke over two lines was kept | Each text was cleaned by itself | The broken copy is replaced along with the whole one |
+| 58 | Low | A whiteboard could save and then never open | Saving counted letters, opening counted bytes | Both count bytes |
+| 59 | Low | A long note or message full of brackets, blank lines or open tags took seconds to read | Patterns that start over at each one | They stop at the next one |
+| 60 | Low | An imported cycle could pull your unfinished work into it | It counted as the running cycle | Nothing moves into it by itself until you change it |
+| 61 | Low | An import could sign as `You.` or `you (approved)` | Only the exact name was refused | Names are cleaned as an agent's are |
+| 62 | Low | Two changes at once could put an item inside itself, or drop a date without a word | Each was checked alone | Each is checked after those before it, and the replay breaks circles |
+| 63 | Low | A folder that is no repository was told of the work done on the desktop around it | 44 covered only repositories | The home folder, desktop, documents and downloads pass nothing down |
+| 64 | Low | A repository inside a larger Obsidian vault opened that vault, and its other projects with it | The nearest vault was taken | A repository gets its own |
 
 Numbers 1 to 14 are from the first pass. 15 to 23 are from two reviewers who then attacked the result, and broke fixes 4, 7, 9 and 10 on the way. CodeQL then found 24 and 25, in code an earlier check had passed. 26 to 38 are from a reviewer who attacked the tracker and whiteboard before they were first pushed. The tests for them were written with the fixes, not before. 39 to 51 are from the next round: five reviewers and a script that attacks the real panels. The tests for them were run against the code before the fixes, and failed there.
+
+52 to 64 are from one more reviewer, who also undid the earlier fixes one at a time to see that their tests notice.
 
 42 and 50 are tested by the scripts they name, and `bun audit` watches 14.
 

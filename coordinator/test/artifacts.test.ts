@@ -447,7 +447,9 @@ test("export, import and a rebuilt index all hold the same memory", async () => 
 
   const fresh = world();
   expect(fresh.views.importFolder(target)).toBe(w.count());
-  expect(events(fresh)).toEqual(events(w));
+  // anyone can write an export, so a note in one only says that it is yours
+  const signed = events(w).map((e) => (e.kind === "note" ? { ...e, agent: "you (imported)" } : e));
+  expect(events(fresh)).toEqual(signed);
   expect(fresh.views.version(version)?.content).toBe(long);
   for (const { body } of events(w))
     if (body) expect(fresh.vault.read(project, body)).toEqual(w.vault.read(project, body));

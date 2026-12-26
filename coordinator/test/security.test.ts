@@ -732,7 +732,7 @@ describe("the tracker", () => {
     const item = add(tracker, { gate: true, state: "review" });
     for (const name of ["you", `you${" ".repeat(40)}z`, " YOU\u200b", "\u202eyou", "you\n", "git"])
       expect(tracker.agent(name, [{ on: "item", set: { title: "x" } }]).targets).toHaveLength(1);
-    expect(new Set(tracker.all().map((i) => i.by))).toEqual(new Set(["you", "agent", "you z"]));
+    expect(new Set(tracker.all().map((i) => i.by))).toEqual(new Set(["you", "agent"]));
     expect(() =>
       tracker.agent("claude", [{ on: "item", target: item.id, set: { type: "note" } }]),
     ).toThrow("Only the owner");
