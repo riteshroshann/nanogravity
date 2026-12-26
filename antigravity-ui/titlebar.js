@@ -28,47 +28,28 @@
     },
   ];
 
-  // what the launcher holds. the ones marked mine need the coordinator extension.
-  // each is a small solid thing seen from the same corner, with one face lit:
-  // o hides what is behind it, f is the lit face, s and l are lines on it
+  // what the launcher holds. the ones marked mine need the coordinator extension
   const TOOLS = [
-    { label: 'Tracker', hint: 'Ctrl+Alt+T', mine: true, keyCode: 131, key: 'F20', shift: false, art: [
-      ['o', 'M6.7 27.7L8.7 28.8L8.7 12L6.7 10.9zM18.8 3.9L20.8 5L8.7 12L6.7 10.9zM20.8 21.8L8.7 28.8L8.7 12L20.8 5z'],
-      ['o', 'M12.9 31.3L14.9 32.4L14.9 15.6L12.9 14.4zM25 7.5L27 8.6L14.9 15.6L12.9 14.4zM27 25.4L14.9 32.4L14.9 15.6L27 8.6z'],
-      ['o', 'M19.2 34.8L21.1 36L21.1 19.2L19.2 18zM31.2 11.1L33.2 12.2L21.1 19.2L19.2 18zM33.2 29L21.1 36L21.1 19.2L33.2 12.2z'],
-      ['f', 'M33.2 29L21.1 36L21.1 19.2L33.2 12.2z'],
+    { label: 'Tracker', hint: 'Ctrl+Alt+T', mine: true, keyCode: 131, key: 'F20', shift: false, icon: [
+      { d: 'M2.5 3h3v10h-3zM6.5 3h3v6h-3zM10.5 3h3v8h-3z', ...STROKE },
     ] },
-    { label: 'Whiteboard', hint: 'Ctrl+Alt+W', mine: true, keyCode: 132, key: 'F21', shift: false, art: [
-      ['o', 'M3 23.2L20 33L20 30.6L3 20.8zM20 11L37 20.8L20 30.6L3 20.8zM37 23.2L20 33L20 30.6L37 20.8z'],
-      ['l', 'M9.1 20.8C19.4 14.8 26.1 16.6 20.9 19.9S13.9 23.6 21.2 23.2'],
-      ['f', 'M21.2 23.2L21.8 18.6L28.6 7.6L31.8 9.6L25.1 20.5z'],
+    { label: 'Whiteboard', hint: 'Ctrl+Alt+W', mine: true, keyCode: 132, key: 'F21', shift: false, icon: [
+      { d: 'M10.8 2.7l2.5 2.5-7.3 7.3-3.2.7.7-3.2zM9.2 4.3l2.5 2.5', ...STROKE },
     ] },
-    { label: 'Snow', hint: 'Ctrl+Alt+A', mine: true, keyCode: 129, key: 'F18', shift: false, art: [
-      ['o', 'M5 27.1L20 35.8L20 34.2L5 25.5zM20 16.9L35 25.5L20 34.2L5 25.5zM35 27.1L20 35.8L20 34.2L35 25.5z'],
-      ['o', 'M5 20.9L20 29.6L20 28L5 19.3zM20 10.7L35 19.3L20 28L5 19.3zM35 20.9L20 29.6L20 28L35 19.3z'],
-      ['o', 'M5 14.7L20 23.4L20 21.8L5 13.1zM20 4.5L35 13.1L20 21.8L5 13.1zM35 14.7L20 23.4L20 21.8L35 13.1z'],
-      ['f', 'M20 4.5L35 13.1L20 21.8L5 13.1z'],
+    { label: 'Snow', hint: 'Ctrl+Alt+A', mine: true, keyCode: 129, key: 'F18', shift: false, icon: [
+      { d: 'M8 2.2l5.8 2.9L8 8 2.2 5.100zM2.2 8L8 10.9 13.8 8M2.2 10.900L8 13.800l5.8-2.9', ...STROKE },
     ] },
-    { label: 'Obsidian', hint: 'This project\'s graph', mine: true, keyCode: 130, key: 'F19', shift: false, art: [
-      ['o', 'M16 2.6L25 14.4L25 29.4L20.5 34L11.5 34L7 29.4L7 14.4z'],
-      ['f', 'M16 2.6L20.5 19L20.5 34L11.5 34L11.5 19z'],
-      ['s', 'M7 14.4L11.5 19M20.5 19L25 14.4'],
-      ['o', 'M29.4 17.4L34.4 24.4L34.4 33.4L31.9 36L26.9 36L24.4 33.4L24.4 24.4z'],
-      ['f', 'M29.4 17.4L31.9 27L31.9 36L26.9 36L26.9 27z'],
-      ['s', 'M24.4 24.4L26.9 27M31.9 27L34.4 24.4'],
+    { label: 'Obsidian', hint: 'This project\'s graph', mine: true, keyCode: 130, key: 'F19', shift: false, icon: [
+      { d: 'M9.4 1.9L5.2 5.2l-.4 3.2-2 3.3 3.9 2.5 4.5-.6 2.2-4-1.3-3.3z', ...STROKE },
+      { d: 'M4.8 8.4c2.3.5 3.3 2.3 1.9 5.8M4.8 8.4c2.5-1.3 4.2-3.3 4.6-6.5', ...STROKE },
     ] },
-    { label: 'Pet', hint: 'Who keeps you company', mine: true, pets: true, art: [
-      ['o', 'M3 15.4L20 25.2L20 34.2L3 24.4zM20 5.6L37 15.4L20 25.2L3 15.4zM37 24.4L20 34.2L20 25.2L37 15.4z'],
-      ['f', 'M15 17.1a5 2.9 0 1 0 10 0a5 2.9 0 1 0 -10 0z'],
-      ['f', 'M9.3 14.7a2.5 1.45 0 1 0 5 0a2.5 1.45 0 1 0 -5 0z'],
-      ['f', 'M13.9 11.8a2.7 1.55 0 1 0 5.4 0a2.7 1.55 0 1 0 -5.4 0z'],
-      ['f', 'M20.7 11.8a2.7 1.55 0 1 0 5.4 0a2.7 1.55 0 1 0 -5.4 0z'],
-      ['f', 'M25.7 14.7a2.5 1.45 0 1 0 5 0a2.5 1.45 0 1 0 -5 0z'],
+    { label: 'Pet', hint: 'Who keeps you company', mine: true, pets: true, icon: [
+      { d: 'M8 7.6c-1.9 0-3.9 2.1-3.9 3.9 0 1.1.8 1.7 1.8 1.7.8 0 1.3-.4 2.1-.4s1.3.4 2.1.4c1 0 1.8-.6 1.8-1.7 0-1.8-2-3.9-3.9-3.900z', ...STROKE },
+      { d: 'M3.1 6.3v.7M6.1 3.2v1M9.9 3.2v1M12.9 6.3v.7', ...STROKE, 'stroke-width': 2.3 },
     ] },
-    { label: 'Theme', hint: 'White or pure black', keyCode: 129, key: 'F18', art: [
-      ['o', 'M4 15v9.4a16 9.24 0 0 0 32 0v-9.4'],
-      ['o', 'M4 15a16 9.24 0 1 0 32 0a16 9.24 0 1 0 -32 0z'],
-      ['f', 'M31.31 8.47A16 9.24 0 0 1 8.69 21.53z'],
+    { label: 'Theme', hint: 'White or pure black', keyCode: 129, key: 'F18', icon: [
+      { d: 'M8 2.9a5.1 5.1 0 1 0 0 10.2a5.1 5.1 0 1 0 0-10.2z', ...STROKE },
+      { d: 'M8 2.9a5.1 5.1 0 0 1 0 10.2z', fill: 'currentColor' },
     ] },
   ];
 
@@ -84,12 +65,6 @@
       for (const k in shape) path.setAttribute(k, shape[k]);
       svg.appendChild(path);
     }
-    return svg;
-  }
-
-  function makeArt(faces) {
-    const svg = makeIcon('ag-art', faces.map(([face, d]) => ({ class: `ag-${face}`, d })));
-    svg.setAttribute('viewBox', '0 0 40 40');
     return svg;
   }
 
@@ -202,7 +177,7 @@
       const tile = el('button', 'ag-tool');
       tile.type = 'button';
       tile.title = tool.hint;
-      tile.append(makeArt(tool.art), el('span', '', tool.label));
+      tile.append(makeIcon('ag-icon', tool.icon), el('span', '', tool.label));
       tile.addEventListener('mousedown', e => e.preventDefault());
       tile.addEventListener('click', async e => {
         e.stopPropagation();
@@ -323,15 +298,10 @@
     .monaco-workbench .part.titlebar .action-item.ag-launcher { order: 10 !important; }
     .ag-launcher .action-label { cursor: pointer; }
     .ag-launcher svg { display: block; pointer-events: none; }
-    .ag-tools { display: grid; grid-template-columns: repeat(3, 96px); gap: 4px; }
-    .ag-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 96px; padding: 0; border-radius: 8px; font-size: 12px !important; line-height: 16px; }
-    .ag-art { width: 40px; height: 40px; transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
-    .ag-art path { stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-    .ag-art .ag-o { fill: var(--bg); }
-    .ag-art .ag-f { fill: currentColor; }
-    .ag-art .ag-s { stroke-width: 0.9; }
-    .ag-art .ag-l { stroke-width: 1.3; }
-    .ag-tool:hover .ag-art { transform: translateY(-2px); }
+    .ag-tools { display: grid; grid-template-columns: repeat(3, 88px); gap: 4px; }
+    .ag-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; height: 80px; padding: 0; border-radius: 9px; font-size: 12px !important; line-height: 16px; }
+    .ag-tool svg { width: 22px; height: 22px; opacity: 0.85; }
+    .ag-tool svg path[stroke] { stroke-width: 1.1; }
     .ag-tool:hover, .ag-tool:focus-visible { background: color-mix(in srgb, var(--fg) 6%, transparent); }
     .ag-panel {
       --fg: var(--vscode-foreground); --bg: var(--vscode-editor-background);
@@ -367,7 +337,7 @@
     @media (prefers-reduced-motion: no-preference) {
       .ag-animal:hover .ag-face, .ag-animal[aria-pressed="true"] .ag-face { animation: ag-alive 3s steps(10) infinite; }
     }
-    @media (prefers-reduced-motion: reduce) { .ag-panel { transform: none; transition: opacity 0.12s; } .ag-tool .ag-art { transform: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .ag-panel { transform: none; transition: opacity 0.12s; } }
     @keyframes ag-alive { to { background-position-y: -480px; } }`;
   document.head.append(style);
 
