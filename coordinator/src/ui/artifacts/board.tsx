@@ -19,7 +19,11 @@ function Sheet({ paper }: { paper: Paper }) {
     <span class="sheet" aria-hidden="true" inert>
       <span class="sheet-title">{paper.title}</span>
       <span class="sheet-date">{shortDay(paper.artifact.last)}</span>
-      <Markdown text={paper.start} />
+      {paper.start ? (
+        <Markdown text={paper.start} />
+      ) : (
+        <span class="sheet-none">{paper.artifact.path?.split(".").at(-1)?.toUpperCase()}</span>
+      )}
     </span>
   );
 }
