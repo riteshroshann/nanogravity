@@ -11,13 +11,15 @@ html,
 body {
   height: 100%;
   margin: 0;
-  padding: 0 !important;
+  padding: 0;
   overflow: hidden;
   background: var(--vscode-editor-background, #fff);
 }
 
+/* some setups pad every webview, and what they say can't be overruled */
 #root {
-  height: 100%;
+  position: fixed;
+  inset: 0;
 }
 
 .no-board {

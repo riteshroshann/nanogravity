@@ -35,7 +35,7 @@ export const PRIORITY_NAMES: Record<Priority, string> = {
   urgent: "Urgent",
 };
 const TYPE_ICONS: Record<Type, IconName> = {
-  task: "check",
+  task: "task",
   bug: "bug",
   epic: "epic",
   idea: "bulb",
@@ -97,7 +97,7 @@ export function PriorityMark({ priority }: { priority: Priority }) {
 
 export const TypeMark = ({ type }: { type: Type }) => (
   <span class={`type-mark ${type}`} title={TYPE_NAMES[type]}>
-    <Icon name={TYPE_ICONS[type]} size={14} />
+    <Icon name={TYPE_ICONS[type]} />
   </span>
 );
 
@@ -109,15 +109,22 @@ export const tint = (label: string): string => {
   return TINTS[hash % TINTS.length] ?? "blue";
 };
 
+export const LabelDot = ({ name }: { name: string }) => (
+  <span class="label-dot" data-tint={tint(name)} />
+);
+
 export const Label = ({ name }: { name: string }) => (
-  <span class="label" data-tint={tint(name)}>
-    {name}
+  <span class="label">
+    <LabelDot name={name} />
+    <span class="clip">{name}</span>
   </span>
 );
 
+export const whose = (name: string): string => (name[0]?.toUpperCase() ?? "") + name.slice(1);
+
 export function Who({ name }: { name: string }) {
   if (!name) return null;
-  const called = name === "you" ? "You" : name[0]?.toUpperCase() + name.slice(1);
+  const called = whose(name);
   return (
     <span class={`who ${name === "you" ? "" : "agent"}`} title={called}>
       {called[0]}

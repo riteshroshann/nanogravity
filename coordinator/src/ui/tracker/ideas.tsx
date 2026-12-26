@@ -55,19 +55,19 @@ export function Ideas({ shown }: { shown: Shown }) {
       {kept.length ? (
         <div class="ideas">
           {kept.map((item) => (
-            <div
-              key={item.id}
-              class="idea-card"
-              data-item={item.id}
-              role="button"
-              tabIndex={0}
-              aria-current={state.open === item.id}
-              onClick={() => put({ open: item.id })}
-            >
-              <h3>
+            <div key={item.id} class="idea-card">
+              <h2>
                 <TypeMark type={item.type} />
-                <span>{item.title}</span>
-              </h3>
+                <button
+                  type="button"
+                  class="idea-title"
+                  data-item={item.id}
+                  aria-current={state.open === item.id}
+                  onClick={() => put({ open: item.id })}
+                >
+                  {item.title}
+                </button>
+              </h2>
               {item.body && (
                 <div class="idea-body">
                   <Markdown text={item.body.slice(0, 600)} />
@@ -81,11 +81,10 @@ export function Ideas({ shown }: { shown: Shown }) {
                 <span class="spacer" />
                 <button
                   type="button"
-                  class="text-button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    void set([item], { type: "task" }, `${item.key} is a task in the backlog now`);
-                  }}
+                  class="button"
+                  onClick={() =>
+                    void set([item], { type: "task" }, `${item.key} is a task in the backlog now`)
+                  }
                 >
                   Make it a task
                 </button>

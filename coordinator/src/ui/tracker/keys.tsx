@@ -1,4 +1,5 @@
 import { type Item, STATES } from "../../tracker/types";
+import { Icon } from "../icons";
 import { choose, itemOptions, pick } from "./picker";
 import { act, between, put, set, state, undo, VIEWS } from "./store";
 
@@ -25,14 +26,15 @@ export function palette(): void {
   pick({
     title: "Find an item, or do something",
     options: [
-      { id: "new", label: "New item", hint: "C" },
+      { id: "new", label: "New item", mark: <Icon name="plus" />, hint: "C" },
       ...VIEWS.map((v, i) => ({
         id: `view:${v}`,
+        mark: <Icon name="forward" />,
         label: `Go to ${NAMES[i]}`,
         hint: String(i + 1),
       })),
-      { id: "undo", label: "Undo", hint: "Ctrl Z" },
-      { id: "help", label: "Keyboard shortcuts", hint: "?" },
+      { id: "undo", label: "Undo", mark: <Icon name="reply" />, hint: "Ctrl Z" },
+      { id: "help", label: "Keyboard shortcuts", mark: <Icon name="book" />, hint: "?" },
       ...itemOptions(state.work?.items ?? []),
     ],
     choose: (id) => {

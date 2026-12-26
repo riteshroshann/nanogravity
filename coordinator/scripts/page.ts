@@ -13,7 +13,8 @@ export const THEMES = {
   },
   dark: { "editor-background": "#000000", foreground: "#e6f1f7", "textLink-foreground": "#4fc3e8" },
 };
-export const SIZES = { wide: [1600, 960], narrow: [560, 900] } as const;
+/** a big screen, the window the tracker opens in, and a panel beside code */
+export const SIZES = { wide: [1600, 960], window: [1024, 768], narrow: [560, 900] } as const;
 
 const cache = path.join(os.homedir(), "AppData/Local/ms-playwright");
 const build =
@@ -38,7 +39,7 @@ for (const [all, name] of css.matchAll(/url\("?\.?\/?(fonts\/[^")]+)"?\)/g))
 const EDITOR = `@layer vscode-default {
   body { overscroll-behavior-x: none; background-color: transparent; color: var(--vscode-editor-foreground);
     font-family: var(--vscode-font-family); font-weight: var(--vscode-font-weight);
-    font-size: var(--vscode-font-size); margin: 0; padding: 0 20px; }
+    font-size: var(--vscode-font-size); margin: 0; padding: 0 16px !important; }
   img, video { max-width: 100%; max-height: 100%; }
   a, a code { color: var(--vscode-textLink-foreground); }
   p > a { text-decoration: var(--text-link-decoration); }

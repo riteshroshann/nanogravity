@@ -10,15 +10,28 @@
   --column: color-mix(in srgb, var(--fg) 3.5%, var(--bg));
   --card: var(--bg);
   --edge: color-mix(in srgb, var(--fg) 12%, transparent);
+  --float: var(--bg);
+  --shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 12px 32px rgb(0 0 0 / 14%);
 }
 
 body.vscode-dark .tracker {
   --column: color-mix(in srgb, var(--fg) 5%, var(--bg));
   --card: color-mix(in srgb, var(--fg) 9%, var(--bg));
+  --float: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  --shadow: 0 12px 40px rgb(0 0 0 / 60%);
 }
 
-.tracker .memory-search {
+/* on a surface that floats, a highlight has to be stronger than the surface, not than the page */
+:is(.choices, .draft, .help, .tracker .popover) {
+  --fill: color-mix(in srgb, var(--fg) 6%, transparent);
+  --fill-strong: color-mix(in srgb, var(--fg) 10%, transparent);
+  --line: color-mix(in srgb, var(--fg) 13%, transparent);
+}
+
+.tracker .memory-search:not(:has(input:focus)) {
   flex-basis: 230px;
+}
+.tracker .memory-search {
   gap: 8px;
   padding-right: 2px;
 }
@@ -29,6 +42,9 @@ body.vscode-dark .tracker {
 }
 
 .tracker .popover {
+  border-radius: 12px;
+  background: var(--float);
+  box-shadow: var(--shadow);
   font-stretch: 80%;
 }
 
@@ -108,9 +124,6 @@ body.vscode-dark .tracker {
 .priority-mark .on {
   fill: var(--muted);
 }
-.priority-mark.none {
-  opacity: 0.7;
-}
 .priority-mark.urgent {
   fill: var(--ds-icon-warning);
 }
@@ -149,6 +162,7 @@ body.vscode-dark .priority-mark.urgent path {
 
 .count {
   color: var(--muted);
+  font-size: 14px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -156,23 +170,16 @@ body.vscode-dark .priority-mark.urgent path {
 .label {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   max-width: 140px;
-  overflow: hidden;
   color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.label::before {
+.label-dot {
   flex: none;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--tint);
-  content: "";
-}
-.label:empty {
-  display: none;
 }
 [data-tint="blue"] {
   --tint: var(--ds-background-accent-blue-bolder);
@@ -208,8 +215,9 @@ body.vscode-dark .priority-mark.urgent path {
   border-radius: 50%;
   background: var(--fg);
   color: var(--bg);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
+  line-height: 1;
 }
 .who.agent {
   background: var(--ds-background-accent-orange-subtler);
@@ -333,7 +341,12 @@ body.vscode-dark .priority-mark.urgent path {
   border-color: color-mix(in srgb, var(--fg) 30%, transparent);
 }
 
-:is(.item-card, .idea-card)[aria-current="true"] {
+/* drawn on the edge itself, as a column would cut off anything around it */
+:is(.item-card, .item-row, .chip, .stretch):focus-visible {
+  outline-offset: -1px;
+}
+
+:is(.item-card[aria-current="true"], .idea-card:has([aria-current="true"])) {
   border-color: var(--fg);
 }
 
@@ -399,6 +412,10 @@ body.vscode-dark .priority-mark.urgent path {
   color: var(--fg);
 }
 
+.group > .quick-add {
+  margin: 4px 0 0 -7px;
+}
+
 .quick-field {
   flex: none;
   width: 100%;
@@ -436,7 +453,13 @@ body.vscode-dark .priority-mark.urgent path {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  border-radius: 6px;
+  height: 32px;
+  margin-left: -6px;
+  padding: 0 8px 0 6px;
+  border-radius: 8px;
+}
+.group-name:hover {
+  background: var(--fill);
 }
 .group-name h2 {
   font-size: 15px;
@@ -512,12 +535,21 @@ body.vscode-dark .priority-mark.urgent path {
   font-size: 14px;
 }
 .cycle-form input {
-  padding: 6px 10px;
+  height: 34px;
+  padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--bg);
   color: var(--fg);
   font-size: 15px;
+}
+.cycle-form input:focus-visible,
+.key-field input:focus-visible {
+  outline: none;
+  border-color: var(--focus);
+}
+.cycle-form .button {
+  height: 34px;
 }
 .cycle-form .wide {
   grid-column: 1 / 3;
@@ -571,7 +603,7 @@ body.vscode-dark .tracker input[type="date"] {
   stroke-width: 2;
   stroke-linejoin: round;
 }
-.chart .dot {
+.chart .spot {
   fill: var(--blue);
   stroke: var(--bg);
   stroke-width: 2;
@@ -582,7 +614,7 @@ body.vscode-dark .tracker input[type="date"] {
 .chart path.done {
   fill: var(--green);
 }
-.chart .hit {
+.chart .reach {
   fill: transparent;
 }
 .chart .dim path {
@@ -712,27 +744,50 @@ body.vscode-dark .tracker input[type="date"] {
 .idea-card {
   display: grid;
   gap: 8px;
+  position: relative;
   padding: 14px 16px 12px;
   border: 1px solid var(--edge);
-  border-radius: 14px;
+  border-radius: 12px;
   cursor: pointer;
   transition: border-color 0.12s;
 }
-.idea-card h3 {
+.idea-card h2 {
   display: flex;
   gap: 8px;
   font-weight: 600;
+}
+/* all of the card opens it, and what is on top of it still works */
+.idea-title {
   overflow-wrap: anywhere;
 }
+.idea-title::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+  content: "";
+}
+.idea-title:focus-visible {
+  outline: none;
+}
+.idea-title:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.idea-card :is(a, .button) {
+  position: relative;
+  z-index: 1;
+}
 .idea-card .type-mark {
-  margin-top: 4px;
+  height: 24px;
+  align-items: center;
 }
 .idea-body {
-  max-height: 132px;
+  display: -webkit-box;
   overflow: hidden;
   color: var(--muted);
   font-size: 14px;
-  mask-image: linear-gradient(#000 70%, transparent);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
 }
 
 /* the roadmap */
@@ -880,6 +935,12 @@ body.vscode-dark .tracker input[type="date"] {
 .stretch::after {
   right: 0;
 }
+/* a day or two is too short to write on */
+.stretch.short .clip {
+  position: absolute;
+  left: calc(100% + 16px);
+  overflow: visible;
+}
 .stretch.moving {
   z-index: 1;
   cursor: grabbing;
@@ -923,14 +984,22 @@ body.vscode-dark .tracker input[type="date"] {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 6px;
-  height: 48px;
-  padding: 0 10px 0 22px;
+  gap: 2px;
+  height: 52px;
+  padding: 0 10px 0 16px;
 }
 .detail-body {
   flex: 1;
   padding: 4px 22px 40px;
   overflow: hidden auto;
+}
+.detail > header .key {
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 7px;
+}
+.detail > header .key:hover {
+  background: var(--fill);
 }
 .detail-title,
 .detail-edit {
@@ -966,6 +1035,9 @@ body.vscode-dark .tracker input[type="date"] {
   background: none;
 }
 .detail-text {
+  position: relative;
+  display: block;
+  width: calc(100% + 20px);
   margin: 6px -10px 18px;
   padding: 6px 10px;
   border-radius: 9px;
@@ -974,8 +1046,18 @@ body.vscode-dark .tracker input[type="date"] {
 .detail-text:hover {
   background: var(--fill);
 }
-.detail-text.none {
+.detail-text.unwritten {
   color: var(--muted);
+}
+.detail-text > .icon-button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: var(--fill-strong);
+  opacity: 0;
+}
+.detail-text:is(:hover, :focus-within) > .icon-button {
+  opacity: 1;
 }
 
 .approval {
@@ -1037,6 +1119,13 @@ body.vscode-dark .tracker input[type="date"] {
 .fields input[type="number"] {
   appearance: textfield;
 }
+.tracker input::-webkit-calendar-picker-indicator {
+  margin-left: 4px;
+  opacity: 0.55;
+}
+.tracker input::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
 .fields input::-webkit-inner-spin-button {
   display: none;
 }
@@ -1056,7 +1145,7 @@ body.vscode-dark .tracker input[type="date"] {
   margin-left: auto;
 }
 .detail-section h3 > .icon-button {
-  margin-left: auto;
+  margin: 0 -7px 0 auto;
   color: var(--muted);
 }
 .tie-row {
@@ -1193,14 +1282,14 @@ body.vscode-dark .tracker input[type="date"] {
   background: rgb(0 0 0 / 22%);
 }
 
-.picker,
+.choices,
 .draft,
 .help {
   position: absolute;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--bg);
-  box-shadow: 0 12px 40px rgb(0 0 0 / 20%);
+  border-radius: 12px;
+  background: var(--float);
+  box-shadow: var(--shadow);
   transition:
     opacity 0.12s,
     transform 0.16s var(--ease);
@@ -1210,55 +1299,81 @@ body.vscode-dark .tracker input[type="date"] {
     transform: scale(0.98);
   }
 }
-body.vscode-dark :is(.picker, .draft, .help) {
-  background: color-mix(in srgb, var(--fg) 7%, var(--bg));
-}
-.picker {
-  width: 272px;
+
+/* a list to choose from: a line to type in, and rows under it */
+.choices {
+  display: flex;
+  flex-direction: column;
+  width: 256px;
   overflow: hidden;
+  font-size: 14px;
 }
-.picker.middle {
+.choices.middle {
   top: 14vh;
-  left: calc(50% - min(270px, 50vw - 12px));
-  width: min(540px, 100vw - 24px);
+  left: calc(50% - min(280px, 50vw - 12px));
+  width: min(560px, 100vw - 24px);
+  max-height: 60vh;
+  font-size: 15px;
 }
-.picker > input {
+.choices > input {
+  flex: none;
   width: 100%;
-  padding: 10px 14px;
+  height: 40px;
+  padding: 0 14px;
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
 }
-.picker > input:focus-visible {
+.choices.middle > input {
+  height: 48px;
+  font-size: 16px;
+}
+.choices > input:focus-visible {
   outline: none;
 }
-.picker [role="listbox"] {
-  max-height: 320px;
-  padding: 5px;
+.choices [role="listbox"] {
+  flex: 0 1 auto;
+  max-height: 330px;
+  padding: 4px;
   overflow: hidden auto;
+}
+.choices.middle [role="listbox"] {
+  max-height: none;
 }
 .choice {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: 32px;
-  padding: 4px 9px;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
   border-radius: 8px;
   cursor: pointer;
+}
+.choices.middle .choice {
+  height: 36px;
 }
 .choice .clip {
   flex: 1;
 }
-.choice.picked {
+.choice.aimed {
   background: var(--fill-strong);
+}
+.choice-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
 }
 .choice .hint {
   flex: none;
   color: var(--muted);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
-.picker .none {
-  padding: 8px 10px;
+.no-choice {
+  padding: 10px 14px;
   color: var(--muted);
 }
 
@@ -1266,49 +1381,65 @@ body.vscode-dark :is(.picker, .draft, .help) {
   top: 14vh;
   left: calc(50% - min(320px, 50vw - 12px));
   width: min(640px, 100vw - 24px);
-  padding: 18px 20px 14px;
 }
-.draft :is(input, textarea) {
+.draft > :is(input, textarea) {
   display: block;
   width: 100%;
-  padding: 0;
+  padding: 0 20px;
   border: 0;
   resize: none;
   background: none;
 }
-.draft :is(input, textarea):focus-visible {
+.draft > :is(input, textarea):focus-visible {
   outline: none;
 }
-.draft-title {
-  margin-bottom: 10px;
+.draft > .draft-title {
+  height: 56px;
+  padding-top: 8px;
   font-size: 20px;
   font-weight: 600;
   font-stretch: 72%;
 }
 .draft textarea {
-  min-height: 90px;
+  min-height: 96px;
   max-height: 40vh;
   field-sizing: content;
 }
-.draft-fields {
+.chips {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
+  gap: 8px;
+  padding: 16px 20px;
 }
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 30px;
-  padding: 2px 10px;
+  gap: 6px;
+  max-width: 100%;
+  height: 32px;
+  padding: 0 10px 0 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
   font-size: 14px;
 }
-.chip:hover {
+.chip:is(:hover, :focus-visible) {
   background: var(--fill);
+}
+.chip.unset {
+  color: var(--muted);
+}
+.chip .label {
+  color: var(--fg);
+}
+.chip .label + .label {
+  margin-left: 4px;
+}
+.draft footer {
+  display: flex;
+  justify-content: end;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
 }
 
 .help {
@@ -1388,7 +1519,7 @@ body.vscode-dark :is(.picker, .draft, .help) {
   text-transform: uppercase;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 860px) {
   .tracker .memory-header {
     flex-wrap: wrap;
     padding-block: 8px;
@@ -1441,7 +1572,7 @@ body.vscode-dark :is(.picker, .draft, .help) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .picker,
+  .choices,
   .draft,
   .help,
   .bar > span,

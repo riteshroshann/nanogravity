@@ -9,6 +9,7 @@ import { Memory } from "../src/artifacts/memory";
 import { Vault } from "../src/artifacts/vault";
 import { Views } from "../src/artifacts/views";
 import { addDays, dayOf, type Edit, type Fields } from "../src/tracker/types";
+import { looks } from "./looks";
 import { browser, host, mount, SIZES, type Theme } from "./page";
 
 const only = process.argv[2]?.split(",");
@@ -431,23 +432,53 @@ const scenes: Record<string, (page: Page) => Promise<unknown>> = {
   ideas: (page) => tab(page, "Ideas"),
   insights: (page) => tab(page, "Insights"),
   draft: (page) => page.keyboard.press("c"),
-  picker: async (page) => {
+  labels: async (page) => {
     await card(page, "Read line tension").focus();
     await page.keyboard.press("l");
+  },
+  find: (page) => page.keyboard.press("Control+k"),
+  ...Object.fromEntries(
+    ["State", "Type", "Priority", "Assignee", "Labels", "Cycle"].map((name) => [
+      `choose-${name.toLowerCase()}`,
+      async (page: Page) => {
+        await page.keyboard.press("c");
+        await page
+          .locator(".draft .chip", {
+            hasText: name === "State" ? "To do" : name === "Type" ? "Task" : name,
+          })
+          .click();
+        await page.waitForSelector(".choices [role=option]");
+      },
+    ]),
+  ),
+  field: async (page) => {
+    await card(page, "Read line tension").click();
+    await page.locator(".fields dt:text('Priority') + dd button").click();
+  },
+  searches: (page) => page.getByLabel("Saved searches").click(),
+  cycle: async (page) => {
+    await tab(page, "Cycles");
+    await page.getByText("New cycle").click();
   },
   help: (page) => page.keyboard.press("?"),
   settings: (page) => page.getByLabel("Settings").click(),
   empty: async () => {},
+  "empty-labels": async (page) => {
+    await page.keyboard.press("c");
+    await page.locator(".draft .chip", { hasText: "Labels" }).click();
+    await page.waitForSelector(".no-choice");
+  },
 };
 
 async function shoot(scene: string, theme: Theme, size: keyof typeof SIZES): Promise<void> {
   const name = `${scene}-${theme}-${size}`;
   try {
-    const { page } = await open(scene === "empty" ? none : full, name, theme, size);
+    const { page } = await open(scene.startsWith("empty") ? none : full, name, theme, size);
     await scenes[scene]?.(page);
     await page.waitForTimeout(350);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (wide > 0) problems.push(`${name}: ${wide} px too wide`);
+    for (const flaw of await looks(page)) problems.push(`${name}: ${flaw}`);
     await page.screenshot({ path: `.shots/tracker/${name}.png` });
     await page.close();
   } catch (error) {
@@ -461,10 +492,11 @@ const jobs = Object.keys(scenes)
   .flatMap((scene) => [
     () => shoot(scene, "light", "wide"),
     () => shoot(scene, "dark", "wide"),
+    () => shoot(scene, "light", "window"),
     () => shoot(scene, "light", "narrow"),
   ]);
 await Promise.all(
-  Array.from({ length: 4 }, async () => {
+  Array.from({ length: 6 }, async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) await job();
   }),
 );

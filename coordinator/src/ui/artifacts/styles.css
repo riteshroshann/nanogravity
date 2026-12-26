@@ -3,6 +3,9 @@
   src: url("fonts/archivo-latin-wdth-normal.woff2") format("woff2");
   font-weight: 100 900;
   font-stretch: 62% 125%;
+  /* the letters sit in the middle of their line, level with an icon beside them */
+  ascent-override: 92%;
+  descent-override: 16%;
 }
 @font-face {
   font-family: "Artifacts";
@@ -10,13 +13,15 @@
   font-style: italic;
   font-weight: 100 900;
   font-stretch: 62% 125%;
+  ascent-override: 92%;
+  descent-override: 16%;
 }
 
 /* the memory of one project: a column to read, and what it opens on top */
 
 .memory {
   /* one step quieter than the chats, so titles lead */
-  --muted: color-mix(in srgb, var(--fg) 68%, var(--bg));
+  --muted: color-mix(in srgb, var(--fg) 77%, var(--bg));
   --rail: color-mix(in srgb, var(--fg) 24%, var(--bg));
   display: flex;
   flex-direction: column;
@@ -864,7 +869,7 @@ mark {
   border-bottom: 2px solid var(--rail);
   border-bottom-right-radius: 8px;
 }
-.stop {
+.version-stop {
   position: absolute;
   top: 13px;
   left: calc(13px + var(--lane) * 14px);
@@ -874,7 +879,7 @@ mark {
   border-radius: 50%;
   background: var(--bg);
 }
-.version[aria-current="true"] .stop {
+.version[aria-current="true"] .version-stop {
   border-color: var(--ink);
   background: var(--ink);
 }

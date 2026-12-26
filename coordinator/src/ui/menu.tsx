@@ -10,6 +10,33 @@ interface PopoverProps {
   children: (close: () => void) => ComponentChildren;
 }
 
+/** puts a floating layer under what opened it, or over it where there is no room */
+export function place(layer: HTMLElement, anchor: DOMRect, align: "start" | "end" = "start"): void {
+  const box = layer.getBoundingClientRect();
+  const left = align === "end" ? anchor.right - box.width : anchor.left;
+  const below = anchor.bottom + 6;
+  const fits = below + box.height <= window.innerHeight - 8 || anchor.top < window.innerHeight / 3;
+  layer.style.left = `${Math.max(8, Math.min(left, window.innerWidth - box.width - 8))}px`;
+  // held by the edge nearest the button, so it can change height without coming loose
+  layer.style.top = fits ? `${below}px` : "auto";
+  layer.style.bottom = fits ? "auto" : `${window.innerHeight - anchor.top + 6}px`;
+  layer.style.maxHeight = `${(fits ? window.innerHeight - below : anchor.top - 6) - 8}px`;
+  layer.style.transformOrigin = `${align === "end" ? "right" : "left"} ${fits ? "top" : "bottom"}`;
+}
+
+/** Tab stays inside a dialog for as long as it is open */
+export function keepFocus(event: KeyboardEvent): void {
+  if (event.key !== "Tab") return;
+  const box = event.currentTarget as HTMLElement;
+  const stops = [
+    ...box.querySelectorAll<HTMLElement>("button:not(:disabled), input, textarea, [tabindex='0']"),
+  ];
+  const last = event.shiftKey ? stops[0] : stops.at(-1);
+  if (stops.length && document.activeElement !== last && document.activeElement !== box) return;
+  event.preventDefault();
+  (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
+}
+
 /** a button with a floating layer that stays on screen and gives focus back */
 export function Popover({ label, trigger, class: extra, align = "start", children }: PopoverProps) {
   const [open, setOpen] = useState(false);
@@ -22,18 +49,7 @@ export function Popover({ label, trigger, class: extra, align = "start", childre
 
   useLayoutEffect(() => {
     if (!open || !button.current || !layer.current) return;
-    const anchor = button.current.getBoundingClientRect();
-    const box = layer.current.getBoundingClientRect();
-    const left = align === "end" ? anchor.right - box.width : anchor.left;
-    const below = anchor.bottom + 6;
-    const fits =
-      below + box.height <= window.innerHeight - 8 || anchor.top < window.innerHeight / 3;
-    layer.current.style.left = `${Math.max(8, Math.min(left, window.innerWidth - box.width - 8))}px`;
-    // held by the edge nearest the button, so it can change height without coming loose
-    layer.current.style.top = fits ? `${below}px` : "auto";
-    layer.current.style.bottom = fits ? "auto" : `${window.innerHeight - anchor.top + 6}px`;
-    layer.current.style.maxHeight = `${(fits ? window.innerHeight - below : anchor.top - 6) - 8}px`;
-    layer.current.style.transformOrigin = `${align === "end" ? "right" : "left"} ${fits ? "top" : "bottom"}`;
+    place(layer.current, button.current.getBoundingClientRect(), align);
     layer.current.querySelector<HTMLElement>("button, input")?.focus();
   }, [open, align]);
 

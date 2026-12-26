@@ -172,7 +172,7 @@ function History({
                 style={{ "--at": l.at, "--to": i === l.last ? (l.bends ?? l.at) : l.at }}
               />
             ))}
-          <i class="stop" />
+          <i class="version-stop" />
           <span class="version-text">
             <span>{same(v, rows[i - 1]) ? clock(v.at) : when(v.at)}</span>
             <span class="muted small clip">

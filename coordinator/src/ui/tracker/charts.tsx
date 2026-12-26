@@ -39,7 +39,7 @@ export function Burndown({ cycle, days }: { cycle: Cycle; days: { day: string; l
         <line class="base" x1="0" x2={W} y1={H - 8} y2={H - 8} />
         <line class="ideal" x1={x(0)} y1={y(top)} x2={x(length)} y2={y(0)} />
         <polyline class="line" points={days.map((d, i) => `${x(i)},${y(d.left)}`).join(" ")} />
-        {shown && <circle class="dot" cx={x(index)} cy={y(shown.left)} r="4.5" />}
+        {shown && <circle class="spot" cx={x(index)} cy={y(shown.left)} r="4.5" />}
       </svg>
       <div class="axis">
         <span>{dayName(cycle.start)}</span>
@@ -97,7 +97,7 @@ export function Flow({ weeks }: { weeks: Week[] }) {
             {w.made > 0 && <path class="made" d={round(i * step + step / 2 - bar - 1, w.made)} />}
             {w.done > 0 && <path class="done" d={round(i * step + step / 2 + 1, w.done)} />}
             <rect
-              class="hit"
+              class="reach"
               x={i * step}
               y="0"
               width={step}

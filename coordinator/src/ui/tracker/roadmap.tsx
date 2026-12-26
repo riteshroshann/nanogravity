@@ -4,6 +4,8 @@ import { NewButton, Nothing, StateMark } from "./bits";
 import { put, type Shown, set, state } from "./store";
 
 const ROW = 40;
+/** however short, a bar can still be grabbed */
+const LEAST = 24;
 const ZOOMS = { Weeks: 26, Months: 9, Quarters: 3.4 } as const;
 type Zoom = keyof typeof ZOOMS;
 
@@ -180,7 +182,7 @@ function Ties({
       const [a, b] = [first && span(first), span(item)];
       const [up, down] = [row.get(id), row.get(item.id)];
       if (!a || !b || up === undefined || down === undefined) return [];
-      const [x1, y1] = [x(a.to) + px, up * ROW + ROW / 2];
+      const [x1, y1] = [Math.max(x(a.to) + px, x(a.from) + LEAST), up * ROW + ROW / 2];
       const [x2, y2] = [x(b.from), down * ROW + ROW / 2];
       const out = Math.max(x1 + 10, Math.min(x1 + 10, x2 - 10));
       const way =
@@ -230,17 +232,18 @@ function Stretch({
   if (!time) return null;
   const from = addDays(time.from, shift?.from ?? 0);
   const to = addDays(time.to, shift?.to ?? 0);
+  const width = Math.max(LEAST, x(to) - x(from) + px);
   const move = (days: { from: number; to: number }) => {
     const next = { start: addDays(time.from, days.from), due: addDays(time.to, days.to) };
     if (next.start <= next.due) void set([item], next);
   };
   return (
     <div
-      class={`stretch ${item.state} ${shift ? "moving" : ""}`}
+      class={`stretch ${item.state} ${shift ? "moving" : ""} ${width < 64 ? "short" : ""}`}
       style={{
         top: `${top + 7}px`,
         left: `${x(from)}px`,
-        width: `${Math.max(px, x(to) - x(from) + px)}px`,
+        width: `${width}px`,
       }}
       data-item={item.id}
       role="button"

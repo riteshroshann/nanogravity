@@ -2,8 +2,9 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { currentCycle, type Item, PRIORITIES, STATES, TYPES } from "../../tracker/types";
 import { Icon } from "../icons";
+import { keepFocus, place } from "../menu";
 import {
-  Label,
+  LabelDot,
   PRIORITY_NAMES,
   PriorityMark,
   STATE_NAMES,
@@ -11,6 +12,7 @@ import {
   TYPE_NAMES,
   TypeMark,
   Who,
+  whose,
 } from "./bits";
 import { labelsOf, put, set, state } from "./store";
 
@@ -56,6 +58,8 @@ export function Picker({ pick }: { pick: Pick }) {
   const found = options.filter((o) => `${o.label}\n${o.hint ?? ""}`.toLowerCase().includes(wanted));
   const makes = make && wanted && !options.some((o) => o.label.toLowerCase() === wanted);
   const count = found.length + (makes ? 1 : 0);
+  // when some have a mark, the names of all of them still line up
+  const marked = options.some((o) => o.mark) || makes;
 
   const close = () => {
     put({ pick: null });
@@ -79,25 +83,23 @@ export function Picker({ pick }: { pick: Pick }) {
   useLayoutEffect(() => {
     const layer = box.current;
     if (!layer || !from) return;
-    const { width, height } = layer.getBoundingClientRect();
-    const below = from.bottom + 6;
-    const top = below + height < innerHeight - 8 ? below : Math.max(8, innerHeight - height - 8);
-    layer.style.top = `${top}px`;
-    layer.style.left = `${Math.max(8, Math.min(from.left, innerWidth - width - 8))}px`;
+    place(layer, from);
   }, [from]);
   useEffect(() => {
-    box.current?.querySelector(".picked")?.scrollIntoView({ block: "nearest" });
+    box.current?.querySelector(".aimed")?.scrollIntoView({ block: "nearest" });
   }, [at]);
 
   return (
     <div class="veil" onPointerDown={(e) => e.target === e.currentTarget && close()}>
       <div
         ref={box}
-        class={`picker ${from ? "" : "middle"}`}
+        class={`choices ${from ? "" : "middle"}`}
         role="dialog"
+        aria-modal="true"
         aria-label={title}
         onKeyDown={(event) => {
           event.stopPropagation();
+          keepFocus(event);
           if (event.key === "Escape") close();
           if (event.key === "Enter") {
             event.preventDefault();
@@ -120,9 +122,9 @@ export function Picker({ pick }: { pick: Pick }) {
           }}
           type="text"
           role="combobox"
-          aria-expanded="true"
+          aria-expanded={count > 0}
           aria-controls="options"
-          aria-activedescendant={`option-${at}`}
+          aria-activedescendant={count ? `option-${at}` : undefined}
           aria-label={title}
           placeholder={title}
           value={text}
@@ -131,7 +133,7 @@ export function Picker({ pick }: { pick: Pick }) {
             setAt(0);
           }}
         />
-        <div id="options" role="listbox" aria-label={title}>
+        <div id="options" role="listbox" aria-label={title} hidden={!count}>
           {found.slice(0, 200).map((option, i) => (
             <div
               key={option.id}
@@ -139,11 +141,11 @@ export function Picker({ pick }: { pick: Pick }) {
               role="option"
               tabIndex={-1}
               aria-selected={flipped[option.id] ?? option.on ?? false}
-              class={`choice ${i === at ? "picked" : ""}`}
+              class={`choice ${i === at ? "aimed" : ""}`}
               onPointerMove={() => at !== i && setAt(i)}
               onClick={() => run(i)}
             >
-              {option.mark}
+              {marked && <span class="choice-mark">{option.mark}</span>}
               <span class="clip">{option.label}</span>
               {option.hint && <span class="hint">{option.hint}</span>}
               {(flipped[option.id] ?? option.on) && <Icon name="check" size={14} />}
@@ -155,15 +157,19 @@ export function Picker({ pick }: { pick: Pick }) {
               role="option"
               tabIndex={-1}
               aria-selected={false}
-              class={`choice ${at === found.length ? "picked" : ""}`}
+              class={`choice ${at === found.length ? "aimed" : ""}`}
               onClick={() => run(found.length)}
             >
-              <Icon name="plus" size={14} />
+              <span class="choice-mark">
+                <Icon name="plus" size={14} />
+              </span>
               <span class="clip">Add “{text.trim()}”</span>
             </div>
           )}
-          {!count && <p class="none">Nothing matches</p>}
         </div>
+        {!count && (
+          <p class="no-choice">{options.length ? "Nothing matches" : "Type a name to add it"}</p>
+        )}
       </div>
     </div>
   );
@@ -197,10 +203,11 @@ export const cycleOptions = (on?: string | null): Option[] => {
   const cycles = state.work?.cycles ?? [];
   const now = currentCycle(cycles)?.id;
   return [
-    { id: "", label: "No cycle", on: !on },
+    { id: "", label: "No cycle", mark: <Icon name="cycle" />, on: !on },
     ...cycles.toReversed().map((c) => ({
       id: c.id,
       label: c.name,
+      mark: <Icon name="cycle" />,
       hint: c.id === now ? "current" : "",
       on: c.id === on,
     })),
@@ -210,10 +217,10 @@ export const assigneeOptions = (on: string): Option[] => {
   const known = new Set(["you", "claude", ...(state.work?.items ?? []).map((i) => i.assignee)]);
   known.delete("");
   return [
-    { id: "", label: "Nobody", on: !on },
+    { id: "", label: "Nobody", mark: <Icon name="person" />, on: !on },
     ...[...known].map((name) => ({
       id: name,
-      label: name === "you" ? "You" : name[0]?.toUpperCase() + name.slice(1),
+      label: whose(name),
       mark: <Who name={name} />,
       on: name === on,
     })),
@@ -249,7 +256,7 @@ export function choose(item: Item, field: Choice, from?: DOMRect): void {
       options: labelsOf(state.work?.items ?? []).map((l) => ({
         id: l,
         label: l,
-        mark: <Label name="" />,
+        mark: <LabelDot name={l} />,
         on: labels.includes(l),
       })),
       choose: (label, on) => save(on ? [...labels, label] : labels.filter((l) => l !== label)),

@@ -4,7 +4,7 @@ import { type Item, isFinished, type Moment, type State, type Trail } from "../.
 import { ask, attempt, copy } from "../artifacts/api";
 import { who } from "../artifacts/words";
 import { age, moment } from "../format";
-import { Icon, type IconName } from "../icons";
+import { Icon, IconButton, type IconName } from "../icons";
 import { Markdown } from "../markdown";
 import { Menu } from "../menu";
 import { outside } from "../outside";
@@ -40,7 +40,7 @@ export function Detail({ item, shown }: { item: Item; shown: Shown }) {
         {parent && (
           <button
             type="button"
-            class="text-button clip"
+            class="text-button key"
             onClick={() => put({ open: parent.id })}
             title={parent.title}
           >
@@ -173,25 +173,29 @@ function Title({ item }: { item: Item }) {
 function Body({ item }: { item: Item }) {
   const [editing, setEditing] = useState(false);
   const cancelled = useRef(false);
+  if (!editing && !item.body)
+    return (
+      <button type="button" class="detail-text unwritten" onClick={() => setEditing(true)}>
+        Add a description
+      </button>
+    );
   if (!editing)
     return (
       <div
-        class={`detail-text ${item.body ? "" : "none"}`}
-        role="button"
-        tabIndex={0}
-        aria-label="Description. Press Enter to edit"
+        class="detail-text"
         onClick={(event) => {
           // a link in it is for following, and marked text for copying
           if ((event.target as HTMLElement).closest("a") || getSelection()?.toString()) return;
           setEditing(true);
         }}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.target !== event.currentTarget) return;
-          event.preventDefault();
-          setEditing(true);
-        }}
       >
-        {item.body ? <Markdown text={item.body} page /> : "Add a description"}
+        <Markdown text={item.body} page />
+        <IconButton
+          icon="edit"
+          size={14}
+          label="Edit the description"
+          onClick={() => setEditing(true)}
+        />
       </div>
     );
   return (
@@ -277,7 +281,8 @@ function Fields({ item, shown }: { item: Item; shown: Shown }) {
     <>
       <dt>{name}</dt>
       <dd>
-        <button type="button" aria-label={name} onClick={(event) => open(beside(event))}>
+        <button type="button" onClick={(event) => open(beside(event))}>
+          <span class="unseen">{name}: </span>
           {value}
         </button>
       </dd>
@@ -335,8 +340,16 @@ function Fields({ item, shown }: { item: Item; shown: Shown }) {
         item.labels.length ? item.labels.map((l) => <Label key={l} name={l} />) : none,
         (from) => choose(item, "labels", from),
       )}
-      {field("Cycle", cycle ? <span class="clip">{cycle.name}</span> : none, (from) =>
-        choose(item, "cycle", from),
+      {field(
+        "Cycle",
+        cycle ? (
+          <>
+            <Icon name="cycle" /> <span class="clip">{cycle.name}</span>
+          </>
+        ) : (
+          none
+        ),
+        (from) => choose(item, "cycle", from),
       )}
       {field(
         "Type",

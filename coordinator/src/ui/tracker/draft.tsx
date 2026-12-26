@@ -1,7 +1,11 @@
+import type { ComponentChildren } from "preact";
 import { useRef, useState } from "preact/hooks";
 import type { Fields } from "../../tracker/types";
+import { Icon } from "../icons";
+import { keepFocus } from "../menu";
 import {
   Label,
+  LabelDot,
   PRIORITY_NAMES,
   PriorityMark,
   STATE_NAMES,
@@ -9,6 +13,7 @@ import {
   TYPE_NAMES,
   TypeMark,
   Who,
+  whose,
 } from "./bits";
 import {
   assigneeOptions,
@@ -22,19 +27,34 @@ import {
 } from "./picker";
 import { act, labelsOf, put, state } from "./store";
 
+/** what was typed when the dialog closed without an answer, so Escape never costs any words */
+let unsent: Partial<Fields> = {};
+
 /** a new item: a title is enough */
 export function Draft({ start }: { start: Partial<Fields> }) {
-  const [item, setItem] = useState<Partial<Fields>>({ type: "task", state: "todo", ...start });
+  const [item, setItem] = useState<Partial<Fields>>({
+    type: "task",
+    state: "todo",
+    ...unsent,
+    ...start,
+  });
   const title = useRef<HTMLInputElement>(null);
   const body = useRef<HTMLTextAreaElement>(null);
   const before = useRef(document.activeElement as HTMLElement | null);
-  const close = () => {
+  const written = () => ({
+    ...item,
+    title: title.current?.value ?? "",
+    body: body.current?.value ?? "",
+  });
+  const close = (keep: Partial<Fields> = {}) => {
+    unsent = keep;
     put({ draft: null });
     before.current?.focus();
   };
+  const leave = () => close(written().title || written().body ? written() : {});
   const save = async () => {
-    if (!title.current?.value.trim()) return title.current?.focus();
-    const set = { ...item, title: title.current.value, body: body.current?.value ?? "" };
+    const set = written();
+    if (!set.title.trim()) return title.current?.focus();
     const [made] = await act([{ on: "item", set }]);
     if (!made) return;
     close();
@@ -48,18 +68,41 @@ export function Draft({ start }: { start: Partial<Fields> }) {
       choose: (id) => setItem({ ...item, [name]: id || (name === "cycle" ? null : "") }),
     });
   const labels = item.labels ?? [];
+  const pickLabels = (event: Event) => {
+    let chosen = labels;
+    const keep = (next: string[]) => {
+      chosen = next;
+      setItem((now) => ({ ...now, labels: next }));
+    };
+    pick({
+      title: "Labels",
+      many: true,
+      from: beside(event),
+      options: labelsOf(state.work?.items ?? []).map((l) => ({
+        id: l,
+        label: l,
+        mark: <LabelDot name={l} />,
+        on: labels.includes(l),
+      })),
+      choose: (l, on) => keep(on ? [...chosen, l] : chosen.filter((x) => x !== l)),
+      make: (l) => keep([...chosen, l]),
+    });
+  };
+  const type = item.type ?? "task";
+  const at = item.state ?? "todo";
+  const priority = item.priority ?? "none";
+  const cycle = state.work?.cycles.find((c) => c.id === item.cycle);
   return (
-    <div
-      class="veil shaded"
-      onPointerDown={(e) => e.target === e.currentTarget && !title.current?.value && close()}
-    >
+    <div class="veil shaded" onPointerDown={(e) => e.target === e.currentTarget && leave()}>
       <div
         class="draft"
         role="dialog"
+        aria-modal="true"
         aria-label="New item"
         onKeyDown={(event) => {
           event.stopPropagation();
-          if (event.key === "Escape") close();
+          keepFocus(event);
+          if (event.key === "Escape") leave();
           if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void save();
         }}
       >
@@ -72,6 +115,7 @@ export function Draft({ start }: { start: Partial<Fields> }) {
           maxLength={300}
           placeholder="Title"
           aria-label="Title"
+          defaultValue={unsent.title}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) void save();
           }}
@@ -81,80 +125,83 @@ export function Draft({ start }: { start: Partial<Fields> }) {
           rows={4}
           placeholder="What it is, and how to tell that it is done"
           aria-label="Description"
+          defaultValue={unsent.body}
         />
-        <div class="draft-fields">
-          <button
-            type="button"
-            class="chip"
-            onClick={field("state", "State", stateOptions(item.state))}
+        <div class="chips">
+          <Chip name="State" onClick={field("state", "State", stateOptions(at))}>
+            <StateMark state={at} /> {STATE_NAMES[at]}
+          </Chip>
+          <Chip name="Type" onClick={field("type", "Type", typeOptions(type))}>
+            <TypeMark type={type} /> {TYPE_NAMES[type]}
+          </Chip>
+          <Chip
+            name="Priority"
+            unset={priority === "none"}
+            onClick={field("priority", "Priority", priorityOptions(priority))}
           >
-            <StateMark state={item.state ?? "todo"} /> {STATE_NAMES[item.state ?? "todo"]}
-          </button>
-          <button
-            type="button"
-            class="chip"
-            onClick={field("type", "Type", typeOptions(item.type))}
-          >
-            <TypeMark type={item.type ?? "task"} /> {TYPE_NAMES[item.type ?? "task"]}
-          </button>
-          <button
-            type="button"
-            class="chip"
-            onClick={field("priority", "Priority", priorityOptions(item.priority))}
-          >
-            <PriorityMark priority={item.priority ?? "none"} />
-            {item.priority && item.priority !== "none" ? PRIORITY_NAMES[item.priority] : "Priority"}
-          </button>
-          <button
-            type="button"
-            class="chip"
+            <PriorityMark priority={priority} />
+            {priority === "none" ? "Priority" : PRIORITY_NAMES[priority]}
+          </Chip>
+          <Chip
+            name="Assignee"
+            unset={!item.assignee}
             onClick={field("assignee", "Assign to", assigneeOptions(item.assignee ?? ""))}
           >
-            {item.assignee ? <Who name={item.assignee} /> : "Assignee"}
-          </button>
-          <button
-            type="button"
-            class="chip"
-            onClick={(event) => {
-              let chosen = labels;
-              const keep = (next: string[]) => {
-                chosen = next;
-                setItem((now) => ({ ...now, labels: next }));
-              };
-              pick({
-                title: "Labels",
-                many: true,
-                from: beside(event),
-                options: labelsOf(state.work?.items ?? []).map((l) => ({
-                  id: l,
-                  label: l,
-                  on: labels.includes(l),
-                })),
-                choose: (l, on) => keep(on ? [...chosen, l] : chosen.filter((x) => x !== l)),
-                make: (l) => keep([...chosen, l]),
-              });
-            }}
-          >
-            {labels.length ? labels.map((l) => <Label key={l} name={l} />) : "Labels"}
-          </button>
+            {item.assignee ? <Who name={item.assignee} /> : <Icon name="person" />}
+            {item.assignee ? whose(item.assignee) : "Assignee"}
+          </Chip>
+          <Chip name="Labels" unset={!labels.length} onClick={pickLabels}>
+            {labels.length ? (
+              labels.map((l) => <Label key={l} name={l} />)
+            ) : (
+              <>
+                <Icon name="tag" /> Labels
+              </>
+            )}
+          </Chip>
           {(state.work?.cycles.length ?? 0) > 0 && (
-            <button
-              type="button"
-              class="chip"
+            <Chip
+              name="Cycle"
+              unset={!cycle}
               onClick={field("cycle", "Cycle", cycleOptions(item.cycle))}
             >
-              {state.work?.cycles.find((c) => c.id === item.cycle)?.name ?? "Cycle"}
-            </button>
+              <Icon name="cycle" /> <span class="clip">{cycle?.name ?? "Cycle"}</span>
+            </Chip>
           )}
-          <span class="spacer" />
-          <button type="button" class="button quiet" onClick={close}>
+        </div>
+        <footer>
+          <button type="button" class="button quiet" onClick={() => close()}>
             Cancel
           </button>
           <button type="button" class="button primary" onClick={() => void save()}>
-            Add
+            Add item
           </button>
-        </div>
+        </footer>
       </div>
     </div>
+  );
+}
+
+function Chip({
+  name,
+  unset,
+  onClick,
+  children,
+}: {
+  name: string;
+  unset?: boolean;
+  onClick: (event: Event) => void;
+  children: ComponentChildren;
+}) {
+  return (
+    <button
+      type="button"
+      class={`chip ${unset ? "unset" : ""}`}
+      title={name}
+      aria-haspopup="dialog"
+      onClick={onClick}
+    >
+      {children}
+    </button>
   );
 }

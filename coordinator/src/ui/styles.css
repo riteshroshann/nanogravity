@@ -44,8 +44,7 @@ html,
 html body.coordinator {
   height: 100%;
   margin: 0;
-  /* some setups pad every webview; this one lays out its own edges */
-  padding: 0 !important;
+  padding: 0;
   overflow: hidden;
 }
 
@@ -60,8 +59,10 @@ body.coordinator {
   interpolate-size: allow-keywords;
 }
 
+/* some setups pad every webview, and what they say can't be overruled; this page ignores it */
 #root {
-  height: 100%;
+  position: fixed;
+  inset: 0;
 }
 
 button,
@@ -131,6 +132,16 @@ p {
 
 .muted {
   color: var(--muted);
+}
+
+/* said, not shown */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .small {

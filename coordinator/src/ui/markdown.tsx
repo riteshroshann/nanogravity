@@ -9,6 +9,12 @@ import { advance, mend } from "./stream";
 
 // links are handled below, so nothing in a message can navigate the panel
 DOMPurify.addHook("afterSanitizeAttributes", (node) => {
+  // the only thing to tick in a text is a finished line of its list, never a field to type in
+  if (node.tagName === "INPUT") {
+    node.setAttribute("type", "checkbox");
+    node.setAttribute("disabled", "");
+    node.setAttribute("aria-label", node.hasAttribute("checked") ? "Done" : "Not done");
+  }
   if (node.tagName !== "A") return;
   node.setAttribute("data-href", node.getAttribute("href") ?? "");
   node.setAttribute("href", "#");
