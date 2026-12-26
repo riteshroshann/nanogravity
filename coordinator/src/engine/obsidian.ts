@@ -42,9 +42,20 @@ const inside = (parent: string, child: string): boolean => {
   return way === "" || (way.split(path.sep)[0] !== ".." && !path.isAbsolute(way));
 };
 
-/** the vault a folder lives in, the closest one if they are nested */
+/** a vault around this folder that holds other projects too: a shelf, or one with repositories in it */
+function shared(vault: string, folder: string): boolean {
+  if (path.relative(vault, folder) === "") return false;
+  if (isShelf(vault, {})) return true;
+  for (let at = folder; path.relative(vault, at) !== ""; at = path.dirname(at))
+    if (fs.existsSync(path.join(at, ".git"))) return true;
+  return false;
+}
+
+/** the vault a folder lives in, the closest one if they are nested, and never one it shares */
 export function vaultOf(folder: string, { vaults = {} }: Registry): string | null {
-  const around = Object.entries(vaults).filter(([, vault]) => inside(vault.path, folder));
+  const around = Object.entries(vaults).filter(
+    ([, vault]) => inside(vault.path, folder) && !shared(vault.path, folder),
+  );
   around.sort(([, a], [, b]) => b.path.length - a.path.length);
   return around[0]?.[0] ?? null;
 }
