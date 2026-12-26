@@ -1,0 +1,4 @@
+# made-up secrets that the tests feed to the part that removes them
+af0e068760333a646f7d02855a3329318529358a:coordinator/test/security.test.ts:generic-api-key:1037
+af0e068760333a646f7d02855a3329318529358a:coordinator/test/security.test.ts:generic-api-key:1038
+af0e068760333a646f7d02855a3329318529358a:coordinator/test/security.test.ts:generic-api-key:1039
