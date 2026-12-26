@@ -2,7 +2,7 @@ import type { EngineInterface, Register } from "claude-code";
 import { atom, read, update } from "claude-code";
 
 import type { Mood, Pet, Scene } from "../types";
-import { ANIMALS } from "./frames";
+import { ANIMALS, type Animal } from "./frames";
 import { height, hop, placeAt, scene, width } from "./scene";
 
 const HOME: Scene = { mood: "idle", from: 0.08, facing: 1, since: 0 };
@@ -14,6 +14,8 @@ const chosen = atom(
     habit: "auto",
   } as Pet,
 );
+
+const isAnimal = (name: string): name is Animal => Object.hasOwn(ANIMALS, name);
 
 /** these wait for a person, whatever the permission mode */
 const ASKS = new Set(["AskUserQuestion", "ExitPlanMode"]);
@@ -62,7 +64,7 @@ const follow = async ($: EngineInterface) => {
     return;
   }
   const { animal = "snow", habit = "auto" } = pet;
-  if (!(animal in ANIMALS || animal === "none")) return;
+  if (!isAnimal(animal) && animal !== "none") return;
   const was = await read($, chosen);
   if (was.animal === animal && was.habit === habit) return;
   await update($, chosen, () => ({ animal, habit }));
@@ -129,7 +131,7 @@ export const register: Register = (on) => {
     // the terminal has no pictures, and a survey needs the room
     if (e.surface === "terminal" || e.props.hasSurvey || e.props.isCollapsed) return next(e);
     const { animal } = await read($, chosen);
-    if (animal === "none") return next(e);
+    if (!isAnimal(animal)) return next(e);
     const { mood, from, facing } = await read($, now);
     const { Box, Svg } = $.ui.resolve(e);
     return (
