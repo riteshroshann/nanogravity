@@ -223,6 +223,15 @@ body.vscode-dark :is(.sheet, .leaf, .memory-card-stack::before) {
     serif;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.sheet-none {
+  display: block;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
 }
 
 .sheet-date {
@@ -234,7 +243,7 @@ body.vscode-dark :is(.sheet, .leaf, .memory-card-stack::before) {
 }
 
 .sheet .prose {
-  font-size: 5.5px;
+  font-size: 6.5px;
   line-height: 1.5;
 }
 
@@ -248,7 +257,7 @@ body.vscode-dark :is(.sheet, .leaf, .memory-card-stack::before) {
 }
 
 .sheet .prose :is(h1, h2, h3, h4) {
-  font-size: 6.5px;
+  font-size: 7px;
   font-weight: 600;
 }
 
