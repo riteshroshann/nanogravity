@@ -56,6 +56,8 @@ class Keeper {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private busy: Promise<void> = Promise.resolve();
   private library: LibraryItems = [];
+  /** the library as it is on disk, to tell what was added here from what was removed there */
+  private shelved: LibraryItems = [];
   /** something to say once the board is there to say it */
   problem = "";
   api: ExcalidrawImperativeAPI | null = null;
@@ -68,7 +70,7 @@ class Keeper {
     if (damaged)
       this.problem = `The whiteboard's file was damaged. It is kept as ${damaged}, and this is a new one.`;
     const kept = read(content);
-    this.library = kept.libraryItems ?? [];
+    this.library = this.shelved = kept.libraryItems ?? [];
     this.drawn = this.stamp(kept.elements ?? [], kept.appState ?? {}, kept.files ?? {});
     return kept;
   }
@@ -83,7 +85,7 @@ class Keeper {
       hashElementsVersion(elements),
       state.viewBackgroundColor,
       Object.keys(files).length,
-      this.library.length,
+      this.library.map((i) => i.id).join(),
     ].join();
   }
 
@@ -110,15 +112,16 @@ class Keeper {
     const elements = api
       .getSceneElementsIncludingDeleted()
       .filter((e) => !e.isDeleted || e.updated > Date.now() - DAY);
-    const [state, files] = [api.getAppState(), api.getFiles()];
+    const [state, files, library] = [api.getAppState(), api.getFiles(), this.library];
     const stamp = this.stamp(elements, state, files);
     if (stamp === this.drawn) return;
     const scene = JSON.parse(serializeAsJSON(elements, state, files, "local"));
-    const content = JSON.stringify({ ...scene, elements, libraryItems: this.library });
+    const content = JSON.stringify({ ...scene, elements, libraryItems: library });
     const now = await ask.saveScene(this.project, this.version, content);
     this.version = now.version;
     if (now.saved) {
       this.drawn = stamp;
+      this.shelved = library;
       return;
     }
     // someone else saved first, so theirs is joined to this and saved again
@@ -144,9 +147,18 @@ class Keeper {
     if (!api) return;
     const theirs = read(content);
     const mine = api.getSceneElementsIncludingDeleted();
-    // not told about mine, or it would number their older shapes above my newer ones
-    const restored = restoreElements(theirs.elements ?? [], null);
+    const own = new Map(mine.map((e) => [e.id, e]));
+    // two windows count versions apart and can reach the same one, but they share a clock. So the
+    // later change wins, unless it is about a shape being drawn here right now
+    const restored = restoreElements(theirs.elements ?? [], null).flatMap((e) => {
+      const here = own.get(e.id);
+      if (!here || here.versionNonce === e.versionNonce) return [e];
+      return here.updated >= e.updated
+        ? []
+        : [{ ...e, version: Math.max(e.version, here.version + 1) }];
+    });
     api.addFiles(Object.values(theirs.files ?? {}));
+    this.shelve(theirs.libraryItems ?? []);
     api.updateScene({
       elements: reconcileElements(
         mine,
@@ -156,12 +168,24 @@ class Keeper {
     });
   }
 
+  /** what was added on either side stays, and what was removed on either side goes */
+  private shelve(theirs: LibraryItems): void {
+    const has = (list: LibraryItems, id: string) => list.some((i) => i.id === id);
+    this.library = [
+      ...this.library.filter((i) => has(theirs, i.id) || !has(this.shelved, i.id)),
+      ...theirs.filter((i) => !has(this.library, i.id) && !has(this.shelved, i.id)),
+    ];
+    this.shelved = theirs;
+    void this.api?.updateLibrary({ libraryItems: this.library });
+  }
+
   /** turns the diagrams agents left into shapes, to the right of what is there */
   private async draw(): Promise<void> {
     const { api } = this;
     if (!api || document.hidden) return;
     const drawings = await ask.takeDrawings(this.project);
     if (!drawings.length) return;
+    const drawn: Elements[number][] = [];
     const { parseMermaidToExcalidraw } = await import("@excalidraw/mermaid-to-excalidraw");
     for (const text of drawings)
       try {
@@ -169,16 +193,19 @@ class Keeper {
           themeVariables: { fontSize: `${LAID_OUT}px` },
         });
         await document.fonts.load(`${WRITTEN}px Excalifont`);
-        this.place(convertToExcalidrawElements(elements.map(smaller)), files ?? {});
+        drawn.push(...this.place(convertToExcalidrawElements(elements.map(smaller)), files ?? {}));
       } catch {
-        this.place(convertToExcalidrawElements([{ type: "text", x: 0, y: 0, text }]), {});
+        drawn.push(
+          ...this.place(convertToExcalidrawElements([{ type: "text", x: 0, y: 0, text }]), {}),
+        );
         this.tell("A diagram couldn't be drawn, so what it says is on the board as text.");
       }
+    api.scrollToContent(drawn, { fitToContent: true, animate: true });
   }
 
-  private place(shapes: Elements, files: BinaryFiles): void {
+  private place(shapes: Elements, files: BinaryFiles): Elements {
     const { api } = this;
-    if (!api) return;
+    if (!api) return [];
     const there = api.getSceneElements();
     const [left, top] = getCommonBounds(shapes);
     const [, up, right] = there.length ? getCommonBounds(there) : [0, 0, 0];
@@ -186,7 +213,7 @@ class Keeper {
     const moved = shapes.map((s) => ({ ...s, x: s.x + x, y: s.y + y }));
     api.addFiles(Object.values(files));
     api.updateScene({ elements: [...api.getSceneElementsIncludingDeleted(), ...moved] });
-    api.scrollToContent(moved, { fitToContent: true, animate: true });
+    return moved;
   }
 
   tell(error: unknown): void {

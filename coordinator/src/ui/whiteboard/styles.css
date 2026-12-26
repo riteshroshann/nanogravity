@@ -80,6 +80,15 @@ body {
   --theme-filter: invert(100%) hue-rotate(180deg);
 }
 
+.excalidraw.excalidraw button {
+  font-stretch: inherit;
+}
+
+/* on an empty board the arrow points at the tools, and nothing stands between them */
+.excalidraw:has(.welcome-screen-center) .HintViewer {
+  display: none;
+}
+
 /* its own grey is too faint to read, on paper and on black */
 .excalidraw.excalidraw :is(.HintViewer, .welcome-screen-center__heading, .welcome-screen-decor) {
   color: color-mix(in srgb, var(--fg) 68%, var(--bg));
