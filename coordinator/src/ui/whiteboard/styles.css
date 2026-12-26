@@ -79,3 +79,8 @@ body {
   /* the board is drawn light and turned over; all the way, so white paper is truly black */
   --theme-filter: invert(100%) hue-rotate(180deg);
 }
+
+/* its own grey is too faint to read, on paper and on black */
+.excalidraw.excalidraw :is(.HintViewer, .welcome-screen-center__heading, .welcome-screen-decor) {
+  color: color-mix(in srgb, var(--fg) 68%, var(--bg));
+}

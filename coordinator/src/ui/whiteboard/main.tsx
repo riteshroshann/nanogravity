@@ -28,9 +28,22 @@ type Elements = ReturnType<ExcalidrawImperativeAPI["getSceneElementsIncludingDel
 /** Excalidraw's own file, with the library the owner built for this project */
 type Kept = ExcalidrawInitialDataState & { libraryItems?: LibraryItems };
 
+const DAY = 86_400_000;
+
 const read = (content: string): Kept => {
   try {
-    return content ? (JSON.parse(content) as Kept) : {};
+    const kept = content ? (JSON.parse(content) as Kept) : {};
+    // a file from elsewhere can hold what is no shape at all, or a page or picture to fetch.
+    // nothing here makes those, so what they were is kept as a box
+    const elements = kept.elements
+      ?.filter((e) => typeof e === "object" && e)
+      .map((e) =>
+        /^(iframe|embeddable)$/.test(e.type) ? { ...e, type: "rectangle" as const } : e,
+      );
+    const files = Object.entries(kept.files ?? {}).filter(([, file]) =>
+      /^data:image\//i.test(file?.dataURL ?? ""),
+    );
+    return { ...kept, elements, files: Object.fromEntries(files) } as Kept;
   } catch {
     return {};
   }
@@ -93,11 +106,15 @@ class Keeper {
   private async write(tries = 3): Promise<void> {
     const { api } = this;
     if (!api) return;
-    const [elements, state, files] = [api.getSceneElements(), api.getAppState(), api.getFiles()];
+    // what was deleted goes along for a day, or another window would bring it back
+    const elements = api
+      .getSceneElementsIncludingDeleted()
+      .filter((e) => !e.isDeleted || e.updated > Date.now() - DAY);
+    const [state, files] = [api.getAppState(), api.getFiles()];
     const stamp = this.stamp(elements, state, files);
     if (stamp === this.drawn) return;
     const scene = JSON.parse(serializeAsJSON(elements, state, files, "local"));
-    const content = JSON.stringify({ ...scene, libraryItems: this.library });
+    const content = JSON.stringify({ ...scene, elements, libraryItems: this.library });
     const now = await ask.saveScene(this.project, this.version, content);
     this.version = now.version;
     if (now.saved) {
@@ -127,7 +144,8 @@ class Keeper {
     if (!api) return;
     const theirs = read(content);
     const mine = api.getSceneElementsIncludingDeleted();
-    const restored = restoreElements(theirs.elements ?? [], mine);
+    // not told about mine, or it would number their older shapes above my newer ones
+    const restored = restoreElements(theirs.elements ?? [], null);
     api.addFiles(Object.values(theirs.files ?? {}));
     api.updateScene({
       elements: reconcileElements(
@@ -152,11 +170,9 @@ class Keeper {
         });
         await document.fonts.load(`${WRITTEN}px Excalifont`);
         this.place(convertToExcalidrawElements(elements.map(smaller)), files ?? {});
-      } catch (error) {
-        api.setToast({
-          message: `A diagram from an agent couldn't be read: ${String(error).slice(0, 160)}`,
-          closable: true,
-        });
+      } catch {
+        this.place(convertToExcalidrawElements([{ type: "text", x: 0, y: 0, text }]), {});
+        this.tell("A diagram couldn't be drawn, so what it says is on the board as text.");
       }
   }
 
@@ -236,6 +252,16 @@ function useDark(): boolean {
   return dark;
 }
 
+const PICTURE = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M4.500 16v2A2 2 0 0 0 6.500 20h11a2 2 0 0 0 2-2v-2"
+    />
+  </svg>
+);
+
 function Board({ project }: { project: string }) {
   const keeper = useMemo(() => new Keeper(project), [project]);
   const dark = useDark();
@@ -293,8 +319,12 @@ function Board({ project }: { project: string }) {
       }}
     >
       <MainMenu>
-        <MainMenu.Item onSelect={() => void keeper.picture("png")}>Save as PNG</MainMenu.Item>
-        <MainMenu.Item onSelect={() => void keeper.picture("svg")}>Save as SVG</MainMenu.Item>
+        <MainMenu.Item icon={PICTURE} onSelect={() => void keeper.picture("png")}>
+          Save as PNG
+        </MainMenu.Item>
+        <MainMenu.Item icon={PICTURE} onSelect={() => void keeper.picture("svg")}>
+          Save as SVG
+        </MainMenu.Item>
         <MainMenu.DefaultItems.SearchMenu />
         <MainMenu.DefaultItems.Help />
         <MainMenu.DefaultItems.ClearCanvas />
