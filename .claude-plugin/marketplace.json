@@ -8,7 +8,7 @@
     {
       "name": "companion",
       "source": "./coordinator/chat-pet",
-      "description": "A pixel wolf, corgi or fox that lives above the message box and acts out what Claude is doing."
+      "description": "A tiny pixel animal, one of two dozen, that lives above Antigravity's message box and acts out what Claude is doing."
     }
   ]
 }

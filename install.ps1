@@ -60,13 +60,15 @@ try {
 & $Cli --install-extension "$env:TEMP\coordinator.vsix" --force
 Assert-Ok 'installing coordinator'
 
-# the companion in every claude chat: a plugin, added with the claude that ships in its extension
+# the companion above antigravity's message box: a plugin, added with the claude that ships in its extension
 $claude = '.antigravity-ide', '.antigravity', '.vscode' |
     ForEach-Object { Get-Item "$HOME\$_\extensions\anthropic.claude-code-*\resources\native-binary\claude.exe" -ErrorAction SilentlyContinue } |
     Sort-Object LastWriteTime | Select-Object -Last 1
 if ($claude) {
     & $claude plugin marketplace add riteshroshann/nanogravity
+    Assert-Ok 'adding the companion''s marketplace'
     & $claude plugin install companion@nanogravity
+    Assert-Ok 'installing the companion'
 } else {
     Write-Host 'claude code not found, so the companion only lives in coordinator for now'
 }

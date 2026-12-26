@@ -9,10 +9,7 @@ const HOME: Scene = { mood: "idle", from: 0.08, facing: 1, since: 0 };
 const now = atom({ plugin: "companion", key: "scene" } as const, HOME);
 const chosen = atom(
   { plugin: "companion", key: "pet" } as const,
-  {
-    animal: "snow",
-    habit: "auto",
-  } as Pet,
+  { animal: "none", habit: "auto" } as Pet,
 );
 
 const isAnimal = (name: string): name is Animal => Object.hasOwn(ANIMALS, name);
@@ -53,6 +50,11 @@ const feel = async ($: EngineInterface, mood: Mood) => {
   await show($, habit === "auto" ? mood : habit);
 };
 
+/** a plugin loads in every Claude app on the machine; this animal lives in Antigravity's chat only */
+const isHome = async ($: EngineInterface) =>
+  (await $.env.get("CLAUDE_CODE_ENTRYPOINT")) === "claude-vscode" &&
+  /antigravity/i.test((await $.env.get("VSCODE_CODE_CACHE_PATH")) ?? "");
+
 /** the choice is a small file the Coordinator extension keeps; without it, the white wolf stays */
 const follow = async ($: EngineInterface) => {
   const home = (await $.env.get("USERPROFILE")) ?? (await $.env.get("HOME"));
@@ -79,6 +81,9 @@ const soon = ($: EngineInterface, mood: Mood, ms: number) => {
 
 export const register: Register = (on) => {
   on("session.start", async ($, e, next) => {
+    const home = await isHome($);
+    await update($, chosen, () => ({ animal: home ? "snow" : "none", habit: "auto" }));
+    if (!home) return next(e);
     await follow($);
     await feel($, "idle");
     $.clock.every(1500, () => follow($));

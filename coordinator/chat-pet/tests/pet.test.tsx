@@ -14,13 +14,19 @@ const BAND = {
   },
 } as const;
 
+const ANTIGRAVITY = {
+  CLAUDE_CODE_ENTRYPOINT: "claude-vscode",
+  VSCODE_CODE_CACHE_PATH: "/home/.config/Antigravity IDE/CachedData/1",
+};
+
 const sit = async (
   $: Parameters<Parameters<typeof test>[1]>[0],
   on: Parameters<Parameters<typeof test>[1]>[1],
   pet: string,
+  env: Record<string, string> = ANTIGRAVITY,
 ) => {
   mock.clock(on);
-  on("env.get", () => ({ value: "/home" }));
+  on("env.get", (_, e) => ({ value: { USERPROFILE: "/home", ...env }[e.name] }));
   on("fs.read", () => ({ value: pet }));
   on("session.start", (_, e) => ({ cwd: e.cwd }));
   on("turn.start", (_, e) => ({ turnId: e.turnId }));
@@ -53,3 +59,23 @@ test("nobody is there when you chose nobody", async ($, on) => {
   expect(await alt()).toBe(undefined);
   await ui.unmount();
 });
+
+for (const [where, env] of Object.entries({
+  "the desktop app": { CLAUDE_CODE_ENTRYPOINT: "claude-desktop" },
+  "the desktop app, opened from Antigravity": {
+    ...ANTIGRAVITY,
+    CLAUDE_CODE_ENTRYPOINT: "claude-desktop",
+  },
+  "VS Code": {
+    ...ANTIGRAVITY,
+    VSCODE_CODE_CACHE_PATH: "/home/.config/Code/CachedData/1",
+  },
+  "an app that says nothing": {},
+}))
+  test(`it stays out of ${where}`, async ($, on) => {
+    const { ui, alt } = await sit($, on, '{"animal":"corgi","habit":"auto"}', env);
+    expect(await alt()).toBe(undefined);
+    await $.turn.start({ text: "hi", turnId: "t1" });
+    expect(await alt()).toBe(undefined);
+    await ui.unmount();
+  });
