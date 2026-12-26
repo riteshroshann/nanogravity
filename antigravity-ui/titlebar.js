@@ -24,35 +24,49 @@
         { d: 'M3.4 2.4h2.400a1 1 0 0 1 1 1v2.400a1 1 0 0 1-1 1h-2.400a1 1 0 0 1-1-1v-2.400a1 1 0 0 1 1-1zM3.4 9.200h2.400a1 1 0 0 1 1 1v2.400a1 1 0 0 1-1 1h-2.400a1 1 0 0 1-1-1v-2.400a1 1 0 0 1 1-1zM10.2 9.200h2.400a1 1 0 0 1 1 1v2.400a1 1 0 0 1-1 1h-2.400a1 1 0 0 1-1-1v-2.400a1 1 0 0 1 1-1z', ...STROKE },
         { d: 'M11.4 2.100a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z', ...STROKE },
       ] }],
-      open: button => (panel ? closePanel() : openPanel(button, tools)),
+      open: (button, typed) => (panel ? closePanel() : openPanel(button, tools, typed)),
     },
   ];
 
-  // what the launcher holds. the ones marked mine need the coordinator extension
+  // what the launcher holds. the ones marked mine need the coordinator extension.
+  // each is a small solid thing seen from the same corner, with one face lit:
+  // o hides what is behind it, f is the lit face, s and l are lines on it
   const TOOLS = [
-    { label: 'Tracker', hint: 'Ctrl+Alt+T', mine: true, keyCode: 131, key: 'F20', shift: false, icons: [{ cls: 'ag-icon', shapes: [
-      { d: 'M2.2 6.5l3.1 1.8v5.4l-3.1-1.8z', ...STROKE, fill: 'currentColor' },
-      { d: 'M7.3 11.3l1.1.65v-5.4l-3.1-1.8v1.3M10.4 9.5l1.1.65v-5.4l-3.1-1.8v1.3', ...STROKE },
-    ] }] },
-    { label: 'Whiteboard', hint: 'Ctrl+Alt+W', mine: true, keyCode: 132, key: 'F21', shift: false, icons: [{ cls: 'ag-icon', shapes: [
-      { d: 'M1.9 11.3c2.2-6.8 6.3-9.7 7.5-7.9 1.5 2.3-5.2 8.2-3.2 9.7 1.5 1.1 3.8-3 5.9-5.9', ...STROKE },
-      { d: 'M12.9 4.4a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z', fill: 'currentColor' },
-    ] }] },
-    { label: 'Artifacts', hint: 'Ctrl+Alt+A', mine: true, keyCode: 129, key: 'F18', shift: false, icons: [{ cls: 'ag-icon', shapes: [
-      { d: 'M8 2.2l5.8 2.9L8 8 2.2 5.100zM2.2 8L8 10.9 13.8 8M2.2 10.900L8 13.800l5.8-2.9', ...STROKE },
-    ] }] },
-    { label: 'Obsidian', hint: 'This project\'s graph', mine: true, keyCode: 130, key: 'F19', shift: false, icons: [{ cls: 'ag-icon', shapes: [
-      { d: 'M9.4 1.9L5.2 5.2l-.4 3.2-2 3.3 3.9 2.5 4.5-.6 2.2-4-1.3-3.3z', ...STROKE },
-      { d: 'M4.8 8.4c2.3.5 3.3 2.3 1.9 5.8M4.8 8.4c2.5-1.3 4.2-3.3 4.6-6.5', ...STROKE },
-    ] }] },
-    { label: 'Pet', hint: 'Who keeps you company', mine: true, pets: true, icons: [{ cls: 'ag-icon', shapes: [
-      { d: 'M8 7.6c-1.9 0-3.9 2.1-3.9 3.9 0 1.1.8 1.7 1.8 1.7.8 0 1.3-.4 2.1-.4s1.3.4 2.1.4c1 0 1.8-.6 1.8-1.7 0-1.8-2-3.9-3.9-3.900z', ...STROKE },
-      { d: 'M3.1 6.3v.7M6.1 3.2v1M9.9 3.2v1M12.9 6.3v.7', ...STROKE, 'stroke-width': 2.3 },
-    ] }] },
-    { label: 'Theme', hint: 'White or pure black', keyCode: 129, key: 'F18', icons: [{ cls: 'ag-icon', shapes: [
-      { d: 'M8 2.9a5.1 5.1 0 1 0 0 10.2a5.1 5.1 0 1 0 0-10.2z', ...STROKE },
-      { d: 'M8 2.9a5.1 5.1 0 0 1 0 10.2z', fill: 'currentColor' },
-    ] }] },
+    { label: 'Tracker', hint: 'Ctrl+Alt+T', mine: true, keyCode: 131, key: 'F20', shift: false, art: [
+      ['o', 'M6.7 27.7L8.7 28.8L8.7 12L6.7 10.9zM18.8 3.9L20.8 5L8.7 12L6.7 10.9zM20.8 21.8L8.7 28.8L8.7 12L20.8 5z'],
+      ['o', 'M12.9 31.3L14.9 32.4L14.9 15.6L12.9 14.4zM25 7.5L27 8.6L14.9 15.6L12.9 14.4zM27 25.4L14.9 32.4L14.9 15.6L27 8.6z'],
+      ['o', 'M19.2 34.8L21.1 36L21.1 19.2L19.2 18zM31.2 11.1L33.2 12.2L21.1 19.2L19.2 18zM33.2 29L21.1 36L21.1 19.2L33.2 12.2z'],
+      ['f', 'M33.2 29L21.1 36L21.1 19.2L33.2 12.2z'],
+    ] },
+    { label: 'Whiteboard', hint: 'Ctrl+Alt+W', mine: true, keyCode: 132, key: 'F21', shift: false, art: [
+      ['o', 'M3 23.2L20 33L20 30.6L3 20.8zM20 11L37 20.8L20 30.6L3 20.8zM37 23.2L20 33L20 30.6L37 20.8z'],
+      ['l', 'M9.1 20.8C19.4 14.8 26.1 16.6 20.9 19.9S13.9 23.6 21.2 23.2'],
+      ['f', 'M21.2 23.2L21.8 18.6L28.6 7.6L31.8 9.6L25.1 20.5z'],
+    ] },
+    { label: 'Artifacts', hint: 'Ctrl+Alt+A', mine: true, keyCode: 129, key: 'F18', shift: false, art: [
+      ['o', 'M5 27.1L20 35.8L20 34.2L5 25.5zM20 16.9L35 25.5L20 34.2L5 25.5zM35 27.1L20 35.8L20 34.2L35 25.5z'],
+      ['o', 'M5 20.9L20 29.6L20 28L5 19.3zM20 10.7L35 19.3L20 28L5 19.3zM35 20.9L20 29.6L20 28L35 19.3z'],
+      ['o', 'M5 14.7L20 23.4L20 21.8L5 13.1zM20 4.5L35 13.1L20 21.8L5 13.1zM35 14.7L20 23.4L20 21.8L35 13.1z'],
+      ['f', 'M20 4.5L35 13.1L20 21.8L5 13.1z'],
+    ] },
+    { label: 'Obsidian', hint: 'This project\'s graph', mine: true, keyCode: 130, key: 'F19', shift: false, art: [
+      ['o', 'M22.6 4L11.6 12.6L9 25L17.6 35.4L27.6 33L31 21.6L28.4 10.4z'],
+      ['f', 'M19.6 17.4L21.4 27L17.6 35.4L9 25L11.6 12.6z'],
+      ['s', 'M22.6 4L19.6 17.4L31 21.6M19.6 17.4L21.4 27L27.6 33'],
+    ] },
+    { label: 'Pet', hint: 'Who keeps you company', mine: true, pets: true, art: [
+      ['o', 'M3 21.2L20 31L20 28.6L3 18.8zM20 9L37 18.8L20 28.6L3 18.8zM37 21.2L20 31L20 28.6L37 18.8z'],
+      ['f', 'M15.3 21.2a4.7 2.7 0 1 0 9.4 0a4.7 2.7 0 1 0 -9.4 0z'],
+      ['f', 'M10.1 18.8a2.1 1.2 0 1 0 4.3 0a2.1 1.2 0 1 0 -4.3 0z'],
+      ['f', 'M14 16.1a2.4 1.4 0 1 0 4.7 0a2.4 1.4 0 1 0 -4.7 0z'],
+      ['f', 'M21.3 16.1a2.4 1.4 0 1 0 4.7 0a2.4 1.4 0 1 0 -4.7 0z'],
+      ['f', 'M25.6 18.8a2.1 1.2 0 1 0 4.3 0a2.1 1.2 0 1 0 -4.3 0z'],
+    ] },
+    { label: 'Theme', hint: 'White or pure black', keyCode: 129, key: 'F18', art: [
+      ['o', 'M5 18.4v3.2a15 8.7 0 0 0 30 0v-3.2'],
+      ['o', 'M5 18.4a15 8.7 0 1 0 30 0a15 8.7 0 1 0 -30 0z'],
+      ['f', 'M20 9.7a15 8.7 0 0 1 0 17.4z'],
+    ] },
   ];
 
   // built with DOM calls: the workbench enforces trusted types, so innerHTML throws
@@ -70,6 +84,12 @@
     return svg;
   }
 
+  function makeArt(faces) {
+    const svg = makeIcon({ cls: 'ag-art', shapes: faces.map(([face, d]) => ({ class: `ag-${face}`, d })) });
+    svg.setAttribute('viewBox', '0 0 40 40');
+    return svg;
+  }
+
   function press({ key, keyCode, ctrl = true, shift = true, alt = true }) {
     const target = document.activeElement || document.body;
     const ev = new KeyboardEvent('keydown', {
@@ -82,7 +102,7 @@
     target.dispatchEvent(ev);
   }
 
-  const run = (spec, button) => (spec.open ? spec.open(button) : press(spec));
+  const run = (spec, button, typed) => (spec.open ? spec.open(button, typed) : press(spec));
 
   function makeButton(spec) {
     const li = document.createElement('li');
@@ -99,7 +119,7 @@
     a.addEventListener('mousedown', e => e.preventDefault());
     a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); run(spec, a); });
     a.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); run(spec, a); }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); run(spec, a, true); }
     });
     li.appendChild(a);
     return li;
@@ -179,13 +199,13 @@
       const tile = el('button', 'ag-tool');
       tile.type = 'button';
       tile.title = tool.hint;
-      tile.append(...tool.icons.map(makeIcon), el('span', '', tool.label));
+      tile.append(makeArt(tool.art), el('span', '', tool.label));
       tile.addEventListener('mousedown', e => e.preventDefault());
       tile.addEventListener('click', async e => {
         e.stopPropagation();
         if (tool.pets) {
           chosen = (await readChoice()) ?? chosen;
-          return openPanel(button, pets);
+          return openPanel(button, pets, !e.detail);
         }
         closePanel();
         press(tool);
@@ -214,13 +234,14 @@
     return ['Pet', animals, habits];
   }
 
-  function openPanel(button, fill) {
+  function openPanel(button, fill, typed) {
     if (panel) closePanel();
     before = document.activeElement;
     const [name, ...parts] = fill(button);
     panel = el('div', 'ag-panel');
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', name);
+    panel.tabIndex = -1;
     panel.append(...parts);
     // chats are frames of their own and keep their clicks, so an unseen sheet over them catches
     // the one that closes the panel
@@ -236,7 +257,9 @@
     mark();
     const shown = panel;
     requestAnimationFrame(() => shown.classList.add('ag-in'));
-    (panel.querySelector('[aria-pressed="true"]') ?? panel.querySelector('button'))?.focus();
+    // a ring on the first tile is for those who came by keyboard
+    const first = panel.querySelector('[aria-pressed="true"]') ?? panel.querySelector('button');
+    (typed && first ? first : panel).focus();
     addEventListener('keydown', keys, true);
     addEventListener('blur', closePanel);
   }
@@ -253,7 +276,8 @@
     if (!to && !way) return;
     e.preventDefault();
     e.stopPropagation();
-    if (way) {
+    if (way && now < 0) to = all[0];
+    else if (way) {
       const mid = b => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
       const [x, y] = mid(all[Math.max(now, 0)]);
       let best = Infinity;
@@ -296,10 +320,15 @@
     .monaco-workbench .part.titlebar .action-item.ag-launcher { order: 10 !important; }
     .ag-launcher .action-label { cursor: pointer; }
     .ag-launcher svg { display: block; pointer-events: none; }
-    .ag-tools { display: grid; grid-template-columns: repeat(3, 88px); gap: 4px; }
-    .ag-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; height: 80px; padding: 0; border-radius: 9px; font-size: 12px !important; line-height: 16px; }
-    .ag-tool svg { width: 22px; height: 22px; opacity: 0.85; }
-    .ag-tool svg path[stroke] { stroke-width: 1.1; }
+    .ag-tools { display: grid; grid-template-columns: repeat(3, 96px); gap: 4px; }
+    .ag-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 96px; padding: 0; border-radius: 8px; font-size: 12px !important; line-height: 16px; }
+    .ag-art { width: 40px; height: 40px; transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
+    .ag-art path { stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .ag-art .ag-o { fill: var(--bg); }
+    .ag-art .ag-f { fill: currentColor; }
+    .ag-art .ag-s { stroke-width: 0.9; }
+    .ag-art .ag-l { stroke-width: 1.3; }
+    .ag-tool:hover .ag-art { transform: translateY(-2px); }
     .ag-tool:hover, .ag-tool:focus-visible { background: color-mix(in srgb, var(--fg) 6%, transparent); }
     .ag-panel {
       --fg: var(--vscode-foreground); --bg: var(--vscode-editor-background);
@@ -319,6 +348,7 @@
       transition: background-color 0.12s, box-shadow 0.12s, color 0.12s, transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
     }
     .ag-panel button:active { transform: scale(0.97); }
+    .ag-panel:focus { outline: none !important; }
     .ag-panel button:focus-visible { outline: 2px solid color-mix(in srgb, var(--fg) 60%, transparent); outline-offset: 1px; }
     .ag-animals { display: grid; grid-template-columns: repeat(5, 74px); gap: 4px; }
     .ag-animal { display: flex; align-items: flex-end; justify-content: center; height: 62px; padding: 0; border-radius: 9px; overflow: hidden; }
@@ -334,7 +364,7 @@
     @media (prefers-reduced-motion: no-preference) {
       .ag-animal:hover .ag-face, .ag-animal[aria-pressed="true"] .ag-face { animation: ag-alive 3s steps(10) infinite; }
     }
-    @media (prefers-reduced-motion: reduce) { .ag-panel { transform: none; transition: opacity 0.12s; } }
+    @media (prefers-reduced-motion: reduce) { .ag-panel { transform: none; transition: opacity 0.12s; } .ag-tool .ag-art { transform: none !important; } }
     @keyframes ag-alive { to { background-position-y: -480px; } }`;
   document.head.append(style);
 
