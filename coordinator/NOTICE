@@ -1,3 +1,18 @@
+What is bundled and who made it. The full licence of every package that ships is collected into
+dist/licenses.txt by scripts/sbom.ts, which also refuses any licence that isn't permissive.
+
+- The whiteboard is Excalidraw (MIT), https://github.com/excalidraw/excalidraw, with its Mermaid
+  importer (MIT) and Mermaid (MIT). Its fonts: Excalifont, Virgil, Assistant, Cascadia, Liberation
+  Sans, Lilita One and Nunito under the SIL Open Font License 1.1, whose text is below, and Comic
+  Shanns under MIT.
+- The tracker's colours and drag and drop are Atlassian's: @atlaskit/tokens and
+  @atlaskit/pragmatic-drag-and-drop (Apache-2.0), https://atlassian.design. The colours were copied
+  into dist/ui.css, only those in use. No other part of it comes from Atlassian, and it isn't
+  endorsed by them.
+- Its ideas owe a lot to Plane, https://plane.so. None of Plane's code is here.
+
+---
+
 media/model.bin is potion-base-8M by Minish Lab, repacked to bytes by scripts/model.ts.
 https://huggingface.co/minishlab/potion-base-8M
 
