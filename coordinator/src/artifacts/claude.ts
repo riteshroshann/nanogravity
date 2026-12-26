@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fromHunks, type Hunk } from "./diff";
+import { redact } from "./redact";
 import type { Event } from "./types";
 
 /** an event with places still as absolute paths and long content still attached */
@@ -53,16 +54,40 @@ interface FileChange {
 
 const str = (value: unknown): string => (typeof value === "string" ? value : "");
 
+/** each tag goes with everything up to its end. One pass, as a page of tags that never end is slow */
+function unwrapped(text: string): string {
+  const tags = [
+    ...text.matchAll(
+      /<(\/?)(system-reminder|browser_instruction|ide_\w+|local-command-\w+|command-message)>/g,
+    ),
+  ];
+  const ends = new Map<string, number[]>();
+  for (const { 0: tag, 1: slash, 2: name = "", index } of tags.toReversed())
+    if (slash) {
+      const known = ends.get(name) ?? [];
+      known.push(index + tag.length);
+      ends.set(name, known);
+    }
+  let kept = "";
+  let at = 0;
+  for (const { 1: slash, 2: name = "", index } of tags) {
+    if (slash || index < at) continue;
+    const left = ends.get(name) ?? [];
+    while ((left.at(-1) ?? Infinity) <= index) left.pop();
+    const end = left.at(-1);
+    if (end === undefined) continue;
+    kept += text.slice(at, index);
+    at = end;
+  }
+  return kept + text.slice(at);
+}
+
 /** what the editor and the harness wrap around a message isn't something anyone said */
 const spoken = (text: string): string =>
-  text
+  unwrapped(text)
+    .replace(/<\/?pasted_content\b[^<>]*>/g, "")
     .replace(
-      /<(system-reminder|browser_instruction|ide_\w+|local-command-\w+|command-message)>[\s\S]*?<\/\1>/g,
-      "",
-    )
-    .replace(/<\/?pasted_content\b[^>]*>/g, "")
-    .replace(
-      /<command-name>([\s\S]*?)<\/command-name>\s*(?:<command-args>([\s\S]*?)<\/command-args>)?/g,
+      /<command-name>((?:(?!<command-name>)[\s\S])*?)<\/command-name>\s*(?:<command-args>((?:(?!<command-args>)[\s\S])*?)<\/command-args>)?/g,
       (_, name: string, args = "") => `${name} ${args}`.trim(),
     )
     .trim();
@@ -154,7 +179,8 @@ export class ClaudeReader {
     if (!text && !pictures.length) return [];
     if (text.startsWith("[Request interrupted"))
       return [{ ...base, id, kind: "action", agent: "you", title: "Stopped the turn" }];
-    this.asked = text.replace(/\s+/g, " ").slice(0, 120);
+    // whole first: half a secret is no longer recognised as one
+    this.asked = redact(text).replace(/\s+/g, " ").slice(0, 120);
     return [
       {
         ...base,
@@ -252,7 +278,9 @@ export class ClaudeReader {
         ...base,
         kind: "command",
         title:
-          str(input.description) || str(input.command).split("\n")[0]?.slice(0, 120) || "Command",
+          str(input.description) ||
+          redact(str(input.command)).split("\n")[0]?.slice(0, 120) ||
+          "Command",
         text: `$ ${str(input.command)}\n\n${output}`.trim(),
       };
       const shell = info.bashEditDiff as
@@ -284,7 +312,7 @@ export class ClaudeReader {
         ...base,
         kind: "action",
         title:
-          `${name.replace(/^mcp__(.+?)__/, "$1: ").replaceAll("_", " ")}${about ? ` ${about}` : ""}`.slice(
+          `${name.replace(/^mcp__(.+?)__/, "$1: ").replaceAll("_", " ")}${about ? ` ${redact(about)}` : ""}`.slice(
             0,
             200,
           ),

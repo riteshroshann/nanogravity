@@ -64,9 +64,10 @@ export class Whiteboard {
   save(base: string, content: string): Saved {
     const now = this.read();
     if (now.version !== base) return { ...now, saved: false };
-    if (content.length > MAX) throw new Error("This whiteboard is too large to save.");
     if (!elements(content)) throw new Error("That isn't a whiteboard.");
     const kept = withoutSecrets(content);
+    // in bytes, as that is what opening it goes by
+    if (Buffer.byteLength(kept) > MAX) throw new Error("This whiteboard is too large to save.");
     writeAtomic(this.file, kept);
     return { version: digest(kept), content: "", saved: true };
   }
@@ -135,10 +136,13 @@ function elements(content: string): Element[] | null {
 /** links, names and the library hold words too; only pictures are left as they are */
 function withoutSecrets(content: string): string {
   let found = false;
-  const scene = JSON.parse(content, (key, value) => {
+  const scene = JSON.parse(content, function (this: Element, key, value) {
     if (typeof value !== "string" || key === "dataURL") return value;
     const kept = redact(value);
-    found ||= kept !== value;
+    if (kept === value) return value;
+    found = true;
+    // its box may have broken the same secret over two lines, where nobody would know it
+    if (key === "originalText") this.text = kept;
     return kept;
   });
   return found ? JSON.stringify(scene) : content;
