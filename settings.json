@@ -209,22 +209,12 @@
         ".monaco-workbench .part.titlebar .action-item.ag-open-folder": {
             "order": "5 !important"
         },
-        ".monaco-workbench .part.titlebar .action-item.ag-open-folder svg, .monaco-workbench .part.titlebar .action-item.ag-toggle-theme svg": {
+        ".monaco-workbench .part.titlebar .action-item.ag-open-folder svg": {
             "display": "block",
             "pointer-events": "none"
         },
-        // the theme button shows where a click takes you: a moon in light, a sun in dark
-        ".monaco-workbench .part.titlebar .action-item.ag-toggle-theme svg.ag-sun, .monaco-workbench.vs-dark .part.titlebar .action-item.ag-toggle-theme svg.ag-moon": {
-            "display": "none"
-        },
-        ".monaco-workbench.vs-dark .part.titlebar .action-item.ag-toggle-theme svg.ag-sun": {
-            "display": "block"
-        },
-        ".monaco-workbench .part.titlebar .action-item.ag-open-folder .action-label, .monaco-workbench .part.titlebar .action-item.ag-toggle-theme .action-label": {
+        ".monaco-workbench .part.titlebar .action-item.ag-open-folder .action-label": {
             "cursor": "pointer"
-        },
-        ".monaco-workbench .part.titlebar .action-item.ag-toggle-theme": {
-            "order": "10 !important"
         },
         // no divider after search in the title bar
         ".monaco-workbench .part.titlebar .action-item:has([aria-label='Quick Open'])::after": {

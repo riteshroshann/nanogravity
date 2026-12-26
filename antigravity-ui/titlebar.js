@@ -1,8 +1,7 @@
-// Title bar buttons that extensions can't add here: open a folder in a new
-// window, flip between the light theme and Glacier OLED, open Artifacts, open the
-// project's graph in Obsidian, and choose the pet.
-// Each presses a keybinding (keybindings.json, or the Coordinator extension's
-// own for the last three), which runs the real command.
+// Two title bar buttons that extensions can't add here: open a folder in a new
+// window, and the launcher, a small panel with the tracker, whiteboard, Artifacts,
+// Obsidian, the pet and the theme. Each presses a keybinding (keybindings.json, or
+// the Coordinator extension's own), which runs the real command.
 (() => {
   const SVG = 'http://www.w3.org/2000/svg';
   const STROKE = { fill: 'none', stroke: 'currentColor', 'stroke-width': 1.25,
@@ -19,20 +18,39 @@
       ] }],
     },
     {
-      id: 'ag-toggle-theme',
-      label: 'Switch Light / Dark Theme',
-      keyCode: 129, key: 'F18', // ctrl+shift+alt+f18
-      icons: [
-        { cls: 'ag-icon ag-moon', shapes: [
-          { d: 'M8 2.9a5.1 5.1 0 1 0 0 10.2a5.1 5.1 0 1 0 0-10.2z', ...STROKE },
-          { d: 'M8 2.9a5.1 5.1 0 0 1 0 10.2z', fill: 'currentColor' },
-        ] },
-        { cls: 'ag-icon ag-sun', shapes: [
-          { d: 'M8 5.4a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2z', ...STROKE },
-          { d: 'M8 1.9v1.2M8 12.9v1.2M1.9 8h1.2M12.9 8h1.2M3.7 3.7l.85.85M11.45 11.45l.85.85M3.7 12.3l.85-.85M11.45 4.55l.85-.85', ...STROKE },
-        ] },
-      ],
+      id: 'ag-launcher',
+      label: 'Workspace',
+      icons: [{ cls: 'ag-icon', shapes: [
+        { d: 'M3.4 2.4h2.400a1 1 0 0 1 1 1v2.400a1 1 0 0 1-1 1h-2.400a1 1 0 0 1-1-1v-2.400a1 1 0 0 1 1-1zM3.4 9.200h2.400a1 1 0 0 1 1 1v2.400a1 1 0 0 1-1 1h-2.400a1 1 0 0 1-1-1v-2.400a1 1 0 0 1 1-1zM10.2 9.200h2.400a1 1 0 0 1 1 1v2.400a1 1 0 0 1-1 1h-2.400a1 1 0 0 1-1-1v-2.400a1 1 0 0 1 1-1z', ...STROKE },
+        { d: 'M11.4 2.100a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z', ...STROKE },
+      ] }],
+      open: button => (panel ? closePanel() : openPanel(button, tools)),
     },
+  ];
+
+  // what the launcher holds. the ones marked mine need the coordinator extension
+  const TOOLS = [
+    { label: 'Tracker', hint: 'Ctrl+Alt+T', mine: true, keyCode: 131, key: 'F20', shift: false, icons: [{ cls: 'ag-icon', shapes: [
+      { d: 'M2.5 3h3v10h-3zM6.5 3h3v6h-3zM10.5 3h3v8h-3z', ...STROKE },
+    ] }] },
+    { label: 'Whiteboard', hint: 'Ctrl+Alt+W', mine: true, keyCode: 132, key: 'F21', shift: false, icons: [{ cls: 'ag-icon', shapes: [
+      { d: 'M10.8 2.7l2.5 2.5-7.3 7.3-3.2.7.7-3.2zM9.2 4.3l2.5 2.5', ...STROKE },
+    ] }] },
+    { label: 'Artifacts', hint: 'Ctrl+Alt+A', mine: true, keyCode: 129, key: 'F18', shift: false, icons: [{ cls: 'ag-icon', shapes: [
+      { d: 'M8 2.2l5.8 2.9L8 8 2.2 5.100zM2.2 8L8 10.9 13.8 8M2.2 10.900L8 13.800l5.8-2.9', ...STROKE },
+    ] }] },
+    { label: 'Obsidian', hint: 'This project\'s graph', mine: true, keyCode: 130, key: 'F19', shift: false, icons: [{ cls: 'ag-icon', shapes: [
+      { d: 'M9.4 1.9L5.2 5.2l-.4 3.2-2 3.3 3.9 2.5 4.5-.6 2.2-4-1.3-3.3z', ...STROKE },
+      { d: 'M4.8 8.4c2.3.5 3.3 2.3 1.9 5.8M4.8 8.4c2.5-1.3 4.2-3.3 4.6-6.5', ...STROKE },
+    ] }] },
+    { label: 'Pet', hint: 'Who keeps you company', mine: true, pets: true, icons: [{ cls: 'ag-icon', shapes: [
+      { d: 'M8 7.6c-1.9 0-3.9 2.1-3.9 3.9 0 1.1.8 1.7 1.8 1.7.8 0 1.3-.4 2.1-.4s1.3.4 2.1.4c1 0 1.8-.6 1.8-1.7 0-1.8-2-3.9-3.9-3.900z', ...STROKE },
+      { d: 'M3.1 6.3v.7M6.1 3.2v1M9.9 3.2v1M12.9 6.3v.7', ...STROKE, 'stroke-width': 2.3 },
+    ] }] },
+    { label: 'Theme', hint: 'White or pure black', keyCode: 129, key: 'F18', icons: [{ cls: 'ag-icon', shapes: [
+      { d: 'M8 2.9a5.1 5.1 0 1 0 0 10.2a5.1 5.1 0 1 0 0-10.2z', ...STROKE },
+      { d: 'M8 2.9a5.1 5.1 0 0 1 0 10.2z', fill: 'currentColor' },
+    ] }] },
   ];
 
   // built with DOM calls: the workbench enforces trusted types, so innerHTML throws
@@ -91,7 +109,6 @@
       : document.querySelector('.part.titlebar .titlebar-right .action-toolbar-container .actions-container');
     if (!bar) return;
     for (const spec of BUTTONS) {
-      if (spec.hidden) continue;
       if (!bar.querySelector('.' + spec.id)) bar.appendChild(makeButton(spec));
     }
   }
@@ -112,40 +129,11 @@
   const home = globalThis.vscode?.context?.configuration?.()?.homeDir;
   const picture = name => `vscode-file://vscode-app/${encodeURI(home.replace(/\\/g, '/')).replace(/^\//, '')}/.coordinator/pets/${name}`;
 
-  const pet = {
-    id: 'ag-pet',
-    label: 'Pet',
-    hidden: true, // until the extension is there
-    icons: [{ cls: 'ag-icon', shapes: [
-      { d: 'M8 7.6c-1.9 0-3.9 2.1-3.9 3.9 0 1.1.8 1.7 1.8 1.7.8 0 1.3-.4 2.1-.4s1.3.4 2.1.4c1 0 1.8-.6 1.8-1.7 0-1.8-2-3.9-3.9-3.9z', ...STROKE },
-      { d: 'M3.1 6.3v.7M6.1 3.2v1M9.9 3.2v1M12.9 6.3v.7', ...STROKE, 'stroke-width': 2.3 },
-    ] }],
-    open: togglePanel,
-  };
-  const artifacts = {
-    id: 'ag-artifacts',
-    label: 'Artifacts',
-    hidden: true,
-    keyCode: 129, key: 'F18', shift: false, // ctrl+alt+f18
-    icons: [{ cls: 'ag-icon', shapes: [
-      { d: 'M8 2.2l5.8 2.9L8 8 2.2 5.100zM2.200 8L8 10.900 13.800 8M2.200 10.900L8 13.800l5.800-2.900', ...STROKE },
-    ] }],
-  };
-  const obsidian = {
-    id: 'ag-obsidian',
-    label: 'Project Graph in Obsidian',
-    hidden: true,
-    keyCode: 130, key: 'F19', shift: false, // ctrl+alt+f19
-    icons: [{ cls: 'ag-icon', shapes: [
-      { d: 'M9.4 1.9L5.2 5.2l-.4 3.2-2 3.3 3.9 2.5 4.5-.6 2.2-4-1.3-3.3z', ...STROKE },
-      { d: 'M4.8 8.4c2.3.5 3.3 2.3 1.9 5.8M4.8 8.4c2.5-1.3 4.2-3.3 4.6-6.5', ...STROKE },
-    ] }],
-  };
-  BUTTONS.push(artifacts, obsidian, pet);
-
+  let there = false; // the extension, once it has left its pictures
   let chosen = { animal: 0, habit: 0 };
   let panel = null;
   let catcher = null;
+  let before = null; // what had the focus
 
   function readChoice() {
     return new Promise(done => {
@@ -180,17 +168,32 @@
       panel.querySelectorAll('.ag-habit').forEach((b, i) => b.setAttribute('aria-pressed', i === chosen.habit));
       panel.classList.toggle('ag-nobody', chosen.animal === ANIMALS.length - 1);
     }
-    document.querySelector('.ag-pet')?.classList.toggle('ag-away', chosen.animal === ANIMALS.length - 1);
   }
 
-  async function togglePanel(button) {
-    if (panel) return closePanel();
-    const now = await readChoice();
-    if (panel) return; // a second click came while it was being read
-    chosen = now ?? chosen;
-    panel = el('div', 'ag-panel');
-    panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'Pet');
+  function tools(button) {
+    const grid = el('div', 'ag-tools');
+    for (const tool of TOOLS) {
+      if (tool.mine && !there) continue;
+      const tile = el('button', 'ag-tool');
+      tile.type = 'button';
+      tile.title = tool.hint;
+      tile.append(...tool.icons.map(makeIcon), el('span', '', tool.label));
+      tile.addEventListener('mousedown', e => e.preventDefault());
+      tile.addEventListener('click', async e => {
+        e.stopPropagation();
+        if (tool.pets) {
+          chosen = (await readChoice()) ?? chosen;
+          return openPanel(button, pets);
+        }
+        closePanel();
+        press(tool);
+      });
+      grid.append(tile);
+    }
+    return ['Workspace', grid];
+  }
+
+  function pets() {
     const animals = el('div', 'ag-animals');
     ANIMALS.forEach(([file, label], i) => {
       const face = el('span', file ? 'ag-face' : 'ag-none', file ? '' : label);
@@ -206,7 +209,17 @@
       chosen.habit = i;
       press({ key: `F${13 + i}`, keyCode: 124 + i, shift: false }); // ctrl+alt+f13 to f16
     })));
-    panel.append(animals, habits);
+    return ['Pet', animals, habits];
+  }
+
+  function openPanel(button, fill) {
+    if (panel) closePanel();
+    before = document.activeElement;
+    const [name, ...parts] = fill(button);
+    panel = el('div', 'ag-panel');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', name);
+    panel.append(...parts);
     // chats are frames of their own and keep their clicks, so an unseen sheet over them catches
     // the one that closes the panel
     catcher = el('div', 'ag-catcher');
@@ -217,20 +230,49 @@
     panel.style.top = `${at.bottom + 6}px`;
     panel.style.left = `${Math.max(8, Math.min(at.left, innerWidth - panel.offsetWidth - 8))}px`;
     panel.style.transformOrigin = `${at.left + at.width / 2 - panel.offsetLeft}px top`;
+    button.setAttribute('aria-expanded', 'true');
     mark();
-    requestAnimationFrame(() => panel?.classList.add('ag-in'));
-    addEventListener('keydown', escape, true);
+    const shown = panel;
+    requestAnimationFrame(() => shown.classList.add('ag-in'));
+    (panel.querySelector('[aria-pressed="true"]') ?? panel.querySelector('button'))?.focus();
+    addEventListener('keydown', keys, true);
     addEventListener('blur', closePanel);
   }
 
-  const escape = e => { if (e.key === 'Escape') { e.stopPropagation(); closePanel(); } };
+  // escape closes, arrows walk by where things are, tab stays inside
+  function keys(e) {
+    if (!panel) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return closePanel(); }
+    const all = [...panel.querySelectorAll('button')];
+    const now = all.indexOf(document.activeElement);
+    let to = null;
+    if (e.key === 'Tab') to = all[(now + (e.shiftKey ? -1 : 1) + all.length) % all.length];
+    const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!to && !way) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (way) {
+      const mid = b => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+      const [x, y] = mid(all[Math.max(now, 0)]);
+      let best = Infinity;
+      for (const b of all) {
+        const [dx, dy] = [mid(b)[0] - x, mid(b)[1] - y];
+        const along = dx * way[0] + dy * way[1];
+        const off = Math.abs(dx * way[1]) + Math.abs(dy * way[0]);
+        if (along > 4 && along + off * 3 < best) { best = along + off * 3; to = b; }
+      }
+    }
+    to?.focus();
+  }
 
   function closePanel() {
-    removeEventListener('keydown', escape, true);
+    removeEventListener('keydown', keys, true);
     removeEventListener('blur', closePanel);
     const old = [panel, catcher];
+    if (panel?.contains(document.activeElement)) before?.focus();
     panel?.classList.remove('ag-in');
     panel = catcher = null;
+    document.querySelector('.ag-launcher .action-label')?.setAttribute('aria-expanded', 'false');
     setTimeout(() => old.forEach(node => node?.remove()), 140);
   }
 
@@ -238,9 +280,7 @@
     const now = home ? await readChoice() : null;
     if (!now) return setTimeout(findPet, 5000);
     chosen = now;
-    pet.hidden = artifacts.hidden = obsidian.hidden = false;
-    mount();
-    mark();
+    there = true;
   }
 
   // sidebar nav: the count sits inside the bar instead of being cut off by its 28px buttons
@@ -251,8 +291,14 @@
       top: 16px !important; right: -3px !important; height: 12px !important; min-width: 12px !important;
       line-height: 12px !important; font-size: 8px !important; padding: 0 3px !important;
     }
-    .ag-pet svg { transition: opacity 0.15s; }
-    .ag-pet.ag-away svg { opacity: 0.45; }
+    .monaco-workbench .part.titlebar .action-item.ag-launcher { order: 10 !important; }
+    .ag-launcher .action-label { cursor: pointer; }
+    .ag-launcher svg { display: block; pointer-events: none; }
+    .ag-tools { display: grid; grid-template-columns: repeat(3, 88px); gap: 4px; }
+    .ag-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; height: 80px; padding: 0; border-radius: 9px; font-size: 12px !important; line-height: 16px; }
+    .ag-tool svg { width: 22px; height: 22px; opacity: 0.85; }
+    .ag-tool svg path[stroke] { stroke-width: 1.1; }
+    .ag-tool:hover, .ag-tool:focus-visible { background: color-mix(in srgb, var(--fg) 6%, transparent); }
     .ag-panel {
       --fg: var(--vscode-foreground); --bg: var(--vscode-editor-background);
       position: fixed; z-index: 2600; padding: 8px; border-radius: 14px;
