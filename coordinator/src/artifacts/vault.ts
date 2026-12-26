@@ -57,8 +57,12 @@ function settled(file: string): string {
  * after the check gains nothing. The caller closes it.
  */
 export function openInside(folder: string, file: string): { handle: number; real: string } | null {
-  if (!fs.existsSync(file)) return null;
-  const handle = fs.openSync(file, "r");
+  let handle: number;
+  try {
+    handle = fs.openSync(file, "r");
+  } catch {
+    return null;
+  }
   try {
     const real = fs.realpathSync.native(file);
     const opened = fs.fstatSync(handle, { bigint: true });

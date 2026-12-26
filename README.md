@@ -11,6 +11,21 @@ The simplest, smallest way to make Antigravity look good. It's not really a fork
 
 Coordinator and Artifacts have [their own readme](coordinator/README.md).
 
+## how it works
+
+The parts I find most interesting, all of it small enough to read:
+
+- **agents all the way down, but only two levels.** One coordinator that can read and delegate but can't write, and many workers that can. Threads never talk to each other, only to the coordinator, and a thread sees your exact words plus a brief, not a summary of a summary. Give each its own git worktree and they can all edit the same repo at once.
+- **memory is a log.** Everything that happens is one appended line of JSONL, and file contents are blobs named by their SHA-256, basically git. SQLite is just a cache on top: delete it and it rebuilds itself from the log. No server, no account, no cloud.
+- **search by meaning without a neural net running.** The model is a static table of word vectors ([potion-base-8M](https://huggingface.co/minishlab/potion-base-8M), int8, 7.9 MB, ships inside). To embed a sentence you look up its words and average them. That's it, about 0.04 ms a sentence on a laptop CPU. It runs next to plain full text search and works on a plane.
+- **any agent can remember.** A tiny MCP server gives agents `context`, `search`, `read` and `write_note`. It answers only about the folder the agent runs in (Antigravity's own agent has no folder, so it has to name one), because an agent that just read a stranger's README should not get to browse your other projects.
+- **everything an agent reads is untrusted.** Repos, imports, web pages, even its own old notes. Git runs with a repo's own programs turned off, quoted text can't pose as you, and any secret it recognizes is cut out before anything touches the disk.
+- **the wolf is a state machine.** No video, no GIFs. Poses are drawn in code, baked to sprite sheets at build time, and real events pick the next one.
+
+## security
+
+I attacked my own thing to see what would break, and quite a lot did: opening the wrong folder could run a program, and one line with forty brackets in it could hang the memory forever. All 25 holes are written up in [SECURITY.md](SECURITY.md) with the cause, the fix, how sure I am, and what's still open. Attacks that worked became tests wherever one could be written. Every push runs them, plus CodeQL, gitleaks, a dependency audit and an SBOM, and goes red if a finding is left open. It is not "secure". It's a list you can check.
+
 ## the prompt
 
 Paste this into Claude Code inside Antigravity and let it do the rest:
@@ -34,11 +49,6 @@ Only change Antigravity. Never touch VS Code or any other editor, and don't use 
 - Extensions can't add title bar buttons, so `antigravity-ui/titlebar.js` does it: custom-ui-style loads it into the workbench, and each button presses a shortcut that runs the real command. A little hacky, works great.
 - On VS Code instead? It mostly works there too, see [vscode/](vscode/). Antigravity comes first though.
 - The selectors poke at Antigravity's internal class names, so a big update can break a rule or two. When that happens, fix the selector, don't add more CSS on top.
-
-
-## security
-
-What was attacked, what broke, how it was fixed and what is still open is in [SECURITY.md](SECURITY.md). Every push is tested and scanned.
 
 ---
 

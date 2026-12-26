@@ -140,6 +140,7 @@ describe("text made to waste time", () => {
   test("no line keeps the redaction busy", () => {
     const parts = [
       "[",
+      "[.a",
       "a[",
       "[]",
       ".a",
@@ -154,10 +155,10 @@ describe("text made to waste time", () => {
       " ",
     ];
     for (const name of ["password = ", "token: ", 'api_key="', "", "a://"])
-      for (const part of parts) {
+      for (const part of parts.flatMap((a) => parts.map((b) => a + b))) {
         const started = performance.now();
         redact(`${name}$a${part.repeat(20_000 / part.length)}!`);
-        redact(`${name}a[${part.repeat(40)}]!aaaaaaaa`);
+        redact(`${name}a[${part.repeat(20)}]!aaaaaaaa`);
         expect(performance.now() - started).toBeLessThan(1000);
       }
   });

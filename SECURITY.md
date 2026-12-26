@@ -46,7 +46,7 @@ Each was reproduced first. The test for each is in `coordinator/test/security.te
 | 21 | Low | `HEAD` could name any file, and its text was kept as a commit | It was not checked | Only commit ids are kept |
 | 22 | Low | A resolved thread could stay busy, a double click could start a suggestion twice, and two windows could open one project | State changed only after a wait | Each is settled at once |
 | 23 | Low | The installer said "done" after a failed step, and a `pet.json` holding `null` stopped the extension | Results weren't checked | They are. By reading; the installer was only parsed |
-| 24 | High | One short line in a file, `token: a[` and some forty more brackets, stopped the memory for good | A pattern that finds secrets took twice as long for about every bracket | The pattern reads each character one way. Every pattern is now timed against such lines |
+| 24 | High | One short line in a file, `token: a[` and some forty more brackets, stopped the memory for good | A pattern that finds secrets took twice as long for about every bracket | The pattern reads each character one way. The first fix still hung on `[.a[.a`; the test now times every pair of such pieces |
 | 25 | Low | Between checking a saved file and reading it, a link could be swapped in | The name was checked, then opened again | What was opened is what is checked. Not timed live |
 
 Numbers 1 to 14 are from the first pass. 15 to 23 are from two reviewers who then attacked the result, and broke fixes 4, 7, 9 and 10 on the way. CodeQL then found 24 and 25, in code an earlier check had passed.
