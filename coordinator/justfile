@@ -55,7 +55,7 @@ package: build
 
 # Build, package and install into Antigravity
 install: package
-    & "$env:LOCALAPPDATA/Programs/Antigravity IDE/bin/antigravity-ide.cmd" --install-extension coordinator.vsix --force
+    & (Get-Item "$env:LOCALAPPDATA/Programs/Antigravity*/bin/*.cmd" | Select-Object -First 1) --install-extension coordinator.vsix --force
 
 # Run check and audit before every push from this clone
 hooks:

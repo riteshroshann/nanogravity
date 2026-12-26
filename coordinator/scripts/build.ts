@@ -1,6 +1,7 @@
 import { copyFileSync, cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { film, LOOKS, type Species, WIDTH } from "../src/ui/pet/art";
 import { png } from "../src/ui/pet/png";
+import { PAGES, PROGRAMS, WHITEBOARD } from "./entries";
 
 rmSync("dist", { recursive: true, force: true });
 
@@ -42,12 +43,8 @@ async function tokens(css: string): Promise<string> {
 }
 
 const builds = await Promise.all([
-  program("src/extension/main.ts", "extension.js"),
-  program("src/artifacts/worker.ts", "memory.js"),
-  program("src/artifacts/mcp.ts", "mcp.js"),
-  script("src/ui/main.tsx", "ui.js"),
-  script("src/ui/artifacts/main.tsx", "artifacts.js"),
-  script("src/ui/tracker/main.tsx", "tracker.js"),
+  ...Object.entries(PROGRAMS).map(([name, entry]) => program(entry, name)),
+  ...Object.entries(PAGES).map(([name, entry]) => script(entry, name)),
   Bun.build({
     entrypoints: ["src/ui/styles.css"],
     outdir: "dist",
@@ -77,7 +74,7 @@ const builds = await Promise.all([
 ]);
 // the whiteboard is a program of its own: React, and parts that load when they are needed
 await Bun.build({
-  entrypoints: ["src/ui/whiteboard/main.tsx", "src/ui/whiteboard/styles.css"],
+  entrypoints: [WHITEBOARD, "src/ui/whiteboard/styles.css"],
   outdir: "dist/whiteboard",
   naming: { entry: "[name].[ext]", chunk: "[name]-[hash].[ext]" },
   target: "browser",
