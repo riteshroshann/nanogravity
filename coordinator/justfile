@@ -1,0 +1,45 @@
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+default: check
+
+# Format check, lint, types, tests
+check:
+    bun x biome check .
+    bun x tsc --noEmit
+    bun test
+
+# Fix formatting and autofixable lint
+fmt:
+    bun x biome check --write .
+
+test *args:
+    bun test {{args}}
+
+build:
+    bun scripts/build.ts
+
+# Draw every screen into .shots
+shots: build
+    bun scripts/shots.ts
+
+# Draw the Artifacts screens over a memory folder
+memory folder: build
+    bun scripts/memory.ts "{{folder}}"
+
+# Redraw the pet for Claude Code chats
+chat-pet:
+    bun scripts/chat-pet.ts
+    claude plugin validate chat-pet
+    claude plugin test chat-pet
+
+# Play a whole turn and measure how smoothly it moves
+motion: build
+    bun scripts/motion.ts
+    bun scripts/motion.ts --calm
+
+package: build
+    bun x vsce package --no-dependencies --allow-missing-repository --out coordinator.vsix
+
+# Build, package and install into Antigravity
+install: package
+    & "$env:LOCALAPPDATA/Programs/Antigravity IDE/bin/antigravity-ide.cmd" --install-extension coordinator.vsix --force

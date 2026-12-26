@@ -1,0 +1,227 @@
+{
+  "name": "coordinator",
+  "displayName": "Coordinator",
+  "description": "One conversation that runs many Claude Code threads, and a local memory of everything you work on.",
+  "version": "1.0.0",
+  "publisher": "riteshroshann",
+  "author": {
+    "name": "Ritesh Roshan",
+    "email": "riteshroshansahoo01@gmail.com"
+  },
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "AI",
+    "Chat"
+  ],
+  "devDependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.358",
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@biomejs/biome": "^2.6.12",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.12",
+    "@types/vscode": "1.100.0",
+    "@vscode/vsce": "^4.1.1",
+    "dompurify": "^3.5.2",
+    "lucide": "^1.96.0",
+    "marked": "^18.4.4",
+    "playwright-core": "^1.66.1",
+    "preact": "^11.3.0",
+    "typescript": "^7.1.2",
+    "zod": "^4.6.7"
+  },
+  "main": "dist/extension.js",
+  "icon": "media/icon.png",
+  "activationEvents": [
+    "onWebviewPanel:coordinator",
+    "onWebviewPanel:artifacts",
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "coordinator.open",
+        "title": "Open Coordinator",
+        "category": "Coordinator",
+        "icon": "$(type-hierarchy-sub)"
+      },
+      {
+        "command": "coordinator.projects",
+        "title": "All Projects",
+        "category": "Coordinator",
+        "icon": "$(add)"
+      },
+      {
+        "command": "coordinator.pet",
+        "title": "Choose Companion",
+        "category": "Coordinator"
+      },
+      {
+        "command": "artifacts.open",
+        "title": "Open Artifacts",
+        "category": "Artifacts",
+        "icon": "$(layers)"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "coordinator.open",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c"
+      },
+      {
+        "command": "artifacts.open",
+        "key": "ctrl+alt+a",
+        "mac": "cmd+alt+a"
+      },
+      {
+        "command": "artifacts.open",
+        "key": "ctrl+alt+f18"
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+alt+f13",
+        "args": {
+          "animal": "snow"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+alt+f14",
+        "args": {
+          "animal": "wolf"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+alt+f15",
+        "args": {
+          "animal": "corgi"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+alt+f16",
+        "args": {
+          "animal": "fox"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+shift+alt+f17",
+        "args": {
+          "animal": "none"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+alt+f13",
+        "args": {
+          "habit": "auto"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+alt+f14",
+        "args": {
+          "habit": "calm"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+alt+f15",
+        "args": {
+          "habit": "play"
+        }
+      },
+      {
+        "command": "coordinator.pet",
+        "key": "ctrl+alt+f16",
+        "args": {
+          "habit": "sleep"
+        }
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "coordinator",
+          "title": "Coordinator",
+          "icon": "media/icon.svg"
+        },
+        {
+          "id": "artifacts",
+          "title": "Artifacts",
+          "icon": "media/artifacts.svg"
+        }
+      ]
+    },
+    "views": {
+      "coordinator": [
+        {
+          "id": "coordinator.projects",
+          "name": "Projects",
+          "icon": "media/icon.svg"
+        }
+      ],
+      "artifacts": [
+        {
+          "id": "artifacts.projects",
+          "name": "Projects",
+          "icon": "media/artifacts.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "coordinator.projects",
+        "contents": "Talk to one coordinator and let it run the work as threads.\n[Start a project](command:coordinator.projects)"
+      },
+      {
+        "view": "artifacts.projects",
+        "contents": "Everything you work on is remembered here, on this machine only.\n[Open Artifacts](command:artifacts.open)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "coordinator.projects",
+          "when": "view == coordinator.projects",
+          "group": "navigation"
+        },
+        {
+          "command": "artifacts.open",
+          "when": "view == artifacts.projects",
+          "group": "navigation"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "coordinator.open",
+          "when": "activeWebviewPanelId != 'coordinator'",
+          "group": "navigation@-1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Coordinator",
+      "properties": {
+        "coordinator.claudePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Path to the Claude Code program. Leave empty to use the one inside the Claude Code extension."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "check": "biome check . && tsc --noEmit && bun test"
+  }
+}
