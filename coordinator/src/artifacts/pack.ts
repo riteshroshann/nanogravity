@@ -14,11 +14,19 @@ const date = (at: number): string =>
 
 const clip = (text: string, length: number): string => {
   const flat = text.trim();
-  return flat.length > length ? `${flat.slice(0, length).replace(/\s+\S*$/, "")} …` : flat;
+  return flat.length > length
+    ? `${flat
+        .slice(0, length)
+        .replace(/\s\S*$/, "")
+        .trimEnd()} …`
+    : flat;
 };
 
 const line = (text: string, length: number): string =>
-  clip(text.replace(/^\s*[-+*]\s+/gm, "").replace(/\s+/g, " "), length);
+  clip(text.replace(/^[ \t]*[-+*][ \t]+/gm, "").replace(/\s+/g, " "), length);
+
+/** a heading in it can't pass for a note of the user's */
+const quoted = (text: string): string => text.replace(/^/gm, "> ");
 
 const section = (title: string, body: string): string =>
   body.trim() ? `## ${title}\n\n${body.trim()}\n` : "";
@@ -47,7 +55,7 @@ export function brief(views: Views, project: string): string {
     project,
     Date.now() - 45 * 86_400_000,
   );
-  const commits = memory.all<{ title: string; ref: string }>(
+  const commits = memory.all<{ title: string; ref: string | null }>(
     "SELECT t.title, e.ref FROM events e JOIN texts t ON t.rowid = e.row WHERE e.project = ? AND e.kind = 'commit' ORDER BY e.at DESC LIMIT 8",
     project,
   );
@@ -62,17 +70,16 @@ export function brief(views: Views, project: string): string {
           const head = view?.versions.at(-1);
           const text = head ? (views.version(head.id)?.content ?? "") : "";
           const body = clip(text.replace(/^#\s.*\n+/, ""), 1500);
-          // quoted, so a heading in it can't pass for a note of the user's
           return note.agent === "you"
             ? `### ${note.title}\n\n${body}`
-            : `### ${line(note.title, 200)} (written by ${note.agent}, not by the user)\n\n${body.replace(/^/gm, "> ")}`;
+            : `### ${line(note.title, 200)} (written by ${note.agent}, not by the user)\n\n${quoted(body)}`;
         })
         .join("\n\n"),
     ),
     latest
       ? section(
           "Where things stand",
-          `Last session: **${latest.title}**, ${date(latest.last)}.\n\nAsked: ${line(lastOf(latest.id, "prompt"), 500)}\n\nEnded with:\n\n${clip(lastOf(latest.id, "reply"), 1500)}`,
+          `Last session: **${line(latest.title ?? "", 200)}**, ${date(latest.last)}.\n\nAsked: ${line(lastOf(latest.id, "prompt"), 500)}\n\nEnded with:\n\n${quoted(clip(lastOf(latest.id, "reply"), 1500))}`,
         )
       : "",
     section(
@@ -97,7 +104,10 @@ export function brief(views: Views, project: string): string {
       "Files changed most lately",
       files.map((f) => `- \`${f.path}\` (${f.count})`).join("\n"),
     ),
-    section("Latest commits", commits.map((c) => `- ${c.ref?.slice(0, 7)} ${c.title}`).join("\n")),
+    section(
+      "Latest commits",
+      commits.map((c) => `- ${c.ref?.slice(0, 7) ?? "imported"} ${line(c.title, 200)}`).join("\n"),
+    ),
   ]
     .filter(Boolean)
     .join("\n");

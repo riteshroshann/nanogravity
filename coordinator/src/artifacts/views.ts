@@ -95,10 +95,10 @@ const scope = (project: string | null): { where: string; args: string[] } =>
 const plain = (text: string): string =>
   text
     .replace(/<\/?[a-z][^<>]*>/gi, " ")
-    .replace(/^\s*[-+]\s+/gm, "")
+    .replace(/^[ \t]*[-+][ \t]+/gm, "")
     .replace(/```[\s\S]*?(?:```|$)/g, " ")
     .replace(/[*_`#>|]+/g, "")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/\[([^[\]]+)\]\([^)[]+\)/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -755,8 +755,14 @@ const EventShape = z.object({
 function imported(value: unknown): Event | null {
   const { success, data } = EventShape.safeParse(value);
   if (!success) return null;
-  if (data.title) data.title = redact(data.title);
+  if (data.title) data.title = redact(data.title).replace(/\s+/g, " ");
   if (data.text) data.text = redact(data.text);
+  data.agent = data.agent?.replace(/\s+/g, " ").trim();
+  // your own notes are read as your word, and this one only says it is yours
+  if ((data.kind === "note" || data.kind === "plan") && data.agent === "you")
+    data.agent = "you (imported)";
+  // without a hash it is told of, and moves nothing: only git says what was committed here
+  if (data.kind === "commit") delete data.ref;
   return data;
 }
 
@@ -800,7 +806,7 @@ function artifactRow(row: EventRow, versions: number, last: number): ArtifactRow
 }
 
 const headline = (content: string): string =>
-  (content.match(/^#+\s*(.+)$/m)?.[1] ?? content.trim().split("\n")[0] ?? "").slice(0, 80);
+  redact(content.match(/^#+\s*(.+)$/m)?.[1] ?? content.trim().split("\n")[0] ?? "").slice(0, 80);
 
 /** the part of a text around the first word that was looked for */
 function excerpt(text: string, words: string[]): string {

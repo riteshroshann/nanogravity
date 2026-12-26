@@ -54,7 +54,7 @@ export class Trackers implements WorkApi {
     const tracker = this.of(project);
     const commits = this.memory.all<{ ref: string; title: string; text: string; at: number }>(
       `SELECT e.ref, t.title, t.text, e.at FROM events e JOIN texts t ON t.rowid = e.row
-         WHERE e.kind = 'commit' AND e.place = ? AND (t.title LIKE ? OR t.text LIKE ?) ORDER BY e.at`,
+         WHERE e.kind = 'commit' AND e.ref IS NOT NULL AND e.place = ? AND (t.title LIKE ? OR t.text LIKE ?) ORDER BY e.at`,
       this.place(project),
       `%${tracker.key}-%`,
       `%${tracker.key}-%`,

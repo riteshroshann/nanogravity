@@ -12,7 +12,7 @@ export function advance(text: string, shown: number, finished: boolean): number 
 
 /** closes marks that are still open, so half-written bold or links never show as symbols */
 export function mend(text: string): string {
-  if ((text.match(/^\s*(```|~~~)/gm)?.length ?? 0) % 2) return text;
+  if ((text.match(/^[ \t]*(```|~~~)/gm)?.length ?? 0) % 2) return text;
   const at = text.lastIndexOf("\n") + 1;
   let line = text.slice(at).replace(/!?\[([^\]]*)(\]\([^)]*|\])?$/, "$1");
   if ((line.match(/`/g)?.length ?? 0) % 2) line += line.endsWith("`") ? "" : "`";

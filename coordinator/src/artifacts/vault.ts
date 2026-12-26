@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { isShelf } from "../engine/obsidian";
 import { program } from "../engine/program";
 import { writeAtomic } from "../engine/store";
 import type { Event, ProjectFile } from "./types";
@@ -110,7 +111,7 @@ function linked(at: string, dot: string): { root: string; git: string } | null {
   const back = main
     ? readText(path.join(git, "gitdir")).trim()
     : readText(path.join(git, "config"))
-        .match(/^\s*worktree\s*=\s*(.+)$/m)?.[1]
+        .match(/^[ \t]*worktree[ \t]*=[ \t]*(.+)$/m)?.[1]
         ?.trim();
   if (!back || remote(back) || !same(path.resolve(git, back), main ? dot : at)) return null;
   return main ? { root: main, git: path.join(main, ".git") } : { root: at, git };
@@ -240,7 +241,8 @@ export class Vault {
     );
     if (known) return this.current(known.id);
     // a repository nobody has met is not a part of the folder it was cloned into
-    return repo ? null : this.nearest(path.join(folder, "x"));
+    // nor is a folder on the desktop a part of whatever was done on the desktop
+    return repo ? null : this.nearest(path.join(folder, "x"), (root) => isShelf(root, {}));
   }
 
   private identify(folder: string): string {
@@ -319,13 +321,13 @@ export class Vault {
     return this.nearest(file);
   }
 
-  private nearest(file: string): string | null {
+  private nearest(file: string, skip = (_root: string) => false): string | null {
     // a scratch file belongs to the work that made it, not to the home folder around it
     if (temporary(file)) return null;
     let best: { id: string; length: number } | null = null;
     for (const project of this.projects.values())
       for (const { path: root } of project.folders)
-        if (root.length > (best?.length ?? 0) && inside(root, file))
+        if (root.length > (best?.length ?? 0) && inside(root, file) && !skip(root))
           best = { id: this.current(project.id), length: root.length };
     return best?.id ?? null;
   }
@@ -445,7 +447,7 @@ function readMark(git: string | null): string | null {
   const id =
     git &&
     readText(path.join(git, "config"))
-      .match(/^\[artifacts\][^[]*?^\s*project\s*=\s*(\S+)/ms)?.[1]
+      .match(/^\[artifacts\][^[]*?^[ \t]*project[ \t]*=[ \t]*(\S+)/ms)?.[1]
       ?.toLowerCase();
   return id && UUID.test(id) ? id : null;
 }
