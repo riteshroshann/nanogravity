@@ -33,6 +33,17 @@ try {
 } finally { Pop-Location }
 & $Cli --install-extension "$env:TEMP\coordinator.vsix" --force
 
+# the companion in every claude chat: a plugin, added with the claude that ships in its extension
+$claude = '.antigravity-ide', '.antigravity', '.vscode' |
+    ForEach-Object { Get-Item "$HOME\$_\extensions\anthropic.claude-code-*\resources\native-binary\claude.exe" -ErrorAction SilentlyContinue } |
+    Sort-Object LastWriteTime | Select-Object -Last 1
+if ($claude) {
+    & $claude plugin marketplace add riteshroshann/nanogravity
+    & $claude plugin install companion@nanogravity
+} else {
+    Write-Host 'claude code not found, so the companion only lives in coordinator for now'
+}
+
 # fonts: jetbrains mono for code. google sans is optional, segoe ui stands in
 if (Get-Command winget -ErrorAction SilentlyContinue) {
     winget install --id DEVCOM.JetBrainsMonoNerdFont -e --accept-source-agreements --accept-package-agreements

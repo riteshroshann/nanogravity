@@ -39,7 +39,7 @@ copyFileSync("media/model.bin", "dist/model.bin");
 // a few seconds of each animal sitting, for the title bar's panel
 mkdirSync("dist/pets");
 for (const species of Object.keys(LOOKS) as Species[])
-  await Bun.write(`dist/pets/${species}.png`, png(film(species, "sit").flat(), WIDTH));
+  await Bun.write(`dist/pets/${species}.png`, png(film(species, "sit"), WIDTH));
 
 for (const { outputs } of builds)
   for (const file of outputs)

@@ -1,6 +1,5 @@
 import type { Habit } from "../../shared/types";
-import type { Sign } from "./art";
-import { lasts, type Pose } from "./rig";
+import { lasts, type Pose, type Sign } from "./art";
 
 /** what the conversation is doing, as far as a pet can tell, or how you asked it to be */
 export type Mood = "idle" | "thinking" | "executing" | "waiting" | "done" | Exclude<Habit, "auto">;

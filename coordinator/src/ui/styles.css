@@ -1378,8 +1378,9 @@ button.strip:hover {
 /* the companion walks along the top edge of the message box and never takes a click from it */
 .pet-lane {
   position: relative;
+  --px: 0.75px;
   z-index: 1;
-  height: 34px;
+  height: 24px;
   margin-bottom: -1px;
   pointer-events: none;
 }
@@ -1387,19 +1388,19 @@ button.strip:hover {
 /* as wide as the walk itself, so a share of its own width is a share of the way across */
 .pet-track {
   position: absolute;
-  bottom: calc(-2 * var(--px));
+  bottom: calc(-1 * var(--px));
   left: 0;
-  width: calc(100% - 102 * var(--px));
-  height: calc(66 * var(--px));
+  width: calc(100% - 42 * var(--px));
+  height: calc(30 * var(--px));
 }
 
 .pet {
   position: absolute;
   inset: 0 auto 0 0;
-  width: calc(102 * var(--px));
+  width: calc(42 * var(--px));
   overflow: hidden;
   /* only the animal itself can be clicked, not the air above it */
-  clip-path: inset(18% 6% 0);
+  clip-path: inset(10% 4% 0);
   pointer-events: auto;
 }
 
@@ -1412,8 +1413,9 @@ button.strip:hover {
 
 .pet-sign {
   position: absolute;
-  width: calc(13.5 * var(--px));
-  height: calc(13.5 * var(--px));
+  top: 0;
+  width: calc(9 * var(--px));
+  height: calc(9 * var(--px));
   overflow: hidden;
 }
 
@@ -1428,6 +1430,14 @@ button.strip:hover {
   opacity: 1;
 }
 
+/* too small for square pixels on an ordinary screen */
+@media (max-resolution: 1.4dppx) {
+  .pet img,
+  .pet-sign canvas {
+    image-rendering: auto;
+  }
+}
+
 .companions {
   display: grid;
   flex: none;
@@ -1440,27 +1450,22 @@ button.strip:hover {
 }
 
 .portrait {
-  width: 66px;
-  height: 50px;
-  background: 0 -11px / 102px no-repeat;
-  background-position-x: -8px;
+  width: 63px;
+  height: 45px;
+  background: 0 0 / 63px no-repeat;
   image-rendering: pixelated;
 }
 
 /* the one under the pointer comes alive */
 @media (prefers-reduced-motion: no-preference) {
   .companion:hover .portrait {
-    animation: alive 4.86s steps(36) infinite;
+    animation: alive 3s steps(10) infinite;
   }
 }
 
 @keyframes alive {
-  from {
-    background-position-y: -11px;
-  }
-
   to {
-    background-position-y: -2387px;
+    background-position-y: -450px;
   }
 }
 
@@ -1571,6 +1576,11 @@ button.strip:hover {
 
 .efforts button:hover {
   color: var(--fg);
+}
+
+.companions .efforts button {
+  flex: auto;
+  white-space: nowrap;
 }
 
 .efforts button[aria-pressed="true"] {
