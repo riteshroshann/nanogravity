@@ -24,14 +24,12 @@ const { metafile } = await Bun.build({
   target: "node",
   metafile: true,
 });
-const shipped = new Set(
+/** the folder of every package that ends up in a bundle, and one whose colours are copied by hand */
+const folders = new Set(
   Object.keys(metafile?.inputs ?? {}).flatMap(
-    (file) => file.match(/.*node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1] ?? [],
+    (file) => file.match(/.*node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0] ?? [],
   ),
-);
-
-// its colours are copied into the styles, which a bundler can't see
-shipped.add("@atlaskit/tokens");
+).add("node_modules/@atlaskit/tokens");
 
 const PERMISSIVE =
   /^(MIT|MIT-0|ISC|Apache-2\.0|BSD-[23]-Clause|0BSD|Unlicense|BlueOak-1\.0\.0|CC0-1\.0|OFL-1\.1|Python-2\.0|Zlib)$/;
@@ -41,13 +39,19 @@ const READ_BY_HAND: Record<string, string> = {
   "@anthropic-ai/claude-agent-sdk":
     "Anthropic's terms, https://code.claude.com/docs/en/legal-and-compliance",
 };
+/** whose names belong on the packages that say MIT and leave the text out */
+const HOLDERS: [name: RegExp, holder: string][] = [
+  [/^@excalidraw\//, "2020 Excalidraw"],
+  [/^@radix-ui\//, "2022 WorkOS"],
+  [/^fastdom$/, "2016 Wilson Page"],
+];
+const mit = readFileSync("LICENSE", "utf8")
+  .replace(/^Copyright .*$/m, "Copyright (c) @")
+  .trim();
 const licenses = new Map<string, string>();
 const texts: string[] = [];
-for (const at of new Set(
-  Object.keys(metafile?.inputs ?? {}).flatMap(
-    (file) => file.match(/.*node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0] ?? [],
-  ),
-).add("node_modules/@atlaskit/tokens")) {
+const bare: string[] = [];
+for (const at of folders) {
   if (!existsSync(`${at}/package.json`)) continue;
   const its = JSON.parse(readFileSync(`${at}/package.json`, "utf8"));
   const kind = String(its.license?.type ?? its.license ?? its.licenses?.[0]?.type ?? "none");
@@ -62,11 +66,16 @@ for (const at of new Set(
   const text = readdirSync(at)
     .filter((file) => /^(licen[cs]e|notice|copying)/i.test(file))
     .map((file) => readFileSync(`${at}/${file}`, "utf8").trim());
+  const holder = HOLDERS.find(([name]) => name.test(its.name))?.[1];
+  if (!text.length && kind === "MIT" && holder) text.push(mit.replace("@", holder));
+  if (!text.length) bare.push(`${its.name} (${kind})`);
   const by = its.author?.name ?? its.author ?? "";
   texts.push(
     `${its.name} ${its.version} (${READ_BY_HAND[its.name] ?? kind})${by ? `, by ${by}` : ""}\n\n${text.join("\n\n")}`.trim(),
   );
 }
+if (bare.length)
+  throw new Error(`These ship without the text of their licence: ${bare.join(", ")}`);
 await Bun.write("dist/licenses.txt", `${texts.sort().join(`\n\n${"-".repeat(72)}\n\n`)}\n`);
 
 const components = Object.entries(lock.packages).map(([key, [id, , , integrity]]) => {
@@ -80,7 +89,7 @@ const components = Object.entries(lock.packages).map(([key, [id, , , integrity]]
     version: release,
     purl: `pkg:npm/${full.replace(/^@/, "%40")}@${release}`,
     ...(licenses.has(full) ? { licenses: [{ expression: licenses.get(full) }] } : {}),
-    scope: shipped.has(full) ? "required" : "excluded",
+    scope: licenses.has(full) ? "required" : "excluded",
     hashes: algorithm === "sha512" ? [{ alg: "SHA-512", content: hex(digest) }] : [],
   };
 });

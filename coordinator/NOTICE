@@ -3,12 +3,18 @@ dist/licenses.txt by scripts/sbom.ts, which also refuses any licence that isn't 
 
 - The whiteboard is Excalidraw (MIT), https://github.com/excalidraw/excalidraw, with its Mermaid
   importer (MIT) and Mermaid (MIT). Its fonts: Excalifont, Virgil, Assistant, Cascadia, Liberation
-  Sans, Lilita One and Nunito under the SIL Open Font License 1.1, whose text is below, and Comic
-  Shanns under MIT.
+  Sans, Lilita One and Nunito under the SIL Open Font License 1.1, whose text is below, and
+  Comic Shanns under MIT. Their copyright lines: 2024 Excalidraw (Excalifont); 2011 Your Own Font
+  Foundry (Virgil); 2020 The Assistant Project Authors and 2010 The Source Sans Pro Authors, with
+  Reserved Font Name "Source"; 2020 Microsoft Corporation (Cascadia); 2007 Ascender Corporation
+  (Liberation Sans); 2011 Juan Montoreano, with Reserved Font Names "Lilita One"; 2014 The Nunito
+  Project Authors.
 - The tracker's colours and drag and drop are Atlassian's: @atlaskit/tokens and
   @atlaskit/pragmatic-drag-and-drop (Apache-2.0), https://atlassian.design. The colours were copied
   into dist/ui.css, only those in use. No other part of it comes from Atlassian, and it isn't
   endorsed by them.
+- Conversations run through Anthropic's agent SDK, @anthropic-ai/claude-agent-sdk, under Anthropic's
+  own terms: https://code.claude.com/docs/en/legal-and-compliance
 - Its ideas owe a lot to Plane, https://plane.so. None of Plane's code is here.
 
 ---
