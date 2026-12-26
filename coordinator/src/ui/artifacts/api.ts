@@ -41,6 +41,16 @@ export async function attempt<T>(work: Promise<T>, done?: (value: T) => string |
 
 export const say = (text: string): void => tell(text);
 
+/** asks everything on screen again */
+export function refresh(): void {
+  for (const change of changes) change();
+}
+/** runs whenever something changed, until it is called off */
+export function onChange(run: () => void): () => void {
+  changes.add(run);
+  return () => changes.delete(run);
+}
+
 export function copy(text: string): void {
   void attempt(ask.copy(text), () => "Copied");
 }
@@ -82,16 +92,14 @@ export function useAnswer<T>(question: () => Promise<T>, key: string, live = tru
 export const remember = (state: unknown): void => vscode.setState(state);
 export const remembered = <T>(): T | undefined => vscode.getState() as T | undefined;
 
-export function connect(toast: (text: string) => void): void {
+export function connect(toast: (text: string) => void, open?: (id: string) => void): void {
   tell = toast;
   outside.copy = copy;
   outside.openUrl = (url) => void attempt(ask.openUrl(url));
   outside.openFile = (file) => void attempt(ask.openFile(file));
   window.addEventListener("message", ({ data }: MessageEvent<News>) => {
-    if ("changed" in data) {
-      for (const change of changes) change();
-      return;
-    }
+    if ("changed" in data) return refresh();
+    if ("open" in data) return open?.(data.open);
     const question = waiting.get(data.id);
     waiting.delete(data.id);
     if (data.error !== undefined) question?.failed(new Error(data.error));

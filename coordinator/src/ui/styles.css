@@ -1,5 +1,6 @@
 @import "katex/dist/katex.min.css";
 @import "./artifacts/styles.css";
+@import "./tracker/styles.css";
 
 /* everything derives from the editor theme, so any light or dark theme works */
 :root {
@@ -919,6 +920,18 @@ pre.output {
 .prose li {
   margin: 5px 0;
   padding-left: 4px;
+}
+
+.prose li:has(> input[type="checkbox"]) {
+  margin-left: -20px;
+  list-style: none;
+}
+
+.prose input[type="checkbox"] {
+  margin: 0 8px 0 0;
+  vertical-align: -1.5px;
+  accent-color: var(--fg);
+  opacity: 1;
 }
 
 .prose li > :is(p, ul, ol) {

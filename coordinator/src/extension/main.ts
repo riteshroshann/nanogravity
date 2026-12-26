@@ -6,9 +6,10 @@ import { Hub } from "../engine/hub";
 import { claudeSessions } from "../engine/session";
 import type { Pet } from "../shared/types";
 import { Agents } from "./agents";
-import { ArtifactsPanel, MemoryTree } from "./artifacts";
+import { Desk, MemoryTree } from "./artifacts";
 import { MemoryClient } from "./memory";
 import { openGraph } from "./obsidian";
+import { Panel } from "./panel";
 import { PetChoice } from "./pet";
 import { ProjectTree } from "./projects";
 import { CoordinatorPanel } from "./view";
@@ -80,7 +81,22 @@ function remember(context: vscode.ExtensionContext, dist: string): void {
       .map((f) => f.uri.fsPath);
   const client = new MemoryClient(root, dist, folders);
   memory = client;
-  const panel = new ArtifactsPanel(context, client, new Agents(root, dist, findClaude));
+  const { host } = new Desk(
+    client,
+    new Agents(root, dist, findClaude),
+    (page, id) => void (page === "tracker" ? tracker : artifacts).show(id),
+  );
+  const artifacts = new Panel(context, client, host, { name: "artifacts", title: "Artifacts" });
+  const tracker = new Panel(context, client, host, {
+    name: "tracker",
+    title: "Tracker",
+    apart: true,
+  });
+  const whiteboard = new Panel(context, client, host, {
+    name: "whiteboard",
+    title: "Whiteboard",
+    apart: true,
+  });
   const view = vscode.window.createTreeView("artifacts.projects", {
     treeDataProvider: new MemoryTree(client),
   });
@@ -88,14 +104,11 @@ function remember(context: vscode.ExtensionContext, dist: string): void {
     client,
     view,
     // its icon in the top bar leads straight to it
-    view.onDidChangeVisibility(({ visible }) => visible && panel.show()),
+    view.onDidChangeVisibility(({ visible }) => visible && artifacts.show()),
     vscode.workspace.onDidChangeWorkspaceFolders(() => void client.ask.folders(folders())),
-    vscode.commands.registerCommand("artifacts.open", () => panel.show()),
-    vscode.window.registerWebviewPanelSerializer("artifacts", {
-      async deserializeWebviewPanel(restored) {
-        panel.attach(restored);
-      },
-    }),
+    vscode.commands.registerCommand("artifacts.open", () => artifacts.show()),
+    vscode.commands.registerCommand("tracker.open", () => tracker.show()),
+    vscode.commands.registerCommand("whiteboard.open", () => whiteboard.show()),
   );
 }
 

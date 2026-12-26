@@ -78,7 +78,7 @@ function Title({ project, overview: { status }, connected, onConnect }: TitlePro
             run: () => attempt(ask.pause(!status.paused)),
           },
           {
-            label: connected ? "Stop agents reading this" : "Let agents read this",
+            label: connected ? "Stop agents using this" : "Let agents use this",
             run: async () => {
               const now = await attempt(ask.connect(), (on) =>
                 on ? "Connected. New chats can use it." : connected ? "Disconnected" : null,
@@ -112,6 +112,14 @@ function Keeping({ status }: { status: Overview["status"] }) {
   return <span class="muted small">Reading earlier work, {Math.floor(read * 100)}%</span>;
 }
 
+/** another page asked for one thing, as session:… or document:… */
+function openNamed(name: string): void {
+  const [type, id] = [name.slice(0, name.indexOf(":")), name.slice(name.indexOf(":") + 1)];
+  const { project } = place;
+  if (type === "session") go({ query: "", open: [{ type, id }] });
+  if (type === "document" && project) go({ query: "", open: [{ type, project, id }] });
+}
+
 function App() {
   const { project, tab, open, query } = usePlace();
   const [toast, setToast] = useState<string | null>(null);
@@ -125,7 +133,7 @@ function App() {
       clearTimeout(timer.current);
       setToast(text);
       timer.current = setTimeout(() => setToast(null), 5000);
-    });
+    }, openNamed);
     void attempt(ask.connected()).then((on) => setConnected(on ?? false));
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "f" && (event.ctrlKey || event.metaKey)) {

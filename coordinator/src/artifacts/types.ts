@@ -1,3 +1,5 @@
+import type { WorkApi } from "../tracker/trackers";
+
 export const KINDS = [
   "prompt",
   "reply",
@@ -249,7 +251,7 @@ export interface NoteInput {
 }
 
 /** the worker answers these on top of the memory's own */
-export interface Work extends Api {
+export interface Work extends Api, WorkApi {
   folders(folders: string[]): void;
   pause(paused: boolean): void;
   /** keeps a file as it is right now, before something overwrites it */
@@ -264,12 +266,20 @@ export interface Desk {
   connected(): boolean;
   openFile(file: string): void;
   openUrl(url: string): void;
+  /** a file an item links to, by its path in the project */
+  openLinked(project: string, path: string): void;
   copy(text: string): void;
+  /** asks where, and writes a picture of the whiteboard there */
+  saveImage(kind: "png" | "svg", base64: string): void;
   /** opens a new Claude chat that knows everything up to this moment */
   continueFrom(event: string): void;
   /** the same context on the clipboard, for any other agent */
   copyContext(event: string): void;
   openSession(session: string): void;
+  /** a new Claude chat about one item: to do it, or to split it up */
+  startWork(project: string, item: string, how: "do" | "split"): void;
+  /** the tracker shows an item, the memory a document or conversation */
+  openIn(page: "artifacts" | "tracker", id: string): void;
   compareFile(version: string): void;
   // these ask first, and answer false or null when the owner changes their mind
   restoreFile(version: string): boolean;
@@ -297,6 +307,12 @@ export const DIRECT = [
   "rename",
   "pauseProject",
   "pause",
+  "work",
+  "change",
+  "trail",
+  "scene",
+  "saveScene",
+  "takeDrawings",
 ] as const satisfies (keyof Work)[];
 
 type Answers<T> = {
@@ -316,4 +332,4 @@ export type DeskHost = {
 export type Ask = { id: number; method: string; args: unknown[] };
 export type Answer = { id: number; result?: unknown; error?: string } | { changed: true };
 /** what the page hears */
-export type News = Answer;
+export type News = Answer | { open: string };

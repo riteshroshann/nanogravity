@@ -26,6 +26,14 @@ shots: build
 memory folder: build
     bun scripts/memory.ts "{{folder}}"
 
+# Walk through the tracker and draw its screens, light, dark and narrow
+tracker: build
+    bun scripts/tracker.ts
+
+# Draw, merge two windows and let an agent draw, on the real whiteboard
+whiteboard: build
+    bun scripts/whiteboard.ts
+
 # Redraw the pet for Claude Code chats
 chat-pet:
     bun scripts/chat-pet.ts
@@ -38,6 +46,7 @@ motion: build
     bun scripts/motion.ts --calm
 
 package: build
+    bun scripts/sbom.ts
     bun x vsce package --no-dependencies --allow-missing-repository --out coordinator.vsix
 
 # Build, package and install into Antigravity

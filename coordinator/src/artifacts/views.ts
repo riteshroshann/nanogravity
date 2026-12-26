@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { Trackers } from "../tracker/trackers";
 import { diff } from "./diff";
 import { localDay, type Memory } from "./memory";
 import { brief, pack } from "./pack";
@@ -113,10 +114,14 @@ export class Views implements Api {
   private vectors: { rows: number[]; data: Int8Array; generation: number; last: number } | null =
     null;
 
+  readonly trackers: Trackers;
+
   constructor(
     readonly memory: Memory,
     private here: () => string | null,
-  ) {}
+  ) {
+    this.trackers = new Trackers(memory);
+  }
 
   private get vault() {
     return this.memory.vault;
@@ -695,6 +700,7 @@ export class Views implements Api {
         .flatMap((e) => imported(e) ?? []);
       if (fresh.length) this.vault.append(id, fresh);
       added += this.memory.index(id, fresh);
+      added += this.trackers.importFrom(source, id);
     }
     if (!found) throw new Error("There are no artifacts in that folder.");
     return added;
@@ -813,6 +819,8 @@ Everything here is plain and yours. \`brief.md\` is the short version, for a per
 - \`projects/<id>/events/*.jsonl\`: one line for each thing that happened, oldest first.
 - \`projects/<id>/objects\`: full contents, gzipped and named by their SHA-256. An event's \`body\` is that name.
 - \`projects/<id>/notes\`: your notes as Markdown.
+- \`projects/<id>/tracker.jsonl\`: the tracker, one line for each change. Reading it from the top gives every item.
+- \`projects/<id>/whiteboard.excalidraw\`: the whiteboard, which https://excalidraw.com opens too.
 
 To bring it back, choose Import in Artifacts and pick this folder.
 `;

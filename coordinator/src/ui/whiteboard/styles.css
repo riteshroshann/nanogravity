@@ -1,0 +1,79 @@
+@import "../../../node_modules/@excalidraw/excalidraw/dist/prod/index.css";
+
+@font-face {
+  font-family: "Artifacts";
+  src: url("fonts/archivo-latin-wdth-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0 !important;
+  overflow: hidden;
+  background: var(--vscode-editor-background, #fff);
+}
+
+#root {
+  height: 100%;
+}
+
+.no-board {
+  display: grid;
+  gap: 8px;
+  place-content: center;
+  height: 100%;
+  color: var(--vscode-foreground);
+  font:
+    15px / 1.5 "YouTube Marquee",
+    "Artifacts",
+    var(--vscode-font-family),
+    sans-serif;
+  font-stretch: 82%;
+  text-align: center;
+}
+
+.no-board :is(h2, p) {
+  margin: 0;
+}
+
+.no-board h2 {
+  font-size: 17px;
+}
+
+/* the rest of the workspace: the same face, the same quiet black and white */
+.excalidraw.excalidraw {
+  --fg: var(--vscode-foreground, #1f1f1d);
+  --bg: var(--vscode-editor-background, #fff);
+  --ui-font: "YouTube Marquee", "Artifacts", var(--vscode-font-family), sans-serif;
+  --color-primary: var(--fg);
+  --color-primary-darker: var(--fg);
+  --color-primary-darkest: var(--fg);
+  --color-primary-hover: var(--fg);
+  --color-primary-light: color-mix(in srgb, var(--fg) 12%, var(--bg));
+  --color-surface-primary-container: color-mix(in srgb, var(--fg) 12%, var(--bg));
+  --color-on-primary-container: var(--fg);
+  --color-brand-hover: var(--fg);
+  --color-brand-active: var(--fg);
+  --color-selection: #1868db;
+  --color-surface-low: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --color-surface-mid: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --color-surface-high: color-mix(in srgb, var(--fg) 10%, var(--bg));
+  --color-slider-track: color-mix(in srgb, var(--fg) 25%, var(--bg));
+  --color-slider-thumb: var(--fg);
+  --island-bg-color: var(--bg);
+  --shadow-island:
+    0 0 0 1px color-mix(in srgb, var(--fg) 12%, transparent), 0 4px 14px rgb(0 0 0 / 7%);
+  font-stretch: 82%;
+}
+
+.excalidraw.theme--dark {
+  --color-selection: #669df1;
+  --island-bg-color: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  --color-surface-low: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  --color-surface-lowest: color-mix(in srgb, var(--fg) 5%, var(--bg));
+  /* the board is drawn light and turned over; all the way, so white paper is truly black */
+  --theme-filter: invert(100%) hue-rotate(180deg);
+}

@@ -1,80 +1,22 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import * as vscode from "vscode";
-import { type Ask, type DeskHost, DIRECT, type News } from "../artifacts/types";
+import type { DeskHost } from "../artifacts/types";
 import { remote } from "../artifacts/vault";
+import type { Item } from "../tracker/types";
 import type { Agents } from "./agents";
 import type { MemoryClient } from "./memory";
-import { page } from "./page";
 
-type Handler = (...args: unknown[]) => unknown;
-
-/** the panel that shows what this machine remembers about the open project */
-export class ArtifactsPanel {
-  private panel: vscode.WebviewPanel | null = null;
-  private stale = false;
-
+/** what only the editor can do, for every page */
+export class Desk {
   constructor(
-    private context: vscode.ExtensionContext,
     private memory: MemoryClient,
     private agents: Agents,
-  ) {
-    context.subscriptions.push(
-      memory.onChange(() => {
-        // a hidden page catches up when it is shown again
-        if (this.panel?.visible) this.post({ changed: true });
-        else this.stale = true;
-      }),
-    );
-  }
+    private openPage: (page: "artifacts" | "tracker", id: string) => void,
+  ) {}
 
-  show(): void {
-    if (this.panel) {
-      this.panel.reveal();
-      return;
-    }
-    this.attach(
-      vscode.window.createWebviewPanel("artifacts", "Artifacts", vscode.ViewColumn.Active, {
-        enableScripts: true,
-        retainContextWhenHidden: true,
-      }),
-    );
-  }
-
-  attach(panel: vscode.WebviewPanel): void {
-    this.panel = panel;
-    const dist = vscode.Uri.joinPath(this.context.extensionUri, "dist");
-    panel.webview.options = { enableScripts: true, localResourceRoots: [dist] };
-    panel.iconPath = vscode.Uri.joinPath(this.context.extensionUri, "media", "artifacts.svg");
-    panel.webview.onDidReceiveMessage((ask: Ask) => void this.answer(ask));
-    panel.onDidChangeViewState(() => {
-      if (!panel.visible || !this.stale) return;
-      this.stale = false;
-      this.post({ changed: true });
-    });
-    panel.onDidDispose(() => {
-      this.panel = null;
-    });
-    panel.webview.html = page(panel.webview, dist, "artifacts", "Artifacts");
-  }
-
-  private post(message: News): void {
-    void this.panel?.webview.postMessage(message);
-  }
-
-  private async answer({ id, method, args }: Ask): Promise<void> {
-    try {
-      const own = (this.desk as unknown as Record<string, Handler | undefined>)[method];
-      if (!own && !(DIRECT as readonly string[]).includes(method))
-        throw new Error(`Artifacts can't ${method}.`);
-      const result = own ? await own(...args) : await this.memory.call(method, args);
-      this.post({ id, result });
-    } catch (error) {
-      this.post({ id, error: error instanceof Error ? error.message : String(error) });
-    }
-  }
-
-  private desk: DeskHost = {
+  readonly host: DeskHost = {
     connected: () => this.agents.connected,
 
     openFile: async (file: string) => {
@@ -89,11 +31,27 @@ export class ArtifactsPanel {
       );
     },
 
+    openLinked: async (project: string, relative: string) => {
+      const file = await this.memory.ask.locate(project, relative);
+      if (!file) throw new Error("That link doesn't lead to a file in this project.");
+      await this.host.openFile(file);
+    },
+
     openUrl: async (url: string) => {
       if (/^https?:\/\//.test(url)) await vscode.env.openExternal(vscode.Uri.parse(url));
     },
 
     copy: async (text: string) => vscode.env.clipboard.writeText(text),
+
+    saveImage: async (kind, base64) => {
+      if (kind !== "png" && kind !== "svg") throw new Error("That isn't a picture.");
+      const folder = vscode.workspace.workspaceFolders?.[0]?.uri ?? vscode.Uri.file(os.homedir());
+      const target = await vscode.window.showSaveDialog({
+        defaultUri: vscode.Uri.joinPath(folder, `whiteboard.${kind}`),
+        filters: { Pictures: [kind] },
+      });
+      if (target) await vscode.workspace.fs.writeFile(target, Buffer.from(base64, "base64"));
+    },
 
     continueFrom: async (event: string) => {
       const { prompt } = await this.memory.ask.pack(event);
@@ -106,6 +64,16 @@ export class ArtifactsPanel {
     },
 
     openSession: (session: string) => openClaude(session),
+
+    startWork: async (project, id, how) => {
+      const { items } = await this.memory.ask.work(project);
+      const item = items.find((i) => i.id === id);
+      if (!item) throw new Error("That item isn't here any more.");
+      if (!this.agents.connected && !(await this.host.connect())) return;
+      await openClaude(undefined, how === "do" ? doIt(item) : splitIt(item));
+    },
+
+    openIn: (page, id) => this.openPage(page, id),
 
     compareFile: async (id: string) => {
       const { version, file } = await this.versionOf(id);
@@ -146,7 +114,7 @@ export class ArtifactsPanel {
       const name = await this.nameOf(project);
       const sure = await confirm(
         `Forget everything about ${name}?`,
-        "Its conversations, versions and notes are deleted from Artifacts. The project's own files and your Claude history aren't touched.",
+        "Its conversations, versions, notes, tracker and whiteboard are deleted. The project's own files and your Claude history aren't touched.",
         "Forget",
       );
       if (sure) await this.memory.ask.forget(project);
@@ -172,8 +140,8 @@ export class ArtifactsPanel {
         return false;
       }
       const sure = await confirm(
-        "Let your agents read this memory?",
-        "This adds a local server called artifacts to Claude Code's user settings and to Antigravity's agent. They can then look things up and save notes, and what they look up goes to their model like the rest of a chat. New chats pick it up.",
+        "Let your agents use this memory and the tracker?",
+        "This adds a local server called artifacts to Claude Code's user settings and to Antigravity's agent. They can then look things up, save notes, keep the tracker and draw on the whiteboard, only in the project they run in. What they look up goes to their model like the rest of a chat. New chats pick it up.",
         "Connect",
       );
       if (sure) await this.agents.connect();
@@ -193,6 +161,18 @@ export class ArtifactsPanel {
     return projects.find((p) => p.id === project)?.name ?? "this project";
   }
 }
+
+// only the key: a title may be an agent's words, and these prompts are the owner's
+
+const doIt = (item: Item): string =>
+  `Work on ${item.key} from this project's tracker. Read all of it with the artifacts tool task, then set it to doing. While you work, comment on what you find and decide. ${
+    item.gate
+      ? "It needs my approval, so when it is finished and checked, leave it in review and tell me what to look at."
+      : "When it is finished and checked, set it to done."
+  }`;
+
+const splitIt = (item: Item): string =>
+  `Split up ${item.key} from this project's tracker. Read it with the artifacts tool task and look at the code it touches. Then add its parts with save_tasks: each small enough to check by itself, with this item as the parent, what has to come first in blockedBy, and how to tell that it is done in the body. Don't start on any of them.`;
 
 async function openClaude(session?: string, prompt?: string): Promise<void> {
   try {

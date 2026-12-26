@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium, type Page } from "playwright-core";
+import type { Ask } from "../src/artifacts/types";
 
 export const THEMES = {
   light: {
@@ -72,4 +73,20 @@ export async function mount(page: Page, theme: Theme, script = "ui"): Promise<vo
     });
   });
   await page.addScriptTag({ content: await Bun.file(`dist/${script}.js`).text() });
+}
+
+/** answers the page from the first of these that knows how, as the extension would */
+export async function host(page: Page, ...owners: object[]): Promise<void> {
+  await page.exposeFunction("toHost", async ({ id, method, args }: Ask) => {
+    let answer: object;
+    try {
+      const owner = owners.find((o) => method in o) as
+        | Record<string, (...args: unknown[]) => unknown>
+        | undefined;
+      answer = { id, result: await owner?.[method]?.(...args) };
+    } catch (error) {
+      answer = { id, error: error instanceof Error ? error.message : String(error) };
+    }
+    await page.evaluate((a) => window.postMessage(a, "*"), answer).catch(() => {});
+  });
 }

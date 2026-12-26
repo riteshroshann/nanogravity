@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { film, LOOKS, type Species, WIDTH } from "../src/ui/pet/art";
 import { png } from "../src/ui/pet/png";
 
@@ -26,12 +26,28 @@ const script = (entry: string, name: string) =>
     minify,
   });
 
+/** Atlassian's colours, light and dark, but only the ones the styles use */
+async function tokens(css: string): Promise<string> {
+  const used = new Set(css.match(/--ds-[\w-]+/g));
+  const theme = async (mode: string) => {
+    const from = `@atlaskit/tokens/dist/esm/artifacts/themes/atlassian-${mode}.js`;
+    const { default: text } = (await import(from)) as { default: string };
+    const lines = [...text.matchAll(/(--ds-[\w-]+):\s*([^;]+);/g)].filter(([, n]) =>
+      used.has(n ?? ""),
+    );
+    if (lines.length < used.size) throw new Error("A colour the tracker uses is gone.");
+    return lines.map(([, name, value]) => `${name}:${value}`).join(";");
+  };
+  return `:root{${await theme("light")}}body.vscode-dark{${await theme("dark")}}\n${css}`;
+}
+
 const builds = await Promise.all([
   program("src/extension/main.ts", "extension.js"),
   program("src/artifacts/worker.ts", "memory.js"),
   program("src/artifacts/mcp.ts", "mcp.js"),
   script("src/ui/main.tsx", "ui.js"),
   script("src/ui/artifacts/main.tsx", "artifacts.js"),
+  script("src/ui/tracker/main.tsx", "tracker.js"),
   Bun.build({
     entrypoints: ["src/ui/styles.css"],
     outdir: "dist",
@@ -49,18 +65,67 @@ const builds = await Promise.all([
             ),
             loader: "css",
           }));
+          build.onLoad({ filter: /tracker[\\/]styles\.css$/ }, async ({ path }) => ({
+            contents: await tokens(await Bun.file(path).text()),
+            loader: "css",
+          }));
         },
       },
     ],
     minify,
   }),
 ]);
+// the whiteboard is a program of its own: React, and parts that load when they are needed
+await Bun.build({
+  entrypoints: ["src/ui/whiteboard/main.tsx", "src/ui/whiteboard/styles.css"],
+  outdir: "dist/whiteboard",
+  naming: { entry: "[name].[ext]", chunk: "[name]-[hash].[ext]" },
+  target: "browser",
+  format: "esm",
+  splitting: true,
+  conditions: ["production"],
+  define: { "process.env.NODE_ENV": '"production"', "process.env.IS_PREACT": '"false"' },
+  external: ["*.woff2"],
+  plugins: [
+    {
+      // it would ask a public server for any font it can't find here, and it carries the
+      // addresses and key of its own cloud, which this never talks to
+      name: "nothing from elsewhere",
+      setup(build) {
+        build.onLoad({ filter: /@excalidraw[\\/]excalidraw[\\/].*\.js$/ }, async ({ path }) => {
+          const code = (await Bun.file(path).text()).replace(
+            /(VITE_APP_FIREBASE_CONFIG:)'[^']*'/g,
+            "$1'{}'",
+          );
+          if (!code.includes("https://esm.sh/")) return { contents: code, loader: "js" };
+          const local = code.replace(
+            /return (\w+)\.push\(new URL\(\w+,\w+\.ASSETS_FALLBACK_URL\)\),\1/,
+            "return $1",
+          );
+          if (local === code) throw new Error("Excalidraw finds its fonts in a new way.");
+          return { contents: local.replace("https://esm.sh/", ""), loader: "js" };
+        });
+      },
+    },
+  ],
+  minify,
+});
+cpSync("node_modules/@excalidraw/excalidraw/dist/prod/fonts", "dist/whiteboard/fonts", {
+  recursive: true,
+  // thirteen megabytes of Chinese handwriting; the system's own font stands in
+  filter: (file) => !file.endsWith("Xiaolai"),
+});
+
 copyFileSync("media/model.bin", "dist/model.bin");
 
 mkdirSync("dist/fonts");
 for (const from of ["media/fonts", "node_modules/katex/dist/fonts"])
   for (const font of readdirSync(from).filter((file) => file.endsWith(".woff2")))
     copyFileSync(`${from}/${font}`, `dist/fonts/${font}`);
+copyFileSync(
+  "media/fonts/archivo-latin-wdth-normal.woff2",
+  "dist/whiteboard/fonts/archivo-latin-wdth-normal.woff2",
+);
 
 // a few seconds of each animal sitting, for the title bar's panel
 mkdirSync("dist/pets");

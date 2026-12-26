@@ -3,10 +3,9 @@ import { mkdirSync } from "node:fs";
 import type { Page } from "playwright-core";
 import { Embedder } from "../src/artifacts/embed";
 import { Memory } from "../src/artifacts/memory";
-import type { Ask } from "../src/artifacts/types";
 import { Vault } from "../src/artifacts/vault";
 import { Views } from "../src/artifacts/views";
-import { browser, mount, SIZES, type Theme } from "./page";
+import { browser, host, mount, SIZES, type Theme } from "./page";
 
 const [root = "", only = "", name = ""] = process.argv.slice(2);
 const memory = new Memory(new Vault(root), new Embedder("media/model.bin"));
@@ -22,17 +21,7 @@ async function open(theme: Theme, size: keyof typeof SIZES, name: string): Promi
   const page = await browser.newPage({ viewport: { width, height } });
   page.on("pageerror", (e) => problems.push(`${name}: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && problems.push(`${name}: ${m.text()}`));
-  await page.exposeFunction("toHost", async ({ id, method, args }: Ask) => {
-    let answer: object;
-    try {
-      const own = views as unknown as Record<string, (...args: unknown[]) => unknown>;
-      const result = method === "connected" ? false : own[method]?.(...args);
-      answer = { id, result };
-    } catch (error) {
-      answer = { id, error: String(error) };
-    }
-    await page.evaluate((a) => window.postMessage(a, "*"), answer).catch(() => {});
-  });
+  await host(page, views, { connected: () => false });
   await mount(page, theme, "artifacts");
   await page.waitForSelector(".fold");
   return page;
