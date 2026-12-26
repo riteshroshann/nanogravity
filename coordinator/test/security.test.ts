@@ -32,7 +32,7 @@ beforeAll(() => {
 afterAll(() => {
   for (const memory of memories) memory.close();
   fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 });
-});
+}, 60_000); // hundreds of small files, which github's windows machines are slow to delete
 
 function world(here: () => string | null = () => null) {
   const dir = fs.mkdtempSync(path.join(base, "s-"));
