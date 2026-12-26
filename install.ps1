@@ -1,17 +1,34 @@
-# nanogravity: put this look into Antigravity. settings go last because writing them reloads the window.
+# nanogravity: a bare windows machine to the whole workspace. safe to run again: it keeps what is there
+# and backs up what it replaces. settings go last because writing them reloads the window.
 # vscode/install.ps1 reuses this with VS Code's paths; with no arguments it only ever touches Antigravity.
 param([string]$Cli, [string]$UserDir)
 $ErrorActionPreference = 'Stop'
 
+# a program that fails doesn't stop powershell by itself
+function Assert-Ok($what) { if ($LASTEXITCODE) { throw "$what failed ($LASTEXITCODE)" } }
+
+# installs a program unless it is there already
+$env:Path += ";$env:LOCALAPPDATA\Microsoft\WindowsApps"
+function Add-Program($id, [switch]$Optional) {
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        if ($Optional) { Write-Host "no winget, so $id is left out"; return }
+        throw "$id is missing and so is winget. Get 'App Installer' from the Microsoft Store, then run this again."
+    }
+    winget list --id $id -e --source winget --accept-source-agreements | Out-Null
+    if (-not $LASTEXITCODE) { return }
+    winget install --id $id -e --source winget --accept-source-agreements --accept-package-agreements
+    if ($Optional) { if ($LASTEXITCODE) { Write-Host "$id didn't install, the rest goes on" } } else { Assert-Ok "installing $id" }
+}
+
 if (-not $Cli) {
     # both the "Antigravity" and "Antigravity IDE" builds are out there
-    $app = @('Antigravity IDE', 'Antigravity') | Where-Object { Test-Path "$env:LOCALAPPDATA\Programs\$_\bin" } | Select-Object -First 1
+    function Find-App { @('Antigravity IDE', 'Antigravity') | Where-Object { Test-Path "$env:LOCALAPPDATA\Programs\$_\bin" } | Select-Object -First 1 }
+    if (-not (Find-App)) { Add-Program 'Google.AntigravityIDE' }
+    $app = Find-App
     if (-not $app) { throw "Antigravity not found under $env:LOCALAPPDATA\Programs" }
     $Cli = (Get-ChildItem "$env:LOCALAPPDATA\Programs\$app\bin\*.cmd" | Select-Object -First 1).FullName
     $UserDir = "$env:APPDATA\$app\User"
 }
-# a program that fails doesn't stop powershell by itself
-function Assert-Ok($what) { if ($LASTEXITCODE) { throw "$what failed ($LASTEXITCODE)" } }
 Write-Host "editor: $Cli`nsettings: $UserDir`n"
 
 # extensions, then the glacier theme built locally
@@ -23,10 +40,11 @@ $vsix = & "$PSScriptRoot\glacier-oled\build.ps1" "$env:TEMP\glacier-oled.vsix"
 & $Cli --install-extension $vsix --force
 Assert-Ok 'installing the theme'
 
-# coordinator, artifacts and the companion: one extension, built here with bun
+# coordinator, artifacts, tracker, whiteboard and the pet: one extension, built here with bun
+$env:Path += ";$HOME\.bun\bin"
 if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
-    winget install --id Oven-sh.Bun -e --accept-source-agreements --accept-package-agreements
-    $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
+    Add-Program 'Oven-sh.Bun'
+    $env:Path += ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
 }
 Push-Location "$PSScriptRoot\coordinator"
 try {
@@ -34,6 +52,8 @@ try {
     Assert-Ok 'bun install'
     bun scripts/build.ts
     Assert-Ok 'building coordinator'
+    bun scripts/sbom.ts
+    Assert-Ok 'collecting licences'
     bun x vsce package --no-dependencies --allow-missing-repository --out "$env:TEMP\coordinator.vsix"
     Assert-Ok 'packaging coordinator'
 } finally { Pop-Location }
@@ -51,10 +71,9 @@ if ($claude) {
     Write-Host 'claude code not found, so the companion only lives in coordinator for now'
 }
 
-# fonts: jetbrains mono for code. google sans is optional, segoe ui stands in
-if (Get-Command winget -ErrorAction SilentlyContinue) {
-    winget install --id DEVCOM.JetBrainsMonoNerdFont -e --accept-source-agreements --accept-package-agreements
-}
+# jetbrains mono for code, and obsidian for the graphs. google sans is optional, segoe ui stands in
+Add-Program 'DEVCOM.JetBrainsMonoNerdFont' -Optional
+if (-not (Test-Path 'HKCU:\Software\Classes\obsidian')) { Add-Program 'Obsidian.Obsidian' -Optional }
 
 # the title bar buttons: a script custom-ui-style loads, and the shortcuts its buttons press
 $ui = "$HOME\.antigravity-ui"
