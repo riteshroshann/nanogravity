@@ -1,19 +1,19 @@
-import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
+import { readGit } from "../engine/program";
 import { ClaudeReader, type Raw } from "./claude";
 import { diff } from "./diff";
 import { MAX_FILE, type Memory } from "./memory";
 import { isSecretFile } from "./redact";
-import { inside, repository } from "./vault";
+import { inside, remote, repository } from "./vault";
 
-const run = promisify(execFile);
 const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 const CHUNK = 2_000_000;
+/** how long the reading window may go without a sign of life; it gives one every 20 seconds */
+const LEASE = 10 * 60_000;
 /** the bulk of a transcript is a copy of what was sent to the model, which says nothing new */
 const BULK = [
   "api-request",
@@ -103,8 +103,13 @@ export class Capture {
         return true;
       } catch {
         const owner = Number(readText(this.lock));
-        if (owner === process.pid) return this.leading;
-        if (owner && alive(owner)) return false;
+        const touched = fs.statSync(this.lock, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+        if (owner === process.pid && this.leading) {
+          fs.utimesSync(this.lock, new Date(), new Date());
+          return true;
+        }
+        // after a crash its number can go to another program, which would never touch the file
+        if (owner && alive(owner) && Date.now() - touched < LEASE) return false;
         fs.rmSync(this.lock, { force: true });
       }
     }
@@ -397,15 +402,17 @@ export class Capture {
   async readFile(file: string): Promise<void> {
     const stat = fs.statSync(file, { throwIfNoEntry: false });
     if (!stat?.isFile() || stat.size > MAX_FILE || isSecretFile(file)) return;
+    // a link inside the project may lead to something private outside it
+    const real = fs.realpathSync(file);
+    const root = this.folders.find((f) => inside(f, file)) ?? path.dirname(file);
+    if (!inside(fs.realpathSync(root), real) || isSecretFile(real)) return;
     const { vault } = this.memory;
     const repo = repository(path.dirname(file));
     if (repo && (await ignored(file))) return;
     const data = fs.readFileSync(file);
     if (data.includes(0)) return;
     const content = data.toString("utf8");
-    const project =
-      vault.owner(file) ??
-      vault.resolve(this.folders.find((f) => inside(f, file)) ?? path.dirname(file));
+    const project = vault.owner(file) ?? vault.resolve(root);
     const artifact = `file:${vault.relative(project, file)}`;
     const last = this.memory.one<{ body: string | null }>(
       "SELECT body FROM events WHERE place = ? AND artifact = ? AND body IS NOT NULL ORDER BY at DESC LIMIT 1",
@@ -442,17 +449,19 @@ export class Capture {
     const known = `head:${repo.root}`;
     if (!at || this.memory.meta(known, "") === at) return;
     try {
-      const { stdout } = await run(
-        "git",
+      const stdout = await readGit(
+        repo.root,
         [
           "log",
           "-n",
           "2000",
           "--no-merges",
           "--numstat",
+          "--no-ext-diff",
+          "--no-textconv",
           "--format=%x01%H%x02%ct%x02%an%x02%s%x02%b%x02",
         ],
-        { cwd: repo.root, windowsHide: true, maxBuffer: 64_000_000 },
+        { maxBuffer: 64_000_000 },
       );
       const commits = stdout
         .split("\x01")
@@ -583,7 +592,8 @@ function mentioned(content: string): string | null {
     } catch {
       continue;
     }
-    if (!fs.existsSync(folder)) continue;
+    // only looking at a network path would sign in to whoever it names
+    if (remote(folder) || !fs.existsSync(folder)) continue;
     const root = repository(folder)?.root ?? folder;
     counts.set(root, (counts.get(root) ?? 0) + 1);
   }
@@ -591,20 +601,22 @@ function mentioned(content: string): string | null {
 }
 
 /** the commit a checkout is on, without starting git */
-export function head(git: string): string {
+export function head(git: string | null): string {
+  if (!git) return "";
   const text = readText(path.join(git, "HEAD")).trim();
   const ref = text.match(/^ref: (.+)$/)?.[1];
-  if (!ref) return text;
-  const packed = readText(path.join(git, "packed-refs"));
-  return (
-    readText(path.join(git, ref)).trim() ||
-    (packed.split("\n").find((l) => l.endsWith(` ${ref}`)) ?? "").slice(0, 40)
-  );
+  const packed = ref ? readText(path.join(git, "packed-refs")) : "";
+  const at = ref
+    ? readText(path.join(git, ref)).trim() ||
+      (packed.split("\n").find((l) => l.endsWith(` ${ref}`)) ?? "").split(" ")[0]
+    : text;
+  // HEAD can name any file, so only a commit is ever passed on
+  return at && /^[0-9a-f]{40,64}$/.test(at) ? at : "";
 }
 
 async function ignored(file: string): Promise<boolean> {
   try {
-    await run("git", ["check-ignore", "-q", file], { cwd: path.dirname(file), windowsHide: true });
+    await readGit(path.dirname(file), ["check-ignore", "-q", file]);
     return true;
   } catch {
     return false;
@@ -613,12 +625,11 @@ async function ignored(file: string): Promise<boolean> {
 
 async function committed(file: string): Promise<string | undefined> {
   try {
-    const { stdout } = await run("git", ["show", `HEAD:./${path.basename(file)}`], {
-      cwd: path.dirname(file),
-      windowsHide: true,
-      maxBuffer: MAX_FILE * 2,
-    });
-    return stdout;
+    return await readGit(
+      path.dirname(file),
+      ["cat-file", "blob", `HEAD:./${path.basename(file)}`],
+      { maxBuffer: MAX_FILE * 2 },
+    );
   } catch {
     return undefined;
   }

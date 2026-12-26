@@ -31,7 +31,7 @@ export class PetChoice {
   read(): Pet {
     let saved: Partial<Pet> = {};
     try {
-      saved = JSON.parse(fs.readFileSync(this.file, "utf8"));
+      saved = JSON.parse(fs.readFileSync(this.file, "utf8")) ?? {};
     } catch {
       // nothing chosen yet
     }

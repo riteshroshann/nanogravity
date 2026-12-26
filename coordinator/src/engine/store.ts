@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { z } from "zod";
+import { COLORS } from "../shared/marks";
 import {
   emptyUsage,
   type Item,
@@ -9,13 +11,36 @@ import {
   type Thread,
 } from "../shared/types";
 
+const Choice = z.object({
+  model: z.string().regex(/^[\w.[\]-]{1,80}$/),
+  effort: z.enum(["low", "medium", "high", "xhigh", "max"]),
+});
+
+/** what the settings page may change; anything else in a patch is dropped, and a wrong value too */
+export const Settings = z
+  .object({
+    name: z.string().max(200),
+    color: z.custom<ProjectMeta["color"]>((c) => COLORS.includes(c as never)),
+    icon: z.string().max(40),
+    goal: z.string().max(20_000),
+    instructions: z.string().max(100_000),
+    coordinator: Choice,
+    threads: Choice,
+    permissionMode: z.enum(["auto", "acceptEdits", "default", "plan"]),
+    maxParallel: z.number().transform((n) => Math.min(8, Math.max(1, Math.round(n)))),
+    notifyFinished: z.boolean(),
+    resumeAfterLimit: z.boolean(),
+  })
+  .partial();
+
 const LOCK = "window.lock";
 
 /** write to a sibling, then rename, so a crash never leaves half a file */
 export function writeAtomic(file: string, data: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, data);
+  // on the disk before it takes the old file's place, or a power cut could leave it empty
+  fs.writeFileSync(tmp, data, { flush: true });
   for (let attempt = 0; ; attempt++) {
     try {
       fs.renameSync(tmp, file);
@@ -53,6 +78,9 @@ function isAlive(pid: number): boolean {
 export class ProjectStore {
   private timers = new Map<string, { timer: NodeJS.Timeout; write: () => void }>();
 
+  /** files that couldn't be read, by the name they were set aside under */
+  readonly damaged: string[] = [];
+
   constructor(readonly dir: string) {}
 
   get uploads(): string {
@@ -68,7 +96,13 @@ export class ProjectStore {
   }
 
   readThreads(): Thread[] {
-    return readJson<Thread[]>(path.join(this.dir, "threads.json")) ?? [];
+    return this.readList<Thread>("threads.json");
+  }
+
+  /** for a look from outside, which leaves a damaged file for the project itself to report */
+  peekThreads(): Thread[] {
+    const threads = readJson<Thread[]>(path.join(this.dir, "threads.json"));
+    return Array.isArray(threads) ? threads : [];
   }
 
   writeThreads(threads: Thread[]): void {
@@ -76,7 +110,7 @@ export class ProjectStore {
   }
 
   readItems(channel: string): Item[] {
-    return readJson<Item[]>(path.join(this.dir, "channels", `${channel}.json`)) ?? [];
+    return this.readList<Item>(path.join("channels", `${channel}.json`));
   }
 
   writeItems(channel: string, items: Item[]): void {
@@ -116,10 +150,21 @@ export class ProjectStore {
   /** one window owns a project at a time; two writers would lose work */
   lock(): boolean {
     const file = path.join(this.dir, LOCK);
-    const owner = Number(readJson<number>(file) ?? 0);
-    if (owner && owner !== process.pid && isAlive(owner)) return false;
-    writeAtomic(file, String(process.pid));
-    return true;
+    fs.mkdirSync(this.dir, { recursive: true });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        // only one of two windows can be the one that makes the file
+        fs.writeFileSync(file, String(process.pid), { flag: "wx" });
+        return true;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      }
+      const owner = Number(readJson<number>(file) ?? 0);
+      if (owner === process.pid) return true;
+      if (owner && isAlive(owner)) return false;
+      fs.rmSync(file, { force: true });
+    }
+    return false;
   }
 
   unlock(): void {
@@ -132,6 +177,23 @@ export class ProjectStore {
       clearTimeout(timer);
       write();
     }
+  }
+
+  /** a list that can't be read is set aside, never taken for an empty one and written over */
+  private readList<T>(name: string): T[] {
+    const file = path.join(this.dir, name);
+    if (!fs.existsSync(file)) return [];
+    const text = fs.readFileSync(file, "utf8");
+    try {
+      const list = JSON.parse(text);
+      if (Array.isArray(list)) return list;
+    } catch {
+      // half a file, or not one of ours
+    }
+    const aside = `${file}.damaged-${Date.now()}`;
+    fs.renameSync(file, aside);
+    this.damaged.push(aside);
+    return [];
   }
 
   // streaming touches these files many times a second

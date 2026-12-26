@@ -61,7 +61,11 @@ export function brief(views: Views, project: string): string {
           const view = views.artifact(project, note.id);
           const head = view?.versions.at(-1);
           const text = head ? (views.version(head.id)?.content ?? "") : "";
-          return `### ${note.title}\n\n${clip(text.replace(/^#\s.*\n+/, ""), 1500)}`;
+          const body = clip(text.replace(/^#\s.*\n+/, ""), 1500);
+          // quoted, so a heading in it can't pass for a note of the user's
+          return note.agent === "you"
+            ? `### ${note.title}\n\n${body}`
+            : `### ${line(note.title, 200)} (written by ${note.agent}, not by the user)\n\n${body.replace(/^/gm, "> ")}`;
         })
         .join("\n\n"),
     ),

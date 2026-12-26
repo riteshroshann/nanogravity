@@ -10,14 +10,18 @@ if (-not $Cli) {
     $Cli = (Get-ChildItem "$env:LOCALAPPDATA\Programs\$app\bin\*.cmd" | Select-Object -First 1).FullName
     $UserDir = "$env:APPDATA\$app\User"
 }
+# a program that fails doesn't stop powershell by itself
+function Assert-Ok($what) { if ($LASTEXITCODE) { throw "$what failed ($LASTEXITCODE)" } }
 Write-Host "editor: $Cli`nsettings: $UserDir`n"
 
 # extensions, then the glacier theme built locally
 Get-Content "$PSScriptRoot\extensions.txt" | Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object {
     & $Cli --install-extension $_.Trim() --force
+    Assert-Ok "installing $_"
 }
 $vsix = & "$PSScriptRoot\glacier-oled\build.ps1" "$env:TEMP\glacier-oled.vsix"
 & $Cli --install-extension $vsix --force
+Assert-Ok 'installing the theme'
 
 # coordinator, artifacts and the companion: one extension, built here with bun
 if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
@@ -26,12 +30,15 @@ if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
 }
 Push-Location "$PSScriptRoot\coordinator"
 try {
-    bun install --frozen-lockfile
+    bun install --frozen-lockfile --ignore-scripts
+    Assert-Ok 'bun install'
     bun scripts/build.ts
+    Assert-Ok 'building coordinator'
     bun x vsce package --no-dependencies --allow-missing-repository --out "$env:TEMP\coordinator.vsix"
-    if ($LASTEXITCODE) { throw 'coordinator did not build' }
+    Assert-Ok 'packaging coordinator'
 } finally { Pop-Location }
 & $Cli --install-extension "$env:TEMP\coordinator.vsix" --force
+Assert-Ok 'installing coordinator'
 
 # the companion in every claude chat: a plugin, added with the claude that ships in its extension
 $claude = '.antigravity-ide', '.antigravity', '.vscode' |

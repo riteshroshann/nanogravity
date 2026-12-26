@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { z } from "zod";
 import { diff } from "./diff";
 import { localDay, type Memory } from "./memory";
 import { brief, pack } from "./pack";
@@ -11,8 +12,10 @@ import {
   type Day,
   type DayRow,
   type Entry,
+  type Event,
   type Hit,
   isDocument,
+  KINDS,
   keywords,
   type NoteInput,
   type Overview,
@@ -21,7 +24,7 @@ import {
   type SessionRow,
   type Version,
 } from "./types";
-import { inside } from "./vault";
+import { digest, isHash, projectFile, unpack } from "./vault";
 
 export interface EventRow {
   row: number;
@@ -338,11 +341,11 @@ export class Views implements Api {
     );
     let content = row ? this.content(row) : "";
     // too big or too new to have been kept, but it is still on the disk
-    const folder = this.vault.folder(artifact.project);
-    const file = path.resolve(folder, artifact.path ?? "");
-    if (!content && artifact.path && inside(folder, file) && !isSecretFile(file)) {
-      const size = fs.statSync(file, { throwIfNoEntry: false })?.size ?? Number.POSITIVE_INFINITY;
-      if (size < 4_000_000) content = redact(fs.readFileSync(file, "utf8").slice(0, 400_000));
+    const file = this.vault.place(artifact.project, artifact.path);
+    if (!content && file && !isSecretFile(file)) {
+      const stat = fs.statSync(file, { throwIfNoEntry: false });
+      if (stat?.isFile() && stat.size < 4_000_000)
+        content = redact(fs.readFileSync(file, "utf8").slice(0, 400_000));
     }
     // then the most any change wrote, which is usually the one that made it
     content ||= written(
@@ -433,12 +436,17 @@ export class Views implements Api {
         kept: r.kind !== "edit" || r.body !== null,
       }),
     );
-    const file = newest.path ? path.resolve(this.vault.folder(project), newest.path) : null;
     return {
       artifact: artifactRow(newest, rows.length, newest.at),
       versions,
-      file: file && fs.existsSync(file) ? file : null,
+      file: this.fileOf(newest),
     };
+  }
+
+  /** the file an event changed, when it is there and inside its project */
+  private fileOf(row: EventRow): string | null {
+    const file = this.vault.place(row.place, row.path);
+    return file && fs.existsSync(file) ? file : null;
   }
 
   content(row: EventRow): string {
@@ -450,16 +458,19 @@ export class Views implements Api {
     const row = this.row(id);
     if (!row) return null;
     const content = this.content(row);
-    if (row.kind === "edit" && row.text) return { id, content, diff: row.text };
-    const before = row.parent
-      ? this.row(row.parent)
-      : this.memory.one<EventRow>(
-          `${EVENT} WHERE e.place = ? AND e.artifact = ? AND e.at < ? ORDER BY e.at DESC LIMIT 1`,
-          row.place,
-          row.artifact,
-          row.at,
-        );
-    return { id, content, diff: before ? diff(this.content(before), content).text : "" };
+    const file = this.fileOf(row);
+    if (row.kind === "edit" && row.text) return { id, content, diff: row.text, file };
+    const named = row.parent ? this.row(row.parent) : null;
+    const before =
+      named?.place === row.place && named.artifact === row.artifact
+        ? named
+        : this.memory.one<EventRow>(
+            `${EVENT} WHERE e.place = ? AND e.artifact = ? AND e.at < ? ORDER BY e.at DESC LIMIT 1`,
+            row.place,
+            row.artifact,
+            row.at,
+          );
+    return { id, content, diff: before ? diff(this.content(before), content).text : "", file };
   }
 
   image(project: string, hash: string): string | null {
@@ -661,29 +672,83 @@ export class Views implements Api {
       ? path.join(folder, "projects")
       : folder;
     let added = 0;
+    let found = false;
+    let main: string | null = null;
     for (const id of fs.readdirSync(root)) {
       const source = path.join(root, id);
-      if (!fs.existsSync(path.join(source, "project.json"))) continue;
+      const given = projectFile(id, readJson(path.join(source, "project.json")));
+      if (!given) continue;
+      found = true;
       const known = this.vault.get(id) !== null;
-      const target = this.vault.dir(id);
       const before = known
         ? new Set([...this.vault.events(id)].map((e) => e.id))
         : new Set<string>();
-      if (!known) fs.cpSync(path.join(source, "project.json"), path.join(target, "project.json"));
-      if (fs.existsSync(path.join(source, "objects")))
-        fs.cpSync(path.join(source, "objects"), path.join(target, "objects"), {
-          recursive: true,
-          force: false,
-        });
-      this.vault.reload();
-      const fresh = [...this.vault.events(id, source)].filter((e) => !before.has(e.id));
+      // its folders were on another machine; what is imported joins the project that is open
+      if (!known) this.vault.save({ ...given, folders: [], mergedInto: this.here() ?? main });
+      main ??= this.vault.current(id);
+      this.importObjects(id, path.join(source, "objects"));
+      const fresh = [...this.vault.events(id, source)]
+        .filter((e) => !before.has(e.id))
+        .flatMap((e) => imported(e) ?? []);
       if (fresh.length) this.vault.append(id, fresh);
       added += this.memory.index(id, fresh);
     }
-    if (!added && !fs.readdirSync(root).some((id) => this.vault.get(id)))
-      throw new Error("There are no artifacts in that folder.");
+    if (!found) throw new Error("There are no artifacts in that folder.");
     return added;
   }
+
+  /** contents are read, checked and written again, so only what their names promise gets in */
+  private importObjects(project: string, folder: string): void {
+    if (!fs.existsSync(folder)) return;
+    for (const entry of fs.readdirSync(folder, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith(".gz")) continue;
+      const hash = `${path.basename(entry.parentPath)}${entry.name.slice(0, -3)}`;
+      try {
+        const data = unpack(fs.readFileSync(path.join(entry.parentPath, entry.name)));
+        if (digest(data) === hash) this.vault.put(project, data);
+      } catch {
+        // damaged, or far larger than anything that is kept
+      }
+    }
+  }
+}
+
+function readJson(file: string): unknown {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+const EventShape = z.object({
+  id: z.string().min(1).max(500),
+  at: z.number().min(0).max(8.64e15).transform(Math.round),
+  kind: z.enum(KINDS),
+  session: z.string().max(300).optional(),
+  agent: z.string().max(300).optional(),
+  model: z.string().max(300).optional(),
+  title: z.string().optional(),
+  text: z.string().optional(),
+  body: z.string().refine(isHash).optional(),
+  images: z.array(z.string().refine(isHash)).optional(),
+  path: z.string().max(4000).optional(),
+  added: z.number().optional(),
+  removed: z.number().optional(),
+  artifact: z.string().max(4200).optional(),
+  parent: z.string().max(4200).optional(),
+  branch: z.string().max(300).optional(),
+  ref: z.string().max(500).optional(),
+  touches: z.uuid().optional(),
+});
+
+/** an event from someone else's file, or null when it isn't one this could have written */
+function imported(value: unknown): Event | null {
+  const { success, data } = EventShape.safeParse(value);
+  if (!success) return null;
+  if (data.title) data.title = redact(data.title);
+  if (data.text) data.text = redact(data.text);
+  return data;
 }
 
 /** the title a document gives itself, and enough of what follows to recognise it */

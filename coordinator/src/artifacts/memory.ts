@@ -270,7 +270,7 @@ export class Memory {
 
   private insert(member: string, given: Event): boolean {
     // a file outside every project is part of its conversation, not one of the project's files
-    const event = path.isAbsolute(given.path ?? "") ? { ...given, artifact: undefined } : given;
+    const event = leaves(given.path ?? "") ? { ...given, artifact: undefined } : given;
     const project = this.vault.current(member);
     const place = event.touches ? this.vault.current(event.touches) : project;
     if (event.kind === "edit" && this.echo(place, event)) return false;
@@ -387,6 +387,10 @@ export class Memory {
     this.changedAll();
   }
 }
+
+/** whether a path leads out of the project it is told from */
+const leaves = (file: string): boolean =>
+  /^(?:[a-z]:|[\\/])/i.test(file) || path.normalize(file).startsWith("..");
 
 /** the first thing asked, without the tags a coordinator wraps it in */
 const titleFrom = (text: string): string => {

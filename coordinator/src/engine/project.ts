@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { remote } from "../artifacts/vault";
 import {
   type ContextFile,
   emptyUsage,
@@ -25,6 +26,7 @@ import {
 import {
   board,
   CONTINUE,
+  contain,
   coordinatorPrompt,
   openingMessage,
   ownerMessage,
@@ -35,7 +37,7 @@ import {
   withFiles,
 } from "./prompts";
 import type { OpenSession } from "./session";
-import type { ProjectStore } from "./store";
+import { type ProjectStore, Settings } from "./store";
 import {
   type CoordinatorActions,
   coordinatorTools,
@@ -67,8 +69,12 @@ export interface ProjectHooks {
   recall?(folder: string, task: string): Promise<string>;
 }
 
+/** follows links, so one inside a folder can't stand for a place outside it */
+const real = (target: string): string =>
+  fs.existsSync(target) ? fs.realpathSync(target) : path.resolve(target);
+
 const isInside = (folder: string, target: string): boolean => {
-  const relative = path.relative(path.resolve(folder), path.resolve(target));
+  const relative = path.relative(real(folder), real(target));
   return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
 };
 
@@ -93,6 +99,12 @@ export class Project {
     this.main = this.buildMain();
     if (this.main.settleHistory()) this.saveItems(MAIN, this.main);
     for (const thread of this.threads) this.recover(thread);
+    for (const file of store.damaged)
+      this.main.add({
+        type: "notice",
+        tone: "error",
+        text: `Part of this project couldn't be read. What was there is kept in ${file}.`,
+      });
     this.save();
     this.ticker = setInterval(() => this.tick(), MINUTE);
     setTimeout(() => this.tick(), 0);
@@ -159,23 +171,32 @@ export class Project {
     this.channel(channel).answer(item, answers);
   }
 
+  private starting = new Set<string>();
+
   async startSuggestion(itemId: string, index: number | null): Promise<void> {
     const item = this.main.items.find((i) => i.id === itemId);
     if (item?.type !== "suggested") return;
     const chosen = index === null ? item.threads : [item.threads[index]];
     for (const suggestion of chosen) {
-      if (!suggestion || suggestion.startedAs) continue;
-      const thread = await this.startThread({
-        title: suggestion.title,
-        brief: suggestion.brief,
-        messageIds: [],
-        isolate: await this.shouldIsolate(),
-        folder: null,
-        model: null,
-        effort: null,
-      });
-      suggestion.startedAs = thread.id;
-      this.report(thread, `The owner started this suggested thread as ${thread.id}.`, true);
+      const key = suggestion ? `${itemId}/${item.threads.indexOf(suggestion)}` : "";
+      // starting takes a moment, and a second click must not start it again
+      if (!suggestion || suggestion.startedAs || this.starting.has(key)) continue;
+      this.starting.add(key);
+      try {
+        const thread = await this.startThread({
+          title: suggestion.title,
+          brief: suggestion.brief,
+          messageIds: [],
+          isolate: await this.shouldIsolate(),
+          folder: null,
+          model: null,
+          effort: null,
+        });
+        suggestion.startedAs = thread.id;
+        this.report(thread, `The owner started this suggested thread as ${thread.id}.`, true);
+      } finally {
+        this.starting.delete(key);
+      }
     }
     this.hooks.item(MAIN, item);
     this.saveItems(MAIN, this.main);
@@ -192,7 +213,7 @@ export class Project {
     const thread = this.thread(id);
     const channel = this.channel(id);
     await channel.stop();
-    channel.close();
+    channel.drop();
     thread.status = "resolved";
     thread.resolvedAt = Date.now();
     thread.outbox = [];
@@ -236,8 +257,7 @@ export class Project {
 
   async updateSettings(patch: SettingsPatch): Promise<void> {
     const before = { ...this.meta };
-    Object.assign(this.meta, patch);
-    this.meta.maxParallel = Math.min(8, Math.max(1, Math.round(this.meta.maxParallel)));
+    Object.assign(this.meta, Settings.parse(patch));
     this.save();
     const { coordinator, permissionMode } = this.meta;
     if (patch.coordinator) await this.main.configure((s) => s.setChoice(coordinator));
@@ -453,7 +473,7 @@ export class Project {
     if (!folder) return this.meta.folder;
     const known = [
       this.meta.folder,
-      ...this.meta.files.filter((f) => f.kind === "folder").map((f) => f.path),
+      ...this.meta.files.filter((f) => f.kind === "folder" && this.reachable(f)).map((f) => f.path),
     ];
     if (!known.some((root) => isInside(root, folder)))
       throw new Error(
@@ -494,8 +514,9 @@ export class Project {
     const lines = this.channel(id).items.flatMap((item) => {
       if (item.type === "user") return [`Owner: ${item.text}`];
       if (item.type === "brief") return [`Coordinator: ${item.text}`];
-      if (item.type === "assistant") return [`Thread: ${item.text}`];
-      if (item.type === "tools") return [`(${item.entries.map((e) => e.summary).join("; ")})`];
+      if (item.type === "assistant") return [`Thread: ${contain(item.text)}`];
+      if (item.type === "tools")
+        return [`(${contain(item.entries.map((e) => e.summary).join("; "))})`];
       return [];
     });
     return `<thread_transcript id="${id}">\n${lines.join("\n\n").slice(-16000)}\n</thread_transcript>`;
@@ -522,6 +543,7 @@ export class Project {
       },
       shareFile: (file, title) => {
         const target = path.resolve(thread.cwd, file);
+        if (remote(file)) throw new Error("Files on a network path can't be shared.");
         const stat = fs.statSync(target, { throwIfNoEntry: false });
         if (!stat) throw new Error(`${target} doesn't exist.`);
         this.meta.files = [
@@ -788,10 +810,15 @@ export class Project {
     return channel;
   }
 
+  /** only the owner can widen what sessions reach; a thread sharing a file doesn't */
+  private reachable(file: ContextFile): boolean {
+    const roots = [this.meta.folder, ...this.threads.flatMap((t) => t.worktree?.path ?? [])];
+    return file.from === null || roots.some((root) => isInside(root, file.path));
+  }
+
   private directories(): string[] {
-    const folders = this.meta.files.map((f) =>
-      f.kind === "folder" ? f.path : path.dirname(f.path),
-    );
+    const files = this.meta.files.filter((f) => this.reachable(f));
+    const folders = files.map((f) => (f.kind === "folder" ? f.path : path.dirname(f.path)));
     fs.mkdirSync(this.store.uploads, { recursive: true });
     return [...new Set([this.store.uploads, ...folders])].filter((f) => fs.existsSync(f));
   }
@@ -876,7 +903,7 @@ export class Project {
 
 const quoted = (text: string, quote?: string): string =>
   quote
-    ? `${quote
+    ? `${contain(quote)
         .split("\n")
         .map((line) => `> ${line}`)
         .join("\n")}\n\n${text}`

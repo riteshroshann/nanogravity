@@ -174,7 +174,9 @@
 
   async function togglePanel(button) {
     if (panel) return closePanel();
-    chosen = (await readChoice()) ?? chosen;
+    const now = await readChoice();
+    if (panel) return; // a second click came while it was being read
+    chosen = now ?? chosen;
     panel = el('div', 'ag-panel');
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Pet');

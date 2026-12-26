@@ -59,7 +59,7 @@ const follow = async ($: EngineInterface) => {
   const text = await $.fs.read(`${home}/.coordinator/pet.json`).catch(() => "");
   let pet: Partial<Pet> = {};
   try {
-    pet = JSON.parse(text);
+    pet = JSON.parse(text) ?? {};
   } catch {
     return;
   }

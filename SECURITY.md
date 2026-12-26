@@ -1,0 +1,77 @@
+# Security
+
+A living record of what was attacked, what broke and what is still open. Found something? [Report it privately](https://github.com/riteshroshann/nanogravity/security/advisories/new).
+
+## What is trusted
+
+| Comes from | Trusted? | Where it is checked |
+|---|---|---|
+| You, in the editor's own dialogs | Yes | |
+| A repository you open: files, links, `.git/config` | No | `engine/program.ts`, `capture.ts`, `Vault.place` |
+| Text from an agent, a web page or a thread | No | `contain` in `prompts.ts`, `markdown.tsx`, the page's CSP |
+| An imported memory | No | `importFolder`, `EventShape`, `projectFile` |
+| Files in `~/.artifacts` | Partly: checked by hash and shape | `Vault.read`, `projectFile` |
+| Messages from a panel | Partly: known methods, known settings | `DIRECT`, `Settings` |
+| Agents reading the memory over MCP | Only for the project they run in | `find` in `mcp.ts` |
+| Claude settings a folder brings | Only after you say so, once per folder | `trusts` in `view.ts` |
+
+Nothing listens on the network. The extension itself sends nothing out; Claude Code, `gh` and links you click do.
+
+## Fixed
+
+Each was reproduced first. The test for each is in `coordinator/test/security.test.ts` and failed before the fix, unless noted.
+
+| # | Severity | What went wrong | Root cause | Fix |
+|---|---|---|---|---|
+| 1 | Critical | Opening a folder ran the `git.exe` inside it | Windows looks in the working folder before `PATH` | `program()` finds tools in `PATH` only. Proven by hand in Antigravity's own runtime, as the test runner doesn't share the flaw |
+| 2 | Critical | Opening or saving in a repository ran programs named in its `.git/config`, through `fsmonitor`, signature checks and missing objects | Git was asked with the repository's own settings | `readGit()` turns each off and never fetches |
+| 3 | High | A thread could give every session a new folder to read, by sharing it | Shared files counted as folders the owner added | Only the owner widens access |
+| 4 | High | "Put back" could write outside the project after an import | Paths were joined without a check, and the page chose the file | `Vault.place` keeps paths and links inside; the memory names the file |
+| 5 | High | An import with two projects merged into each other stopped Artifacts from starting, for good | Merges were followed without end | Loops end; imports can't bring merges |
+| 6 | High | An import could claim a folder on this machine | `project.json` was copied as it came | Imports bring no folders and join the open project |
+| 7 | High | An agent in one project could read every other project's memory | The MCP server took any project's name or any id | It answers for the project it runs in, and in an unknown folder it answers nothing |
+| 8 | Medium | A link in a repository brought in private files from elsewhere | Links were followed | The real path must be in the project |
+| 9 | Medium | A plan or a shared file naming `\\host\share` made Windows sign in to that host | The path was looked at before it was judged | Network paths are refused first. Tested for shared files; by reading for plans and links |
+| 10 | Medium | Remembered notes and old work could pose as the owner's messages | Only reports were contained | Everything quoted is |
+| 11 | Medium | Kept content was believed without its hash, and 300 KB could unpack to 300 MB | No check on reading | Hash checked, 64 MB at most |
+| 12 | Low | A panel message could set any field of a project, or name a folder above the projects | Objects were merged as they came | Schemas; ids are letters, numbers and dashes |
+| 13 | Low | After a crash, reading history could stop for as long as another program held the old process number | The lock never expired | It expires after 10 minutes without a sign of life. Not tested |
+| 14 | Low | `minimatch` 10.2.6, two advisories, build time only | Through `vsce` | Overridden with 11.0.8 or later |
+| 15 | High | A folder picked for a project ran the hooks in its `.claude/settings.json` without a question | Claude Code shows no trust dialog when a program starts it | The editor's trust counts for the open folder; any other is asked about once. The hook was seen to run; the question itself is checked by types and by reading only |
+| 16 | High | A half-written `threads.json` was taken for an empty one and written over when the project opened | Missing and damaged were treated the same | Damaged files are set aside and reported; writes reach the disk before they replace anything |
+| 17 | High | A folder holding one lying `.git` file was taken for another project, and its agent read that project's memory | The file was believed | What it points to must point back. The same goes for links in place of `.git`, and network paths are never opened |
+| 18 | Medium | "Put back" after an import could write to `.git/config`, which can run programs | Git's folder is inside the project | It is never written to, however it is spelled, and the question shows the whole path |
+| 19 | Low | An import naming a known project in capitals moved it into the open one | Windows ignores case, the memory didn't | Ids are lower case only |
+| 20 | Low | An imported note could show another project's text as its earlier version | Its parent was taken from anywhere | Only from the same document |
+| 21 | Low | `HEAD` could name any file, and its text was kept as a commit | It was not checked | Only commit ids are kept |
+| 22 | Low | A resolved thread could stay busy, a double click could start a suggestion twice, and two windows could open one project | State changed only after a wait | Each is settled at once |
+| 23 | Low | The installer said "done" after a failed step, and a `pet.json` holding `null` stopped the extension | Results weren't checked | They are. By reading; the installer was only parsed |
+
+Numbers 1 to 14 are from the first pass. 15 to 23 are from two reviewers who then attacked the result, and broke fixes 4, 7, 9 and 10 on the way.
+
+## Checked, nothing found
+
+- Secret removal: 4,000 random secrets in random surroundings, and long hostile strings in V8 with no slowdown.
+- Paths: 4,000 random ones, none leaves the project.
+- SQL: every value is bound; only fixed text is ever joined in.
+- Messages from agents are sanitized, can't load anything and can't navigate the panel.
+- The git history holds no secrets (gitleaks).
+
+## Every push
+
+GitHub runs format, lint, types, all tests, `bun audit`, gitleaks over the whole history and CodeQL, and keeps an SBOM. It does so weekly too. Actions are pinned to commits, dependencies to checksums. The checks report on a push to `main`; they don't block it.
+
+## Still open
+
+- **Threads act as you.** They start in Claude Code's auto mode. Its permission checks are the boundary, not this extension.
+- **The memory is plain text** in your user folder. Any program running as you can read it. Use disk encryption.
+- **Secret removal knows patterns.** A password in a sentence, or in a picture, is kept.
+- **The title bar script** is loaded from `~/.antigravity-ui` into the editor's window. A program running as you could change it.
+- **`install.ps1` takes the latest** version of each marketplace extension, and the companion from `main`.
+- **Antigravity's own agent**, if you connect it, can name any project to read, because it runs in no folder.
+- **Git's own settings can point at a network path**, such as an included file. Reading such a repository would make Windows sign in to that host. The editor's own git does the same in a folder you trust.
+- **A project's id is all it takes** to be taken for it. It is random, and sits in its `.git/config` and in exports.
+- **Making an isolated thread** runs the repository's own hooks and filters, as git normally does.
+- **No size limit** on the memory as a whole.
+- **After a crash**, a project can say it is open elsewhere for as long as another program holds the old process number. Restarting Windows ends it.
+- **Not tested:** macOS and Linux, and clicking through the panels in the live editor.
