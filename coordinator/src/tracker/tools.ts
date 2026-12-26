@@ -34,7 +34,7 @@ const line = (i: Item): string =>
     i.priority !== "none" && i.priority,
     i.labels.length && i.labels.map((l) => `#${flat(l)}`).join(" "),
     i.due && `due ${i.due}`,
-    i.assignee && `for ${i.assignee}`,
+    i.assignee && `for ${flat(i.assignee)}`,
     i.gate && "needs the owner's approval",
   ]
     .filter(Boolean)
@@ -79,8 +79,8 @@ type Task = z.infer<typeof Task>;
 export function addTools(
   server: McpServer,
   trackers: Trackers,
-  find: (name: string | undefined) => string,
-  project: z.ZodOptional<z.ZodString>,
+  /** the project this runs in, which is the only one there is to it */
+  here: () => string,
 ): void {
   const agent = (): string =>
     (server.server.getClientVersion()?.name ?? "agent").replace(/-code$/, "");
@@ -90,11 +90,11 @@ export function addTools(
     {
       description:
         "The project's tracker: tasks, bugs, epics, ideas and notes, with cycles. Narrow it with words and filters such as state:todo,doing type:bug label:ui priority:high cycle:current is:blocked is:overdue due:<2026-12-31; a minus in front means not.",
-      inputSchema: { query: z.string().default("is:open"), project },
+      inputSchema: { query: z.string().default("is:open") },
       annotations: { readOnlyHint: true },
     },
-    ({ query, project: name }) => {
-      const tracker = trackers.current(find(name));
+    ({ query }) => {
+      const tracker = trackers.current(here());
       const [items, cycles] = [tracker.all(), tracker.allCycles()];
       const found = items
         .filter(matcher(query, { items, cycles }))
@@ -118,11 +118,11 @@ export function addTools(
     {
       description:
         "One item of the tracker in full: its text, parts, what it waits for, comments and history.",
-      inputSchema: { key: z.string(), project },
+      inputSchema: { key: z.string() },
       annotations: { readOnlyHint: true },
     },
-    ({ key, project: name }) => {
-      const id = find(name);
+    ({ key }) => {
+      const id = here();
       const tracker = trackers.current(id);
       const item = named(tracker, key);
       const all = tracker.all();
@@ -169,10 +169,10 @@ export function addTools(
     {
       description:
         "Add items to the tracker or change them, several at once. To split work up, give each part the item's key as its parent, and say with blockedBy what has to come first. While working on an item, set it to doing, comment on what you find, and set it to done once it is checked. Leave out what doesn't change.",
-      inputSchema: { tasks: z.array(Task).min(1).max(60), project },
+      inputSchema: { tasks: z.array(Task).min(1).max(60) },
     },
-    ({ tasks, project: name }) => {
-      const tracker = trackers.of(find(name));
+    ({ tasks }) => {
+      const tracker = trackers.of(here());
       const refs = new Map<string, string>();
       const saved: string[] = [];
       for (const task of tasks)
@@ -200,14 +200,14 @@ export function addTools(
         goal: z.string().optional(),
         start: z.string().optional().describe("2026-12-31"),
         end: z.string().optional().describe("2026-12-31"),
-        project,
       },
     },
-    ({ project: within, ...set }) => {
-      const tracker = trackers.of(find(within));
-      const known = cycleOf(tracker, set.name);
-      tracker.agent(agent(), [{ on: "cycle", target: known, set }]);
-      return say(`Saved ${set.name}.`);
+    ({ name, ...set }) => {
+      const tracker = trackers.of(here());
+      // "current" is how to find one, not what to call it
+      const known = cycleOf(tracker, name);
+      tracker.agent(agent(), [{ on: "cycle", target: known, set: known ? set : { name, ...set } }]);
+      return say(`Saved ${name}.`);
     },
   );
 
@@ -215,11 +215,10 @@ export function addTools(
     "whiteboard",
     {
       description: "What is written on the project's whiteboard, and which boxes point at which.",
-      inputSchema: { project },
+      inputSchema: {},
       annotations: { readOnlyHint: true },
     },
-    ({ project: name }) =>
-      say(trackers.whiteboard(find(name)).outline() || "Nothing is written on the whiteboard."),
+    () => say(trackers.whiteboard(here()).outline() || "Nothing is written on the whiteboard."),
   );
 
   server.registerTool(
@@ -227,10 +226,10 @@ export function addTools(
     {
       description:
         "Put a diagram on the project's whiteboard, written in Mermaid. Flowcharts become shapes the owner can move and edit. It appears beside what is there.",
-      inputSchema: { mermaid: z.string().min(1).max(20_000), project },
+      inputSchema: { mermaid: z.string().min(1).max(20_000) },
     },
-    ({ mermaid, project: name }) => {
-      trackers.whiteboard(find(name)).leave(mermaid);
+    ({ mermaid }) => {
+      trackers.whiteboard(here()).leave(mermaid);
       return say("Drawn. It shows on the whiteboard as soon as that is open.");
     },
   );
@@ -276,7 +275,7 @@ function told({ at, by, text, fields }: Moment): string {
   if (text !== undefined) return `${when}:\n${quoted(text)}`;
   const changes = (fields ?? []).flatMap(({ name, to }) =>
     typeof to === "string" && name !== "body" && !["parent", "cycle"].includes(name)
-      ? [`${name} is now ${to || "empty"}`]
+      ? [`${name} is now ${flat(to) || "empty"}`]
       : [],
   );
   return changes.length ? `${when}: ${changes.join(", ")}` : "";

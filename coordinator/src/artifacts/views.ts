@@ -94,7 +94,7 @@ const scope = (project: string | null): { where: string; args: string[] } =>
 
 const plain = (text: string): string =>
   text
-    .replace(/<\/?[a-z][^>]*>/gi, " ")
+    .replace(/<\/?[a-z][^<>]*>/gi, " ")
     .replace(/^\s*[-+]\s+/gm, "")
     .replace(/```[\s\S]*?(?:```|$)/g, " ")
     .replace(/[*_`#>|]+/g, "")
@@ -731,7 +731,7 @@ function readJson(file: string): unknown {
 }
 
 const EventShape = z.object({
-  id: z.string().min(1).max(500),
+  id: z.string().regex(/^[^\r\n]{1,500}$/),
   at: z.number().min(0).max(8.64e15).transform(Math.round),
   kind: z.enum(KINDS),
   session: z.string().max(300).optional(),
@@ -765,10 +765,10 @@ function opening(content: string, { path: file, title }: ArtifactRow): Omit<Pape
   if (/\.html?$/i.test(file ?? "")) {
     // a piece of a page is only its code
     if (!/<(!doctype|html|head|body|title)\b/i.test(content)) return { title, start: "" };
-    const named = content.match(/<title[^>]*>([^<]+)/i)?.[1]?.trim();
+    const named = content.match(/<title[^<>]*>([^<]+)/i)?.[1]?.trim();
     const text = content
       .replace(/<(script|style|head)\b[\s\S]*?(<\/\1>|$)/gi, " ")
-      .replace(/<[^>]*>/g, " ")
+      .replace(/<[^<>]*>/g, " ")
       .replace(/\s+/g, " ");
     return { title: named || title, start: text.trim().slice(0, 600) };
   }

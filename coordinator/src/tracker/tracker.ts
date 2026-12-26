@@ -37,19 +37,23 @@ const AGENT = { edits: 500, size: 1_000_000, full: 0.5 };
 
 const day = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  // a roadmap from the year 1 would have a column for every month since
+  .regex(/^(?:19|20)\d{2}-\d{2}-\d{2}$/, "That day is too far away.")
   .refine((d) => dayOf(Date.parse(`${d}T12:00`)) === d, "That day doesn't exist.");
 const id = z.string().regex(/^[\w:.-]{1,80}$/);
 const ids = z.array(id).max(100).transform(unique);
 /** taking a secret out can make a text longer, and what is written has to be readable again */
 const clean = (max: number) => (text: string) => redact(text).slice(0, max);
 const words = (max: number) => z.string().max(max).transform(clean(max));
-/** a single line, so a title can't pass for more than one */
-const name = (max: number) =>
+/** marks that turn text around or can't be seen, and nothing a language needs */
+const UNSEEN = /[\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
+/** a single line, so it can't pass for more than one */
+const line = (max: number) =>
   z
     .string()
-    .transform((s) => s.replace(/\s+/g, " ").trim())
-    .pipe(z.string().min(1).max(max).transform(clean(max)));
+    .transform((s) => s.replace(UNSEEN, "").replace(/\s+/g, " ").trim())
+    .pipe(z.string().max(max).transform(clean(max)));
+const name = (max: number) => line(max).refine((s) => s.length > 0, "It can't be empty.");
 const address = z
   .string()
   .trim()
@@ -77,8 +81,8 @@ const SHAPES = {
     estimate: z.number().min(0).max(1000).nullable(),
     blockedBy: ids,
     related: ids,
-    links: z.array(z.object({ title: words(300), to: address })).max(100),
-    assignee: words(60),
+    links: z.array(z.object({ title: line(300), to: address })).max(100),
+    assignee: line(60),
     gate: z.boolean(),
     order: z.number().finite(),
     removed: z.boolean(),
@@ -131,12 +135,17 @@ function impossible(on: On, thing: Thing): string | undefined {
 const Line = z.object({
   id: z.string().min(1).max(200),
   at: z.number().min(0).max(8.64e15),
-  by: z.string().min(1).max(60),
+  // no name this writes has more in it, and one that has may be made to look like yours
+  by: z.string().regex(/^[\w. ()-]{1,60}$/),
   on: z.enum(KINDS),
   target: id,
   set: z.record(z.string(), z.unknown()),
 });
 
+/** what an item says it is */
+const SAID = ["title", "body", "links"] as const;
+const changed = (a: unknown, b: unknown): boolean => JSON.stringify(a) !== JSON.stringify(b);
+const isOwner = (by: string): boolean => by === YOU || by === IMPORTED;
 const isState = (field: { name: string }): boolean => field.name === "state";
 
 function unique<T>(list: T[]): T[] {
@@ -364,7 +373,7 @@ export class Tracker {
     const parsed = PARTIAL[on].safeParse(given);
     if (!parsed.success) throw new Error(explain(parsed.error));
     const set = parsed.data as Thing;
-    if (by !== YOU && by !== "rule") this.allowed(by, on, target, set);
+    if (by !== YOU && by !== "rule") this.allowed(on, target, set);
     if (on === "item") this.fits(made, set);
     const wrong = on !== "project" && impossible(on, { ...this.things(on).get(made), ...set });
     if (wrong) throw new Error(wrong);
@@ -376,7 +385,7 @@ export class Tracker {
   }
 
   /** agents add and move work; what was agreed with the owner stays theirs */
-  private allowed(by: string, on: On, target: string | undefined, set: Thing): void {
+  private allowed(on: On, target: string | undefined, set: Thing): void {
     if (on === "project") throw new Error("Only the owner changes how the tracker works.");
     if (set.removed) throw new Error("Only the owner removes things. Cancel the item instead.");
     if (on === "comment" && target) throw new Error("A comment can't be changed.");
@@ -387,11 +396,13 @@ export class Tracker {
         throw new Error(`Only the owner can make ${item.key} something else.`);
       if (set.gate === false)
         throw new Error(`${item.key} waits for the owner's approval, and only they can lift that.`);
-      if (isFinished(item.state) && set.state && set.state !== item.state)
-        throw new Error(`The owner settled ${item.key}. Ask them before opening it again.`);
+      const same = (k: "state" | (typeof SAID)[number]) =>
+        set[k] === undefined || !changed(set[k], item[k]);
+      if (isFinished(item.state) && !(same("state") && SAID.every(same)))
+        throw new Error(`The owner settled ${item.key}. Ask them before changing it.`);
     }
     if ((item?.gate || set.gate) && !isFinished(item?.state ?? "todo")) {
-      if (set.state === "cancelled" && by !== "git")
+      if (set.state === "cancelled")
         throw new Error(`Only the owner can cancel ${item?.key ?? "something that is gated"}.`);
       if (set.state === "done") set.state = "review";
     }
@@ -461,7 +472,13 @@ export class Tracker {
   private apply(change: Change): void {
     if (this.seen.has(change.id)) return;
     this.seen.add(change.id);
-    const { on, target, set, at, by } = change;
+    const { on, target, set, by } = change;
+    // checked when it was written too, but this is what makes it so
+    if (!isOwner(by)) {
+      delete set.removed;
+      if (on === "project" && by !== "rule") return;
+      if (on === "comment" && this.comments.has(target)) return;
+    }
     if (on === "project") {
       const next = set as Partial<{ key: string; rules: Rule[] }>;
       this.project = {
@@ -480,23 +497,31 @@ export class Tracker {
     const things = this.things(on) as Map<string, unknown>;
     const known = things.get(target) as Thing | undefined;
     if ((!known && lacks(on, set)) || impossible(on, { ...known, ...set })) return;
+    if (on === "comment") this.told(change, known as Comment | undefined);
     things.set(target, { goal: "", removed: false, ...known, ...set, id: target });
-    if (on !== "comment" || known) return;
-    const { item, text } = set as { item: string; text: string };
-    const owner = this.items.get(item);
+  }
+
+  /** a comment stays with its item, and counts for as long as it is there */
+  private told({ at, by, target, set }: Change, known: Comment | undefined): void {
+    if (known) delete set.item;
+    const owner = this.items.get(known?.item ?? (set.item as string));
     if (!owner) return;
+    const was = known && !known.removed ? 1 : 0;
+    owner.comments += ((set.removed ?? known?.removed) ? 0 : 1) - was;
     owner.updated = at;
-    owner.comments++;
-    this.moments.get(item)?.push({ id: target, at, by, text });
+    if (!known) this.moments.get(owner.id)?.push({ id: target, at, by, text: set.text as string });
   }
 
   private applyItem({ id, at, by, target, set }: Change): void {
     const next = set as Partial<Item>;
     let item = this.items.get(target);
     if (impossible("item", { ...item, ...set })) return;
-    // checked when it was written too, but the owner may have gated it in that same moment
-    if (item?.gate && by !== YOU && by !== IMPORTED) {
+    // the owner may have gated it in the moment this was written
+    if (item?.gate && !isOwner(by)) {
       delete next.gate;
+      delete next.type;
+      // what you approved is what it said then
+      if (isFinished(item.state)) for (const field of SAID) delete next[field];
       if (next.state && isFinished(next.state) && !isFinished(item.state)) next.state = "review";
     }
     if (!item) {
@@ -535,7 +560,7 @@ export class Tracker {
     } else {
       const was = item as unknown as Thing;
       const fields = Object.entries(set)
-        .filter(([k, v]) => k !== "order" && JSON.stringify(was[k]) !== JSON.stringify(v))
+        .filter(([k, v]) => k !== "order" && changed(was[k], v))
         .map(([k, v]) => ({
           name: k,
           // the whole text twice would be most of the page

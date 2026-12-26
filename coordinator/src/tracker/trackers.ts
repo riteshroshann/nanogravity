@@ -99,7 +99,8 @@ export class Trackers implements WorkApi {
               coalesce(e.ref, '') AS id, coalesce(e.artifact, '') AS artifact, e.session, e.at, t.text,
               coalesce(s.title, t.title) AS title, coalesce(e.agent, '') AS by
          FROM texts t JOIN events e ON e.row = t.rowid LEFT JOIN sessions s ON s.id = e.session AND e.kind != 'commit'
-         WHERE texts MATCH ? AND e.place = ? ORDER BY e.at DESC LIMIT 400`,
+         WHERE texts MATCH ? AND e.place = ?
+           AND (e.kind IN ('commit', 'note', 'plan') OR e.project = e.place) ORDER BY e.at DESC LIMIT 400`,
       `"${key.replace("-", " ")}"`,
       this.place(project),
     ) as (Mention & { session: string | null; text: string; artifact: string })[];

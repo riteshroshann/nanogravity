@@ -199,10 +199,12 @@ export function pack(
   const file = path.join(vault.dir(row.project), "packs", `${name}.md`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, `${text.join("\n").trim()}\n`);
+  // the reference lets the memory join the new session to this moment. An imported id could say
+  // anything, and this is said in your name
+  const reference = /^[\w:@.-]+$/.test(id) ? `\n(artifacts:${id})` : "";
   return {
     file,
-    // the reference lets the memory join the new session to this moment
-    prompt: `Read ${file.replaceAll("\\", "/")} first. It holds the context of earlier work up to one moment; carry on from there.\n(artifacts:${id})\n\n`,
+    prompt: `Read ${file.replaceAll("\\", "/")} first. It holds the context of earlier work up to one moment; carry on from there.${reference}\n\n`,
     session: view?.session ?? null,
   };
 }

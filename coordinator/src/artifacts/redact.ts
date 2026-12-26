@@ -1,6 +1,7 @@
 const NAMED =
-  /((?:api[_-]?key|secret|token|passw(?:or)?d|passwd|pwd|credential|private[_-]?key|access[_-]?key|connection[_-]?string)["']?\s*[:=]\s*["']?)([^\s"',;}{)(<>]{8,})/gi;
+  /((?:api[_-]?key|secret|token|passw(?:or)?d|passwd|passphrase|pwd|credential|private[_-]?key|access[_-]?key|connection[_-]?string)(?:[_-]?(?:key|base|value|string|text)){0,2}["']?\s*[:=]\s*["']?)([^\s"',;}{)(<>]{8,})/gi;
 
+/** every part has a longest length, or a page of near misses would be read over and over */
 const SHAPES = new RegExp(
   [
     "-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)",
@@ -16,7 +17,8 @@ const SHAPES = new RegExp(
     "\\bxox[abeprs]-[A-Za-z0-9-]{10,}",
     "\\b(?:hf|npm|gsk|xkeysib|vcp|sbp|re)_?-?[A-Za-z0-9]{32,}",
     "\\bSG\\.[A-Za-z0-9_-]{16,}\\.[A-Za-z0-9_-]{16,}",
-    "\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}",
+    "\\beyJ[A-Za-z0-9_-]{10,500}\\.[A-Za-z0-9_-]{10,8000}\\.[A-Za-z0-9_-]{10,1000}",
+    "(?<=[Aa]uthorization[\"']?\\s?[:=]\\s?[\"']?[Bb]asic )[A-Za-z0-9+/]{8,}=*",
     "(?<=\\b[Bb]earer )[A-Za-z0-9._~+/-]{20,}=*",
     "(?<=[a-z][a-z0-9+.-]*://[^\\s:/@]*:)[^\\s@/]{4,}(?=@)",
   ].join("|"),

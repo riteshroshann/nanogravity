@@ -10,7 +10,7 @@ const attribute = (value: string): string => value.replace(/["<>\n]/g, " ").trim
 
 const TAGS =
   "message|thread_update|thread_transcript|board|owner_messages|brief|earlier_work|earlier_conversation|from_coordinator|goal|project_\\w+|working_in_this_thread|workspace|routing|messages|reporting|memory|system-reminder";
-const TAG = new RegExp(`<(?=\\s*/?\\s*(?:${TAGS})\\b)`, "gi");
+const TAG = new RegExp(`<(?=\\s*(?:/\\s*)?(?:${TAGS})\\b)`, "gi");
 
 /** reports, memories and old work can quote anything, so none may pose as the owner or as rules */
 export const contain = (text: string): string => text.replace(TAG, "&lt;");

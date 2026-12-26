@@ -188,12 +188,7 @@ describe("agents", () => {
   test("can't pass for the owner, the rules or git, or change either", () => {
     const tracker = open();
     for (const name of ["you", "You", "rule", "git", " "]) {
-      const { targets } = tracker.agent(
-        name,
-        [{ on: "item", set: { title: name || "x" } }].map(
-          (e) => ({ ...e, set: { title: "x" } }) as Edit,
-        ),
-      );
+      const { targets } = tracker.agent(name, [{ on: "item", set: { title: "x" } }]);
       expect(tracker.item(targets[0] ?? "")?.by).toBe("agent");
     }
     expect(() => tracker.agent("claude", [{ on: "project", set: { rules: [] } }])).toThrow();
@@ -302,7 +297,7 @@ describe("search", () => {
     ["due:<today", "NANO-2"],
     ["nano-2", "NANO-2"],
     ["note:this", ""],
-    ["is:", "NANO-1 NANO-2 NANO-3".slice(0, 0)],
+    ["is:", ""],
     ['label:"cor', ""],
   ])("%p", (query, keys) => {
     expect(find(query)).toBe(keys);

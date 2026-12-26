@@ -141,7 +141,7 @@ export class Desk {
       }
       const sure = await confirm(
         "Let your agents use this memory and the tracker?",
-        "This adds a local server called artifacts to Claude Code's user settings and to Antigravity's agent. They can then look things up, save notes, keep the tracker and draw on the whiteboard, only in the project they run in. What they look up goes to their model like the rest of a chat. New chats pick it up.",
+        "This adds a local server called artifacts to Claude Code's user settings. Its chats can then look things up, save notes, keep the tracker and draw on the whiteboard, only in the project they run in. What they look up goes to their model like the rest of a chat. New chats pick it up.",
         "Connect",
       );
       if (sure) await this.agents.connect();

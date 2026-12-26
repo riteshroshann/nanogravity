@@ -17,7 +17,10 @@ function read(file: string): Config {
   return text ? (JSON.parse(text) as Config) : {};
 }
 
-/** lets Claude Code and Antigravity's own agent read the memory, through a small MCP server */
+/**
+ * Lets Claude Code read the memory, through a small MCP server. Antigravity's own agent runs one
+ * for all its windows, in no folder, so it could only be given every project or none.
+ */
 export class Agents {
   private claudeConfig = path.join(process.env.CLAUDE_CONFIG_DIR ?? os.homedir(), ".claude.json");
   private antigravityConfig = path.join(os.homedir(), ".gemini", "config", "mcp_config.json");
@@ -69,16 +72,11 @@ export class Agents {
       ["mcp", "add-json", "--scope", "user", NAME, JSON.stringify({ type: "stdio", ...server })],
       { windowsHide: true },
     );
-    if (!fs.existsSync(path.dirname(this.antigravityConfig))) return;
-    const config = read(this.antigravityConfig);
-    // Antigravity starts one server for all its windows, so its agent has to name the project
-    const named = { ...server, args: [...server.args, "--by-name"] };
-    config.mcpServers = { ...config.mcpServers, [NAME]: named };
-    writeAtomic(this.antigravityConfig, `${JSON.stringify(config, null, 2)}\n`);
   }
 
   async disconnect(): Promise<void> {
     await run(this.claude(), ["mcp", "remove", "--scope", "user", NAME], { windowsHide: true });
+    // an earlier version connected this one too
     const config = read(this.antigravityConfig);
     if (!config.mcpServers?.[NAME]) return;
     delete config.mcpServers[NAME];

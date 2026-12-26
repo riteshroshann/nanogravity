@@ -394,9 +394,10 @@ const leaves = (file: string): boolean =>
 
 /** the first thing asked, without the tags a coordinator wraps it in */
 const titleFrom = (text: string): string => {
-  const brief = text.match(/<brief>\s*([\s\S]*?)\s*<\/brief>/)?.[1] ?? text;
+  const [from, to] = [text.indexOf("<brief>"), text.indexOf("</brief>")];
+  const brief = from < 0 || to < from ? text : text.slice(from, to);
   const plain = brief
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<[^<>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   return plain.length > 90 ? `${plain.slice(0, 88).replace(/\s\S*$/, "")}…` : plain;

@@ -233,12 +233,14 @@ export class Vault {
 
   /** the project a folder is in, without making one */
   find(folder: string): string | null {
-    const file = path.join(folder, "x");
-    const root = (fs.existsSync(folder) && repository(folder)?.root) || folder;
+    const repo = fs.existsSync(folder) ? repository(folder) : null;
+    const root = repo?.root ?? folder;
     const known = [...this.projects.values()].find((p) =>
       p.folders.some((f) => key(f.path) === key(root)),
     );
-    return known ? this.current(known.id) : this.nearest(file);
+    if (known) return this.current(known.id);
+    // a repository nobody has met is not a part of the folder it was cloned into
+    return repo ? null : this.nearest(path.join(folder, "x"));
   }
 
   private identify(folder: string): string {

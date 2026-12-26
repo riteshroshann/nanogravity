@@ -103,10 +103,12 @@ export async function plant(folder: string, theme: string): Promise<void> {
   fs.cpSync(theme, path.join(config, "themes", "Vanta"), { recursive: true });
   if (!noted) {
     const note = path.join(folder, `${path.basename(folder)}.md`);
-    fs.writeFileSync(
-      note,
-      "Notes on this project start here. Link one with [[ and the graph grows.\n",
-    );
+    // a link of that name would be written through
+    if (!fs.lstatSync(note, { throwIfNoEntry: false }))
+      fs.writeFileSync(
+        note,
+        "Notes on this project start here. Link one with [[ and the graph grows.\n",
+      );
   }
   await hide(folder);
 }

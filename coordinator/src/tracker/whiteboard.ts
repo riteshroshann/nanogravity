@@ -132,16 +132,15 @@ function elements(content: string): Element[] | null {
   }
 }
 
+/** links, names and the library hold words too; only pictures are left as they are */
 function withoutSecrets(content: string): string {
-  const scene = JSON.parse(content) as { elements: Element[] };
   let found = false;
-  for (const element of scene.elements)
-    for (const key of ["text", "originalText"] as const) {
-      const text = element?.[key];
-      if (typeof text !== "string" || redact(text) === text) continue;
-      element[key] = redact(text);
-      found = true;
-    }
+  const scene = JSON.parse(content, (key, value) => {
+    if (typeof value !== "string" || key === "dataURL") return value;
+    const kept = redact(value);
+    found ||= kept !== value;
+    return kept;
+  });
   return found ? JSON.stringify(scene) : content;
 }
 
