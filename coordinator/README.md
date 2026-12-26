@@ -32,7 +32,7 @@ If the window closes in the middle of something, the thread says so and offers t
 
 ## Artifacts
 
-The other half. Artifacts remembers everything you do with agents on this machine, by itself, in the background: conversations, reasoning, decisions, every version of every file that changed, commits, plans and notes, for every project you touch. Press `Ctrl+Alt+A`.
+The other half. Artifacts remembers everything you do with agents on this machine, by itself, in the background: conversations, reasoning, decisions, every version of every file that changed, commits, plans and notes. Each project keeps to itself: you see the one whose folder is open, its documents on a shelf and its conversations under them, and nothing from anywhere else. Press `Ctrl+Alt+A`.
 
 - **Timeline** shows half a year at a glance, then day by day. Open a conversation and press Continue: a new Claude chat starts already knowing all of it. You can carry on from any moment in the middle, too.
 - **Search** goes by words and by meaning, over everything, in a fraction of a second, without a network.

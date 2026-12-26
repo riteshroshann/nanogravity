@@ -3,20 +3,25 @@ import path from "node:path";
 import { diff } from "./diff";
 import { localDay, type Memory } from "./memory";
 import { brief, pack } from "./pack";
-import { redact } from "./redact";
-import type {
-  Api,
-  ArtifactRow,
-  Day,
-  DayRow,
-  Entry,
-  Hit,
-  NoteInput,
-  Overview,
-  ProjectRow,
-  SessionRow,
-  Version,
+import { isSecretFile, redact } from "./redact";
+import {
+  type Api,
+  type ArtifactRow,
+  type Board,
+  type Day,
+  type DayRow,
+  type Entry,
+  type Hit,
+  isDocument,
+  keywords,
+  type NoteInput,
+  type Overview,
+  type Paper,
+  type ProjectRow,
+  type SessionRow,
+  type Version,
 } from "./types";
+import { inside } from "./vault";
 
 export interface EventRow {
   row: number;
@@ -79,23 +84,26 @@ function toEntry(row: EventRow, limit = SHOWN[row.kind] ?? 12_000): Entry {
   };
 }
 
-/** everything of a project's: its own, and the sessions elsewhere that changed it */
+/** what happened in a project, and nothing of the conversations elsewhere that changed its files */
 const scope = (project: string | null): { where: string; args: string[] } =>
-  project
-    ? {
-        where:
-          "(e.project = ? OR e.place = ? OR e.session IN (SELECT session FROM links WHERE project = ?))",
-        args: [project, project, project],
-      }
-    : { where: "1", args: [] };
+  project ? { where: "e.place = ?", args: [project] } : { where: "1", args: [] };
 
 const plain = (text: string): string =>
   text
+    .replace(/<\/?[a-z][^>]*>/gi, " ")
+    .replace(/^\s*[-+]\s+/gm, "")
     .replace(/```[\s\S]*?(?:```|$)/g, " ")
     .replace(/[*_`#>|]+/g, "")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
+
+/** the lines a diff adds */
+const written = (diff: string): string =>
+  diff
+    .split("\n")
+    .flatMap((line) => (line.startsWith("+") ? line.slice(1) : []))
+    .join("\n");
 
 /** answers every question the page and other agents ask */
 export class Views implements Api {
@@ -161,22 +169,12 @@ export class Views implements Api {
     };
   }
 
-  activity(project: string | null): { day: string; count: number }[] {
-    const { where, args } = scope(project);
-    return this.memory.all(
-      `SELECT e.day, count(*) AS count FROM events e
-         WHERE ${where} AND e.kind IN ('prompt', 'edit', 'commit', 'note') AND e.day > ? GROUP BY e.day ORDER BY e.day`,
-      ...args,
-      localDay(Date.now() - 182 * 86_400_000),
-    );
-  }
-
   timeline(project: string | null, before: string | null) {
     const { where, args } = scope(project);
     const days = this.memory
       .all<{ day: string }>(
         `SELECT DISTINCT e.day FROM events e WHERE ${where} AND e.day < ?
-           AND (e.session IS NULL OR e.kind = 'prompt') ORDER BY e.day DESC LIMIT ${DAYS_PER_PAGE + 1}`,
+           AND (e.session IS NULL OR e.kind = 'prompt' OR e.project != e.place) ORDER BY e.day DESC LIMIT ${DAYS_PER_PAGE + 1}`,
         ...args,
         before ?? "9999",
       )
@@ -198,7 +196,7 @@ export class Views implements Api {
       `SELECT e.day, e.session, min(e.at) AS start, max(e.at) AS end, sum(e.kind = 'prompt') AS turns,
            coalesce(sum(e.added), 0) AS added, coalesce(sum(e.removed), 0) AS removed
          FROM events e WHERE ${where} AND e.day BETWEEN ? AND ? AND e.session IS NOT NULL
-         AND e.kind != 'session' GROUP BY e.day, e.session HAVING turns > 0`,
+         AND e.project = e.place AND e.kind != 'session' GROUP BY e.day, e.session HAVING turns > 0`,
       ...args,
       first,
       last,
@@ -224,7 +222,8 @@ export class Views implements Api {
       });
     }
     const alone = this.memory.all<EventRow>(
-      `${EVENT} WHERE ${where} AND e.day BETWEEN ? AND ? AND e.session IS NULL ORDER BY e.at DESC LIMIT 1500`,
+      `${EVENT} WHERE ${where} AND e.day BETWEEN ? AND ?
+         AND (e.session IS NULL OR e.project != e.place) ORDER BY e.at DESC LIMIT 1500`,
       ...args,
       first,
       last,
@@ -264,7 +263,8 @@ export class Views implements Api {
         `${EVENT} WHERE ${where} AND e.kind = 'decision' ORDER BY e.at DESC LIMIT 300`,
         ...args,
       )
-      .map((r) => toEntry(r, 1000));
+      .map((r) => toEntry(r, 1000))
+      .map((d) => ({ ...d, text: d.text.replaceAll(" (Recommended)", "") }));
   }
 
   artifacts(project: string | null): ArtifactRow[] {
@@ -286,6 +286,76 @@ export class Views implements Api {
     });
   }
 
+  /** the newest documents, and the conversations with the documents each one wrote */
+  board(project: string): Board {
+    const documents = this.artifacts(project).filter(isDocument);
+    const byId = new Map(documents.map((d) => [d.id, d]));
+    const papers = new Map<string, Paper>();
+    const paper = (artifact: ArtifactRow): Paper => {
+      const made = papers.get(artifact.id) ?? this.paper(artifact);
+      papers.set(artifact.id, made);
+      return made;
+    };
+    const wrote = new Map<string, Set<string>>();
+    for (const { session, artifact } of this.memory.all<{ session: string; artifact: string }>(
+      `SELECT session, artifact FROM events WHERE place = ? AND artifact IS NOT NULL
+         AND session IS NOT NULL GROUP BY session, artifact ORDER BY max(at) DESC`,
+      project,
+    )) {
+      if (!byId.has(artifact)) continue;
+      // what a subagent wrote belongs to the conversation that sent it
+      const owner = session.split("/")[0] as string;
+      wrote.set(owner, (wrote.get(owner) ?? new Set()).add(artifact));
+    }
+    const sessions = this.memory
+      .all<{ id: string }>(
+        `SELECT id FROM sessions WHERE project = ? AND agent IS NOT 'subagent' AND turns > 0 ORDER BY last DESC LIMIT 200`,
+        project,
+      )
+      .flatMap(({ id }) => {
+        const session = this.sessionRow(id);
+        if (!session) return [];
+        const reply = this.memory.one<{ text: string }>(
+          `SELECT t.text FROM events e JOIN texts t ON t.rowid = e.row
+             WHERE e.session = ? AND e.kind = 'reply' ORDER BY e.at DESC LIMIT 1`,
+          id,
+        );
+        const own = [...(wrote.get(id) ?? [])].slice(0, 3).flatMap((a) => byId.get(a) ?? []);
+        return { session, line: plain(reply?.text ?? "").slice(0, 160), papers: own.map(paper) };
+      });
+    return {
+      papers: documents.slice(0, 12).map(paper),
+      documents: documents.length,
+      sessions,
+    };
+  }
+
+  private paper(artifact: ArtifactRow): Paper {
+    const row = this.memory.one<EventRow>(
+      `${EVENT} WHERE e.place = ? AND e.artifact = ? ORDER BY e.at DESC, e.row DESC LIMIT 1`,
+      artifact.project,
+      artifact.id,
+    );
+    let content = row ? this.content(row) : "";
+    // too big or too new to have been kept, but it is still on the disk
+    const folder = this.vault.folder(artifact.project);
+    const file = path.resolve(folder, artifact.path ?? "");
+    if (!content && artifact.path && inside(folder, file) && !isSecretFile(file)) {
+      const size = fs.statSync(file, { throwIfNoEntry: false })?.size ?? Number.POSITIVE_INFINITY;
+      if (size < 4_000_000) content = redact(fs.readFileSync(file, "utf8").slice(0, 400_000));
+    }
+    // then the most any change wrote, which is usually the one that made it
+    content ||= written(
+      this.memory.one<{ text: string }>(
+        `SELECT t.text FROM events e JOIN texts t ON t.rowid = e.row
+           WHERE e.place = ? AND e.artifact = ? ORDER BY length(t.text) DESC LIMIT 1`,
+        artifact.project,
+        artifact.id,
+      )?.text ?? "",
+    );
+    return { artifact, ...opening(content, artifact) };
+  }
+
   private sessionRow(id: string): SessionRow | null {
     return (
       this.memory.one<SessionRow>(
@@ -297,9 +367,18 @@ export class Views implements Api {
     );
   }
 
+  private titleOf(session: string | null): string {
+    return session ? (this.sessionRow(session)?.title ?? "") : "";
+  }
+
   session(id: string) {
     const session = this.sessionRow(id);
     if (!session) return null;
+    // a relative in another project stays there
+    const own = (other: string) => {
+      const row = this.sessionRow(other);
+      return row?.project === session.project ? row : null;
+    };
     return {
       session,
       entries: this.memory
@@ -308,13 +387,13 @@ export class Views implements Api {
           id,
         )
         .map((r) => toEntry(r)),
-      parent: session.parent ? this.sessionRow(session.parent) : null,
+      parent: session.parent ? own(session.parent) : null,
       children: this.memory
         .all<{ id: string }>(
           "SELECT id FROM sessions WHERE parent = ? AND id != parent ORDER BY started",
           id,
         )
-        .flatMap((c) => this.sessionRow(c.id) ?? []),
+        .flatMap((c) => own(c.id) ?? []),
     };
   }
 
@@ -345,8 +424,8 @@ export class Views implements Api {
         id: r.id,
         at: r.at,
         agent: r.agent ?? "",
-        session: r.session,
-        sessionTitle: r.session ? (this.sessionRow(r.session)?.title ?? "") : "",
+        session: r.project === project ? r.session : null,
+        sessionTitle: r.project === project ? this.titleOf(r.session) : "",
         parent: r.parent ?? rows[i - 1]?.id ?? null,
         branch: r.branch ?? "main",
         added: r.added ?? 0,
@@ -393,7 +472,7 @@ export class Views implements Api {
 
   /** words and meaning each rank everything; what does well in either comes first */
   search(query: string, project: string | null, limit = 40): Hit[] {
-    const words = query.match(/[\p{L}\p{N}_]+/gu) ?? [];
+    const words = keywords(query);
     if (!words.length) return [];
     const { where, args } = scope(project);
     const score = new Map<number, number>();
@@ -408,7 +487,7 @@ export class Views implements Api {
         .all<{ row: number }>(
           `SELECT e.row FROM texts JOIN events e ON e.row = texts.rowid
              WHERE texts MATCH ? AND ${where} AND e.kind NOT IN ('session', 'checkpoint')
-             ORDER BY bm25(texts, 4, 1) * CASE WHEN e.kind IN ('command', 'action', 'edit') THEN 0.6 ELSE 1 END LIMIT ${count}`,
+             ORDER BY bm25(texts, 4, 1) * CASE WHEN e.kind IN ('command', 'action', 'edit') THEN 0.3 ELSE 1 END LIMIT ${count}`,
           match,
           ...args,
         )
@@ -431,9 +510,12 @@ export class Views implements Api {
       if (seen >= 4) continue;
       perPlace.set(place, seen + 1);
       hits.push({
-        entry: { ...toEntry(event, 0), text: excerpt(event.text, words) },
+        entry: {
+          ...toEntry(event, 0),
+          text: excerpt(event.kind === "edit" ? written(event.text) : event.text, words),
+        },
         projectName: this.vault.get(event.project)?.name ?? "",
-        sessionTitle: event.session ? (this.sessionRow(event.session)?.title ?? "") : "",
+        sessionTitle: event.project === event.place ? this.titleOf(event.session) : "",
       });
     }
     return hits;
@@ -558,13 +640,6 @@ export class Views implements Api {
     if (file) this.vault.save({ ...file, paused });
   }
 
-  merge(from: string, into: string): void {
-    const file = this.vault.get(from);
-    if (!file || !this.vault.get(into) || from === into) throw new Error("Choose another project.");
-    this.vault.save({ ...file, mergedInto: into });
-    this.memory.move(from, into);
-  }
-
   forget(project: string): void {
     this.vault.remove(project);
     this.memory.forget(project);
@@ -609,6 +684,26 @@ export class Views implements Api {
       throw new Error("There are no artifacts in that folder.");
     return added;
   }
+}
+
+/** the title a document gives itself, and enough of what follows to recognise it */
+function opening(content: string, { path: file, title }: ArtifactRow): Omit<Paper, "artifact"> {
+  if (/\.html?$/i.test(file ?? "")) {
+    // a piece of a page is only its code
+    if (!/<(!doctype|html|head|body|title)\b/i.test(content)) return { title, start: "" };
+    const named = content.match(/<title[^>]*>([^<]+)/i)?.[1]?.trim();
+    const text = content
+      .replace(/<(script|style|head)\b[\s\S]*?(<\/\1>|$)/gi, " ")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ");
+    return { title: named || title, start: text.trim().slice(0, 600) };
+  }
+  const text = content.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, "").trimStart();
+  const named = text.match(/^#\s+(.+)/)?.[1];
+  return {
+    title: named ? plain(named) : title,
+    start: (named ? text.replace(/^.*\n?/, "") : text).trim().slice(0, 600),
+  };
 }
 
 function artifactRow(row: EventRow, versions: number, last: number): ArtifactRow {

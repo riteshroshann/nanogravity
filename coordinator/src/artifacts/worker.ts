@@ -5,7 +5,7 @@ import { Embedder } from "./embed";
 import { Memory } from "./memory";
 import { recall } from "./pack";
 import type { Answer, Ask, Work } from "./types";
-import { Vault } from "./vault";
+import { temporary, Vault } from "./vault";
 import { Views } from "./views";
 
 export interface Setup {
@@ -34,7 +34,7 @@ const memory = new Memory(new Vault(root), new Embedder(model));
 const capture = new Capture(memory, changed);
 const here = () => {
   const [folder] = capture.folders;
-  return folder ? memory.vault.resolve(folder) : null;
+  return folder && !temporary(folder) ? memory.vault.resolve(folder) : null;
 };
 const views = new Views(memory, here);
 

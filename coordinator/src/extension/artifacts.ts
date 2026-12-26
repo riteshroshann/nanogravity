@@ -8,10 +8,9 @@ import { page } from "./page";
 
 type Handler = (...args: unknown[]) => unknown;
 
-/** the panel that shows everything this machine remembers */
+/** the panel that shows what this machine remembers about the open project */
 export class ArtifactsPanel {
   private panel: vscode.WebviewPanel | null = null;
-  private landing: string | null = null;
   private stale = false;
 
   constructor(
@@ -28,11 +27,9 @@ export class ArtifactsPanel {
     );
   }
 
-  show(project: string | null = null): void {
-    this.landing = project;
+  show(): void {
     if (this.panel) {
       this.panel.reveal();
-      if (project) this.post({ open: project });
       return;
     }
     this.attach(
@@ -77,11 +74,7 @@ export class ArtifactsPanel {
   }
 
   private desk: DeskHost = {
-    landing: () => {
-      const project = this.landing;
-      this.landing = null;
-      return { project, connected: this.agents.connected };
-    },
+    connected: () => this.agents.connected,
 
     openFile: async (file: string) => {
       const stat = fs.statSync(file, { throwIfNoEntry: false });
@@ -157,17 +150,6 @@ export class ArtifactsPanel {
       return sure;
     },
 
-    merge: async (from: string, into: string) => {
-      const [name, target] = await Promise.all([this.nameOf(from), this.nameOf(into)]);
-      const sure = await confirm(
-        `Join ${name} into ${target}?`,
-        `Everything in ${name} is shown under ${target} from now on. This can't be undone.`,
-        "Join",
-      );
-      if (sure) await this.memory.ask.merge(from, into);
-      return sure;
-    },
-
     exportProject: async (project: string) => {
       const folder = await pickFolder("Export here");
       if (!folder) return null;
@@ -228,7 +210,7 @@ async function pickFolder(openLabel: string): Promise<string | undefined> {
   return chosen?.fsPath;
 }
 
-/** the projects in the sidebar, newest first */
+/** the open project in the sidebar */
 export class MemoryTree implements vscode.TreeDataProvider<vscode.TreeItem> {
   private emitter = new vscode.EventEmitter<undefined>();
   readonly onDidChangeTreeData = this.emitter.event;
@@ -250,12 +232,12 @@ export class MemoryTree implements vscode.TreeDataProvider<vscode.TreeItem> {
   async getChildren(parent?: vscode.TreeItem): Promise<vscode.TreeItem[]> {
     if (parent) return [];
     const { projects, here } = await this.memory.ask.overview();
-    return projects.slice(0, 40).map((p) => {
+    return projects.flatMap((p) => {
+      if (p.id !== here) return [];
       const item = new vscode.TreeItem(p.name);
       item.id = p.id;
-      item.description = p.id === here ? "open here" : "";
       item.tooltip = p.folder;
-      item.command = { command: "artifacts.open", title: "Open", arguments: [p.id] };
+      item.command = { command: "artifacts.open", title: "Open" };
       return item;
     });
   }

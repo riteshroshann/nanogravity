@@ -7,7 +7,7 @@ import { Menu } from "../menu";
 import { ask, attempt, copy, useAnswer } from "./api";
 import { Diff } from "./diff";
 import { back, go, place, show } from "./nav";
-import { lines, when, who } from "./words";
+import { clock, dayOf, lines, when, who } from "./words";
 
 /** writing on the left, how it reads on the right */
 function Editor({
@@ -137,6 +137,7 @@ function History({
   const names = [...new Set(view.versions.map((v) => v.branch))];
   const depth = (v: Version) => Math.min(names.indexOf(v.branch), 4);
   const rows = view.versions.toReversed();
+  const same = (a: Version, b?: Version) => b !== undefined && dayOf(a.at) === dayOf(b.at);
   return (
     <aside class="history" aria-label="Versions">
       <h2>{plural(rows.length, "version")}</h2>
@@ -150,7 +151,7 @@ function History({
           onClick={() => onPick(v)}
         >
           <span class="version-text">
-            <span>{when(v.at)}</span>
+            <span>{same(v, rows[i - 1]) ? clock(v.at) : when(v.at)}</span>
             <span class="muted small clip">
               {[
                 v.branch !== "main" && rows[i - 1]?.branch !== v.branch ? v.branch : "",

@@ -17,7 +17,8 @@ const clip = (text: string, length: number): string => {
   return flat.length > length ? `${flat.slice(0, length).replace(/\s+\S*$/, "")} …` : flat;
 };
 
-const line = (text: string, length: number): string => clip(text.replace(/\s+/g, " "), length);
+const line = (text: string, length: number): string =>
+  clip(text.replace(/^\s*[-+*]\s+/gm, "").replace(/\s+/g, " "), length);
 
 const section = (title: string, body: string): string =>
   body.trim() ? `## ${title}\n\n${body.trim()}\n` : "";
@@ -28,8 +29,7 @@ export function brief(views: Views, project: string): string {
   const file = memory.vault.get(project);
   if (!file) return "";
   const sessions = memory.all<SessionRow>(
-    `SELECT * FROM sessions WHERE turns > 0 AND agent IS NOT 'subagent'
-       AND (project = ?1 OR id IN (SELECT session FROM links WHERE project = ?1)) ORDER BY last DESC LIMIT 8`,
+    `SELECT * FROM sessions WHERE project = ? AND turns > 0 AND agent IS NOT 'subagent' ORDER BY last DESC LIMIT 8`,
     project,
   );
   const lastOf = (session: string, kind: string) =>

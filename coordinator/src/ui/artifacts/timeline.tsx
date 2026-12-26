@@ -1,58 +1,11 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { Day, DayRow, Entry } from "../../artifacts/types";
+import { type Day, type DayRow, type Entry, isDocument } from "../../artifacts/types";
 import { baseName, plural } from "../format";
 import { Icon, type IconName } from "../icons";
 import { Markdown } from "../markdown";
 import { ask, attempt, useAnswer } from "./api";
-import { go, show, usePlace } from "./nav";
-import { about, clock, dayName, dayOf, lines, shortDay, who } from "./words";
-
-const DAYS = 182;
-
-/** half a year at a glance: one line per day, as tall as the day was busy */
-export function Activity({ project }: { project: string | null }) {
-  const counts = useAnswer(() => ask.activity(project), `activity ${project}`);
-  const known = new Map(counts?.map((c) => [c.day, c.count]));
-  const most = Math.max(1, ...known.values());
-  const [day, setDay] = useState<string | null>(null);
-  const days = Array.from({ length: DAYS }, (_, i) =>
-    dayOf(Date.now() - (DAYS - 1 - i) * 86_400_000),
-  );
-  const total = [...known.values()].reduce((sum, n) => sum + n, 0);
-  return (
-    <div class="activity" onPointerLeave={() => setDay(null)}>
-      <div class="activity-days">
-        {days.map((d) => {
-          const count = known.get(d) ?? 0;
-          return (
-            <button
-              type="button"
-              key={d}
-              tabIndex={count ? 0 : -1}
-              disabled={!count}
-              aria-label={`${dayName(d)}: ${plural(count, "thing")} done`}
-              onPointerEnter={() => setDay(d)}
-              onFocus={() => setDay(d)}
-              onClick={() =>
-                go({
-                  tab: "timeline",
-                  before: dayOf(new Date(`${d}T12:00`).getTime() + 86_400_000),
-                })
-              }
-            >
-              <span style={{ height: `${count ? 12 + 88 * Math.sqrt(count / most) : 4}%` }} />
-            </button>
-          );
-        })}
-      </div>
-      <p class="muted small">
-        {day
-          ? `${dayName(day)}: ${plural(known.get(day) ?? 0, "thing")} done`
-          : `${total.toLocaleString()} things done in half a year`}
-      </p>
-    </div>
-  );
-}
+import { show } from "./nav";
+import { clock, dayName, dayOf, lines, shortDay, who } from "./words";
 
 const ICONS: Partial<Record<Entry["kind"], IconName>> = {
   commit: "commit",
@@ -61,7 +14,7 @@ const ICONS: Partial<Record<Entry["kind"], IconName>> = {
 };
 
 /** a commit or a note, standing on its own in a day */
-export function Alone({ entry, place }: { entry: Entry; place?: string }) {
+export function Alone({ entry }: { entry: Entry }) {
   const [text, setText] = useState<string | null>(null);
   const { artifact } = entry;
   const body = (
@@ -69,7 +22,7 @@ export function Alone({ entry, place }: { entry: Entry; place?: string }) {
       <Icon name={ICONS[entry.kind] ?? "file"} />
       <span class="moment-title clip">{entry.title}</span>
       <span class="moment-about">
-        {[place, entry.ref?.slice(0, 7), lines(entry)].filter(Boolean).join(" · ")}
+        {[entry.ref?.slice(0, 7), lines(entry)].filter(Boolean).join(" · ")}
       </span>
       <time>{clock(entry.at)}</time>
     </>
@@ -107,15 +60,14 @@ export function Alone({ entry, place }: { entry: Entry; place?: string }) {
   );
 }
 
-function Row({ row, names }: { row: DayRow; names: Map<string, string> | null }) {
-  if (row.type === "event")
-    return <Alone entry={row.entry} place={names?.get(row.entry.project)} />;
+function Row({ row }: { row: DayRow }) {
+  if (row.type === "event") return <Alone entry={row.entry} />;
   if (row.type === "files")
     return (
       <details class="moment-details">
         <summary class="moment">
           <Icon name="file" />
-          <span class="moment-title clip">{plural(row.paths.length, "file")} saved by hand</span>
+          <span class="moment-title clip">{plural(row.paths.length, "file")} changed</span>
           <time>{clock(row.at)}</time>
         </summary>
         <div class="moment-body files">
@@ -130,34 +82,62 @@ function Row({ row, names }: { row: DayRow; names: Map<string, string> | null })
     );
   const { session } = row;
   return (
-    <button
-      type="button"
-      class="moment session"
-      onClick={() => show({ type: "session", id: session.id })}
-    >
+    <button type="button" class="moment" onClick={() => show({ type: "session", id: session.id })}>
       <Icon name="bubble" />
       <span class="moment-title clip">{session.title}</span>
-      <span class="moment-about">
-        {[names?.get(session.project), about({ ...session, ...row })].filter(Boolean).join(" · ")}
-      </span>
       <time>{clock(row.to)}</time>
-      {row.line && <span class="moment-line">{row.line}</span>}
     </button>
   );
 }
 
-export function Timeline({
-  project,
-  names,
-}: {
-  project: string | null;
-  names: Map<string, string>;
-}) {
-  const { before } = usePlace();
-  const first = useAnswer(() => ask.timeline(project, before), `timeline ${project} ${before}`);
+/** a day's commits, folded into one row */
+function Commits({ entries }: { entries: Entry[] }) {
+  return (
+    <details class="moment-details">
+      <summary class="moment">
+        <Icon name="commit" />
+        <span class="moment-title clip">{plural(entries.length, "commit")}</span>
+        <time>{clock(entries[0]?.at ?? 0)}</time>
+      </summary>
+      <div class="moment-body files">
+        {entries.map((e) => (
+          <span key={e.id} class="clip" title={e.text}>
+            {e.title}
+          </span>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+/** conversations and notes in order, then what is only worth a line */
+function DaySection({ day, rows }: Day) {
+  const commits = rows.flatMap((r) =>
+    r.type === "event" && r.entry.kind === "commit" ? [r.entry] : [],
+  );
+  return (
+    <section>
+      <h2>{dayName(day)}</h2>
+      {rows.map((row) =>
+        row.type === "event" && row.entry.kind === "commit" ? null : (
+          <Row
+            key={
+              row.type === "session" ? row.session.id : row.type === "event" ? row.entry.id : "f"
+            }
+            row={row}
+          />
+        ),
+      )}
+      {commits.length > 0 && <Commits entries={commits} />}
+    </section>
+  );
+}
+
+export function Timeline({ project }: { project: string }) {
+  const first = useAnswer(() => ask.timeline(project, null), `timeline ${project}`);
   const [older, setOlder] = useState<{ days: Day[]; next: string | null } | null>(null);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => setOlder(null), [project, before]);
+  useEffect(() => setOlder(null), [project]);
   const next = older ? older.next : (first?.next ?? null);
 
   // older days come in as you near the end
@@ -191,37 +171,15 @@ export function Timeline({
     );
   return (
     <div class="timeline">
-      {before && (
-        <button type="button" class="text-button small" onClick={() => go({ before: null })}>
-          Back to the latest
-        </button>
-      )}
-      {days.map(({ day, rows }) => (
-        <section key={day}>
-          <h2>{dayName(day)}</h2>
-          {rows.map((row) => (
-            <Row
-              key={
-                row.type === "session" ? row.session.id : row.type === "event" ? row.entry.id : "f"
-              }
-              row={row}
-              names={project ? null : names}
-            />
-          ))}
-        </section>
+      {days.map((d) => (
+        <DaySection key={d.day} {...d} />
       ))}
       <div ref={end} />
     </div>
   );
 }
 
-export function Decisions({
-  project,
-  names,
-}: {
-  project: string | null;
-  names: Map<string, string>;
-}) {
+export function Decisions({ project }: { project: string }) {
   const list = useAnswer(() => ask.decisions(project), `decisions ${project}`);
   if (!list) return null;
   if (!list.length)
@@ -245,8 +203,7 @@ export function Decisions({
               onClick={() => d.session && show({ type: "session", id: d.session, event: d.id })}
             >
               <span class="decision-question">{d.title}</span>
-              <span class="decision-answer">{d.text.replaceAll(" (Recommended)", "")}</span>
-              {!project && <span class="muted small">{names.get(d.project)}</span>}
+              <span class="decision-answer">{d.text}</span>
             </button>
           ))}
         </section>
@@ -261,10 +218,10 @@ export function Brief({ project }: { project: string }) {
   return (
     <div class="reading">
       <div class="reading-note">
-        <p class="muted small">
-          What any agent should know before it starts, always up to date. Connected agents read it
-          by themselves.
-        </p>
+        <div>
+          <h2>Brief for agents</h2>
+          <p class="muted small">What an agent should know before it starts, always up to date.</p>
+        </div>
         <button
           type="button"
           class="button"
@@ -278,13 +235,13 @@ export function Brief({ project }: { project: string }) {
   );
 }
 
-export function Library({ project }: { project: string | null }) {
+export function Library({ project }: { project: string }) {
   const [kind, setKind] = useState<"note" | "file">("note");
   const [filter, setFilter] = useState("");
   const all = useAnswer(() => ask.artifacts(project), `artifacts ${project}`);
   if (!all) return null;
-  const documents = all.filter((a) => a.kind !== "file");
-  const files = all.filter((a) => a.kind === "file");
+  const documents = all.filter(isDocument);
+  const files = all.filter((a) => !isDocument(a));
   const list = (kind === "note" ? documents : files).filter((a) =>
     `${a.title} ${a.path ?? ""}`.toLowerCase().includes(filter.toLowerCase()),
   );
@@ -293,7 +250,7 @@ export function Library({ project }: { project: string | null }) {
       <div class="library-head">
         <fieldset class="segments" aria-label="What to show">
           <button type="button" aria-pressed={kind === "note"} onClick={() => setKind("note")}>
-            Notes and plans <span>{documents.length}</span>
+            Documents <span>{documents.length}</span>
           </button>
           <button type="button" aria-pressed={kind === "file"} onClick={() => setKind("file")}>
             Files <span>{files.length}</span>
@@ -311,15 +268,13 @@ export function Library({ project }: { project: string | null }) {
           </label>
         )}
         <span class="spacer" />
-        {project && (
-          <button
-            type="button"
-            class="button primary"
-            onClick={() => show({ type: "write", project })}
-          >
-            New note
-          </button>
-        )}
+        <button
+          type="button"
+          class="button primary"
+          onClick={() => show({ type: "write", project })}
+        >
+          New note
+        </button>
       </div>
       {list.map((a) => (
         <button
@@ -331,27 +286,32 @@ export function Library({ project }: { project: string | null }) {
           <Icon name={a.kind === "note" ? "note" : a.kind === "plan" ? "book" : "file"} />
           <span class="moment-title clip">{a.title}</span>
           <span class="moment-about clip">
-            {a.kind === "file"
-              ? (a.path ?? "").slice(0, -baseName(a.path ?? "").length)
-              : who(a.agent)}
+            <bdi>
+              {a.kind === "file"
+                ? (a.path ?? "").slice(0, -baseName(a.path ?? "").length)
+                : who(a.agent)}
+            </bdi>
           </span>
           <time>
-            {plural(a.versions, "version")}, {shortDay(a.last)}
+            {a.versions > 1 && `${a.versions} versions, `}
+            {shortDay(a.last)}
           </time>
         </button>
       ))}
       {!list.length && (
         <div class="empty">
           <h2>
-            {filter ? "Nothing by that name" : kind === "note" ? "No notes yet" : "No files yet"}
+            {filter
+              ? "Nothing by that name"
+              : kind === "note"
+                ? "No documents yet"
+                : "No files yet"}
           </h2>
           <p>
             {filter
               ? "Try part of the name or its folder."
               : kind === "note"
-                ? project
-                  ? "Write down what every later session should know. Agents read it first."
-                  : "Choose a project to write a note for it."
+                ? "Write down what every later session should know. Agents read it first."
                 : "Every version of a file that you or an agent changes is kept here."}
           </p>
         </div>

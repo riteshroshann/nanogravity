@@ -6,7 +6,7 @@ The simplest, smallest way to make Antigravity look good. It's not really a fork
 
 - **the look**: white panes on a soft canvas, or Glacier OLED in pure black, one click apart.
 - **Coordinator** (`Ctrl+Alt+C`): talk to one conversation, and it runs the work as many Claude Code threads side by side.
-- **Artifacts** (`Ctrl+Alt+A`, or the layers button up top): remembers every conversation, decision and file version on your machine, for every project. Search it by meaning, or pick up any old conversation in a new chat that already knows everything. All local.
+- **Artifacts** (`Ctrl+Alt+A`, or the layers button up top): remembers every conversation, decision and file version of the project you have open, and shows only that project. Its documents sit on a shelf, its conversations under them. Search by meaning, or pick up an old conversation in a new chat that already knows everything. All local.
 - **the companion**: a tiny white pixel wolf that lives on the message box and acts out what Claude is doing. The paw up top swaps it for one of 23 others (bears, big cats, a penguin, a whale, a spark gecko called Volt) or nobody, and sets its mood. The installer adds it to every Claude chat; by hand it is `/plugin install companion --marketplace riteshroshann/nanogravity`.
 
 Coordinator and Artifacts have [their own readme](coordinator/README.md).

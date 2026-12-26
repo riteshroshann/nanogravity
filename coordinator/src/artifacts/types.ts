@@ -129,6 +129,25 @@ export interface ArtifactRow {
   agent: string;
 }
 
+/** something written to be read, not code */
+export const isDocument = ({ kind, path }: ArtifactRow): boolean =>
+  kind !== "file" || /\.(md|mdx|markdown|txt|rst|typ|tex|html?)$/i.test(path ?? "");
+
+/** a document as a small page: its own title and how it begins */
+export interface Paper {
+  artifact: ArtifactRow;
+  title: string;
+  start: string;
+}
+
+/** a project at a glance */
+export interface Board {
+  papers: Paper[];
+  /** how many documents there are in all */
+  documents: number;
+  sessions: { session: SessionRow; line: string; papers: Paper[] }[];
+}
+
 export interface Version {
   id: string;
   at: number;
@@ -180,10 +199,23 @@ export interface Overview {
   here: string | null;
 }
 
+const COMMON = new Set(
+  "a an and are as at be by did do does for from had has have how i in into is it not of on or that the this to was we were what when where which who why with you".split(
+    " ",
+  ),
+);
+
+/** the words in a question worth looking for */
+export function keywords(query: string): string[] {
+  const words = query.match(/[\p{L}\p{N}_]+/gu) ?? [];
+  const rare = words.filter((w) => !COMMON.has(w.toLowerCase()));
+  return rare.length ? rare : words;
+}
+
 /** what the page and the MCP server can ask the memory */
 export interface Api {
   overview(): Overview;
-  activity(project: string | null): { day: string; count: number }[];
+  board(project: string): Board;
   timeline(project: string | null, before: string | null): Timeline;
   decisions(project: string | null): Entry[];
   artifacts(project: string | null): ArtifactRow[];
@@ -198,7 +230,6 @@ export interface Api {
   pack(event: string): { file: string; prompt: string; session: SessionRow | null };
   rename(project: string, name: string): void;
   pauseProject(project: string, paused: boolean): void;
-  merge(from: string, into: string): void;
   forget(project: string): void;
   exportProject(project: string, folder: string): string;
   importFolder(folder: string): number;
@@ -227,8 +258,8 @@ export interface Work extends Api {
 
 /** what only the editor can do, asked for by the page */
 export interface Desk {
-  /** which project to show first, and whether agents can read this memory */
-  landing(): { project: string | null; connected: boolean };
+  /** whether agents can read this memory */
+  connected(): boolean;
   openFile(file: string): void;
   openUrl(url: string): void;
   copy(text: string): void;
@@ -241,7 +272,6 @@ export interface Desk {
   // these ask first, and answer false or null when the owner changes their mind
   restoreFile(file: string, version: string): boolean;
   forget(project: string): boolean;
-  merge(from: string, into: string): boolean;
   exportProject(project: string): string | null;
   importFolder(): number | null;
   connect(): boolean;
@@ -250,7 +280,7 @@ export interface Desk {
 /** what the page may ask the memory without the editor stepping in */
 export const DIRECT = [
   "overview",
-  "activity",
+  "board",
   "timeline",
   "decisions",
   "artifacts",
@@ -284,4 +314,4 @@ export type DeskHost = {
 export type Ask = { id: number; method: string; args: unknown[] };
 export type Answer = { id: number; result?: unknown; error?: string } | { changed: true };
 /** what the page hears */
-export type News = Answer | { open: string };
+export type News = Answer;

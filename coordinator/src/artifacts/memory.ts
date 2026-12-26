@@ -7,7 +7,7 @@ import { isSecretFile, redact } from "./redact";
 import type { Event } from "./types";
 import type { Vault } from "./vault";
 
-const SCHEMA = 1;
+const SCHEMA = 2;
 const INLINE = 16_000;
 /** larger files are left to git */
 export const MAX_FILE = 256_000;
@@ -24,20 +24,20 @@ CREATE TABLE IF NOT EXISTS events (
   body TEXT, ref TEXT, images TEXT
 );
 CREATE INDEX IF NOT EXISTS by_project ON events (project, day);
+CREATE INDEX IF NOT EXISTS by_place ON events (place, day);
 CREATE INDEX IF NOT EXISTS by_session ON events (session, at);
 CREATE INDEX IF NOT EXISTS by_day ON events (day);
 CREATE INDEX IF NOT EXISTS by_kind ON events (kind, at);
 CREATE INDEX IF NOT EXISTS by_artifact ON events (place, artifact, at) WHERE artifact IS NOT NULL;
 CREATE VIRTUAL TABLE IF NOT EXISTS texts USING fts5(title, text, tokenize = 'porter unicode61');
 CREATE TABLE IF NOT EXISTS vectors (row INTEGER PRIMARY KEY, v BLOB NOT NULL);
-CREATE TABLE IF NOT EXISTS links (project TEXT, session TEXT, PRIMARY KEY (project, session)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY, project TEXT, title TEXT, rank INTEGER, agent TEXT, model TEXT,
   parent TEXT, parentEvent TEXT, started INTEGER, last INTEGER,
   turns INTEGER DEFAULT 0, added INTEGER DEFAULT 0, removed INTEGER DEFAULT 0
 ) WITHOUT ROWID;`;
 
-const DERIVED = ["events", "texts", "vectors", "links", "sessions"];
+const DERIVED = ["events", "texts", "vectors", "sessions"];
 
 export const localDay = (at: number): string => {
   const d = new Date(at);
@@ -268,7 +268,9 @@ export class Memory {
     this.setMeta("bytes", bytes);
   }
 
-  private insert(member: string, event: Event): boolean {
+  private insert(member: string, given: Event): boolean {
+    // a file outside every project is part of its conversation, not one of the project's files
+    const event = path.isAbsolute(given.path ?? "") ? { ...given, artifact: undefined } : given;
     const project = this.vault.current(member);
     const place = event.touches ? this.vault.current(event.touches) : project;
     if (event.kind === "edit" && this.echo(place, event)) return false;
@@ -312,11 +314,7 @@ export class Memory {
       const vector = this.embedder.embed(`${title}\n${text}`);
       if (vector) this.sql("INSERT INTO vectors VALUES (?, ?)").run(row, vector);
     }
-    if (event.session) {
-      this.session(project, event);
-      if (place !== project)
-        this.sql("INSERT OR IGNORE INTO links VALUES (?, ?)").run(place, event.session);
-    }
+    if (event.session) this.session(project, event);
     return true;
   }
 
@@ -377,16 +375,6 @@ export class Memory {
     );
   }
 
-  /** follows a merge or a rename of ids through the index */
-  move(from: string, into: string): void {
-    this.transaction(() => {
-      this.sql("UPDATE events SET project = ? WHERE project = ?").run(into, from);
-      this.sql("UPDATE events SET place = ? WHERE place = ?").run(into, from);
-      this.sql("UPDATE sessions SET project = ? WHERE project = ?").run(into, from);
-      this.sql("UPDATE OR IGNORE links SET project = ? WHERE project = ?").run(into, from);
-    });
-  }
-
   forget(project: string): void {
     this.transaction(() => {
       for (const table of ["texts", "vectors"])
@@ -395,9 +383,6 @@ export class Memory {
         ).run(project);
       this.sql("DELETE FROM events WHERE project = ?").run(project);
       this.sql("DELETE FROM sessions WHERE project = ?").run(project);
-      this.sql(
-        "DELETE FROM links WHERE project = ? OR session NOT IN (SELECT id FROM sessions)",
-      ).run(project);
     });
     this.changedAll();
   }

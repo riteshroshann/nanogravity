@@ -82,14 +82,14 @@ function Step({ entry }: { entry: Entry }) {
         (entry.kind === "edit" ? (
           <>
             {text ? <Diff text={text} /> : <p class="muted small">Its changes weren't recorded.</p>}
-            {artifact && (
+            {artifact && !entry.touches && (
               <button
                 type="button"
                 class="text-button small"
                 onClick={() =>
                   show({
                     type: "document",
-                    project: entry.touches ?? entry.project,
+                    project: entry.project,
                     id: artifact,
                     version: entry.id,
                   })
@@ -227,17 +227,7 @@ function TurnView({
   );
 }
 
-export function Session({
-  id,
-  event,
-  here,
-  names,
-}: {
-  id: string;
-  event?: string;
-  here: string | null;
-  names: Map<string, string>;
-}) {
+export function Session({ id, event, here }: { id: string; event?: string; here: string | null }) {
   const view = useAnswer(() => ask.session(id), `session ${id}`);
   const scroller = useRef<HTMLDivElement>(null);
   const turns = useMemo(() => turnsOf(view?.entries ?? []), [view]);
@@ -296,9 +286,7 @@ export function Session({
         <div class="opened-text">
           <h1 class="clip">{session.title}</h1>
           <p class="muted small clip">
-            {[names.get(session.project), about(session), when(session.last), who(session.agent)]
-              .filter(Boolean)
-              .join(" · ")}
+            {[about(session), when(session.last), who(session.agent)].filter(Boolean).join(" · ")}
           </p>
         </div>
         {last && (

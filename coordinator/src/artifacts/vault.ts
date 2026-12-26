@@ -22,7 +22,7 @@ export const inside = (folder: string, file: string): boolean => {
 };
 
 const TEMP = [os.tmpdir(), path.join(process.env.SystemRoot ?? os.tmpdir(), "TEMP")];
-const temporary = (at: string): boolean => TEMP.some((folder) => inside(folder, at));
+export const temporary = (at: string): boolean => TEMP.some((folder) => inside(folder, at));
 
 /** the number the disk gives a folder; it survives renames and moves on the same drive */
 function inode(folder: string): string {

@@ -312,7 +312,7 @@
       "artifacts": [
         {
           "id": "artifacts.projects",
-          "name": "Projects",
+          "name": "Project",
           "icon": "media/artifacts.svg"
         }
       ]
@@ -324,7 +324,7 @@
       },
       {
         "view": "artifacts.projects",
-        "contents": "Everything you work on is remembered here, on this machine only.\n[Open Artifacts](command:artifacts.open)"
+        "contents": "What you do in this project is remembered here, on this machine only.\n[Open Artifacts](command:artifacts.open)"
       }
     ],
     "menus": {
