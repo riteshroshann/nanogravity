@@ -12,18 +12,18 @@
       id: 'ag-open-folder',
       label: 'Open Folder in New Window',
       keyCode: 130, key: 'F19', // ctrl+shift+alt+f19
-      icons: [{ cls: 'ag-icon', shapes: [
+      icon: [
         { d: 'M1.75 4.5c0-.97.78-1.75 1.75-1.75h2.3c.4 0 .78.16 1.06.44l.9.9c.28.28.66.44 1.06.44h3.68c.97 0 1.75.78 1.75 1.75v5.22c0 .97-.78 1.75-1.75 1.75h-9c-.97 0-1.75-.78-1.75-1.75z', ...STROKE },
         { d: 'M8 7.4v3.6M6.2 9.2h3.6', ...STROKE },
-      ] }],
+      ],
     },
     {
       id: 'ag-launcher',
       label: 'Workspace',
-      icons: [{ cls: 'ag-icon', shapes: [
+      icon: [
         { d: 'M3.4 2.4h2.400a1 1 0 0 1 1 1v2.400a1 1 0 0 1-1 1h-2.400a1 1 0 0 1-1-1v-2.400a1 1 0 0 1 1-1zM3.4 9.200h2.400a1 1 0 0 1 1 1v2.400a1 1 0 0 1-1 1h-2.400a1 1 0 0 1-1-1v-2.400a1 1 0 0 1 1-1zM10.2 9.200h2.400a1 1 0 0 1 1 1v2.400a1 1 0 0 1-1 1h-2.400a1 1 0 0 1-1-1v-2.400a1 1 0 0 1 1-1z', ...STROKE },
         { d: 'M11.4 2.100a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z', ...STROKE },
-      ] }],
+      ],
       open: (button, typed) => (panel ? closePanel() : openPanel(button, tools, typed)),
     },
   ];
@@ -50,9 +50,12 @@
       ['f', 'M20 4.5L35 13.1L20 21.8L5 13.1z'],
     ] },
     { label: 'Obsidian', hint: 'This project\'s graph', mine: true, keyCode: 130, key: 'F19', shift: false, art: [
-      ['o', 'M22.6 4L11.6 12.6L9 25L17.6 35.4L27.6 33L31 21.6L28.4 10.4z'],
-      ['f', 'M19.6 17.4L21.4 27L17.6 35.4L9 25L11.6 12.6z'],
-      ['s', 'M22.6 4L19.6 17.4L31 21.6M19.6 17.4L21.4 27L27.6 33'],
+      ['o', 'M16 2.6L25 14.4L25 29.4L20.5 34L11.5 34L7 29.4L7 14.4z'],
+      ['f', 'M16 2.6L20.5 19L20.5 34L11.5 34L11.5 19z'],
+      ['s', 'M7 14.4L11.5 19M20.5 19L25 14.4'],
+      ['o', 'M29.4 17.4L34.4 24.4L34.4 33.4L31.9 36L26.9 36L24.4 33.4L24.4 24.4z'],
+      ['f', 'M29.4 17.4L31.9 27L31.9 36L26.9 36L26.9 27z'],
+      ['s', 'M24.4 24.4L26.9 27M31.9 27L34.4 24.4'],
     ] },
     { label: 'Pet', hint: 'Who keeps you company', mine: true, pets: true, art: [
       ['o', 'M3 21.2L20 31L20 28.6L3 18.8zM20 9L37 18.8L20 28.6L3 18.8zM37 21.2L20 31L20 28.6L37 18.8z'],
@@ -70,7 +73,7 @@
   ];
 
   // built with DOM calls: the workbench enforces trusted types, so innerHTML throws
-  function makeIcon({ cls, shapes }) {
+  function makeIcon(cls, shapes) {
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('class', cls);
     svg.setAttribute('width', 16);
@@ -85,7 +88,7 @@
   }
 
   function makeArt(faces) {
-    const svg = makeIcon({ cls: 'ag-art', shapes: faces.map(([face, d]) => ({ class: `ag-${face}`, d })) });
+    const svg = makeIcon('ag-art', faces.map(([face, d]) => ({ class: `ag-${face}`, d })));
     svg.setAttribute('viewBox', '0 0 40 40');
     return svg;
   }
@@ -114,7 +117,7 @@
     a.setAttribute('aria-label', spec.label);
     a.title = spec.label;
     a.tabIndex = 0;
-    for (const icon of spec.icons) a.appendChild(makeIcon(icon));
+    a.appendChild(makeIcon('ag-icon', spec.icon));
     // keep focus where it is so the shortcut lands in the workbench
     a.addEventListener('mousedown', e => e.preventDefault());
     a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); run(spec, a); });
@@ -271,7 +274,7 @@
     const all = [...panel.querySelectorAll('button')];
     const now = all.indexOf(document.activeElement);
     let to = null;
-    if (e.key === 'Tab') to = all[(now + (e.shiftKey ? -1 : 1) + all.length) % all.length];
+    if (e.key === 'Tab') to = e.shiftKey ? all.at(now > 0 ? now - 1 : -1) : all[(now + 1) % all.length];
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!to && !way) return;
     e.preventDefault();
@@ -279,7 +282,7 @@
     if (way && now < 0) to = all[0];
     else if (way) {
       const mid = b => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
-      const [x, y] = mid(all[Math.max(now, 0)]);
+      const [x, y] = mid(all[now]);
       let best = Infinity;
       for (const b of all) {
         const [dx, dy] = [mid(b)[0] - x, mid(b)[1] - y];
