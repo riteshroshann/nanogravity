@@ -28,6 +28,15 @@ const SHADES = [
 
 export const read = (file: string): Registry => JSON.parse(fs.readFileSync(file, "utf8"));
 
+/** where a path really leads, or would once it exists */
+function real(at: string): string {
+  try {
+    return fs.realpathSync(at);
+  } catch {
+    return path.join(fs.realpathSync(path.dirname(at)), path.basename(at));
+  }
+}
+
 const inside = (parent: string, child: string): boolean => {
   const way = path.relative(parent, child);
   return way === "" || (way.split(path.sep)[0] !== ".." && !path.isAbsolute(way));
@@ -106,11 +115,18 @@ export async function plant(folder: string, theme: string): Promise<void> {
 async function hide(folder: string): Promise<void> {
   const args = ["rev-parse", "--path-format=absolute", "--git-path", "info/exclude"];
   const file = (await readGit(folder, args).catch(() => "")).trim();
-  if (!file || fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) return;
-  const now = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
-  if (now.split(/\r?\n/).includes(".obsidian/")) return;
+  if (!file) return;
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${now}${now && !now.endsWith("\n") ? "\n" : ""}.obsidian/\n`);
+  // a repository could make this a link to a file somewhere else
+  if (real(file) !== path.join(real(path.dirname(file)), "exclude")) return;
+  const open = fs.openSync(file, "a+");
+  try {
+    const now = fs.readFileSync(open, "utf8");
+    if (now.split(/\r?\n/).includes(".obsidian/")) return;
+    fs.writeSync(open, `${now && !now.endsWith("\n") ? "\n" : ""}.obsidian/\n`);
+  } finally {
+    fs.closeSync(open);
+  }
 }
 
 /** tells obsidian about a new vault. it must be closed, as it writes this file from memory */
@@ -137,11 +153,14 @@ const tabsIn = (pane: Pane): Pane[] =>
 export function frontGraph(folder: string): void {
   const file = path.join(folder, ".obsidian", "workspace.json");
   const id = () => randomBytes(8).toString("hex");
-  const known = fs.existsSync(file);
-  if (known && !inside(fs.realpathSync(folder), fs.realpathSync(file))) return;
-  const space: { main?: Pane; active?: string } = known
-    ? JSON.parse(fs.readFileSync(file, "utf8"))
-    : { main: { id: id(), type: "split", children: [{ id: id(), type: "tabs", children: [] }] } };
+  if (!inside(real(folder), real(file))) return;
+  let space: { main?: Pane; active?: string };
+  try {
+    space = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    // a new vault, so it has no layout yet
+    space = { main: { id: id(), type: "split", children: [{ id: id(), type: "tabs" }] } };
+  }
   const groups = tabsIn(space.main ?? {});
   const isGraph = (leaf: Pane) => leaf.state?.type === "graph";
   const group = groups.find((tabs) => tabs.children?.some(isGraph)) ?? groups[0];
@@ -151,5 +170,5 @@ export function frontGraph(folder: string): void {
     group.children.push({ id: id(), type: "leaf", state: { type: "graph", state: {} } });
   group.currentTab = group.children.findIndex(isGraph);
   space.active = group.children[group.currentTab]?.id;
-  fs.writeFileSync(file, JSON.stringify(space, null, 2));
+  writeAtomic(file, JSON.stringify(space, null, 2));
 }

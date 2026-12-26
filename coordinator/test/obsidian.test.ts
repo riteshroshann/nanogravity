@@ -63,6 +63,16 @@ test("git never sees the vault", async () => {
   expect(status).toBe("?? readme.md\n");
 });
 
+test("what the repository already hides stays hidden, and twice is once", async () => {
+  make("app/readme.md");
+  execFileSync("git", ["init", "-q"], { cwd: at("app") });
+  make("app/.git/info/exclude", "secret.txt");
+  await plant(at("app"), theme);
+  fs.rmSync(at("app/.obsidian"), { recursive: true });
+  await plant(at("app"), theme);
+  expect(fs.readFileSync(at("app/.git/info/exclude"), "utf8")).toBe("secret.txt\n.obsidian/\n");
+});
+
 test("registering keeps every other vault, setting and open window", () => {
   const before = { theme: "x", vaults: { a: { path: at("a"), ts: 1, open: true } } };
   // obsidian forgets a window was open as it closes
