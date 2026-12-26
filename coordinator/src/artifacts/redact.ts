@@ -1,0 +1,51 @@
+const NAMED =
+  /((?:api[_-]?key|secret|token|passw(?:or)?d|passwd|pwd|credential|private[_-]?key|access[_-]?key|connection[_-]?string)["']?\s*[:=]\s*["']?)([^\s"',;}{)(<>]{8,})/gi;
+
+const SHAPES = new RegExp(
+  [
+    "-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)",
+    "\\bsk-[A-Za-z0-9_-]{20,}",
+    "\\b(?:sk|pk|rk|whsec)_(?:live_|test_)?[A-Za-z0-9]{20,}",
+    "\\bgh[pousr]_[A-Za-z0-9]{30,}",
+    "\\bgithub_pat_[A-Za-z0-9_]{40,}",
+    "\\bglpat-[A-Za-z0-9_-]{18,}",
+    "\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b",
+    "\\bAIza[A-Za-z0-9_-]{35}",
+    "\\bGOCSPX-[A-Za-z0-9_-]{20,}",
+    "\\bya29\\.[A-Za-z0-9_-]{20,}",
+    "\\bxox[abeprs]-[A-Za-z0-9-]{10,}",
+    "\\b(?:hf|npm|gsk|xkeysib|vcp|sbp|re)_?-?[A-Za-z0-9]{32,}",
+    "\\bSG\\.[A-Za-z0-9_-]{16,}\\.[A-Za-z0-9_-]{16,}",
+    "\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}",
+    "(?<=\\b[Bb]earer )[A-Za-z0-9._~+/-]{20,}=*",
+    "(?<=[a-z][a-z0-9+.-]*://[^\\s:/@]*:)[^\\s@/]{4,}(?=@)",
+  ].join("|"),
+  "g",
+);
+
+const HIDDEN = "[secret removed]";
+
+/** code that names a secret without holding one: a call, a lookup, a placeholder */
+const harmless = (value: string): boolean =>
+  /^(?:process\.|import\.|os\.|env[.[]|\$|%|\*+$|<|\[|x{4,}|your|string|undefined|null|true|false)/i.test(
+    value,
+  ) || /^[a-z]+(?:[A-Z][a-z]+)*(?:\.[A-Za-z]+)*$/.test(value);
+
+/** without quotes, `tokens[index]` or `form.password` is code that points somewhere */
+const pointer = (value: string): boolean =>
+  /^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*|\[[^\]]*\]?)+$/.test(value);
+
+/** secrets are taken out before anything is written, so the memory never holds one */
+export function redact(text: string): string {
+  return text
+    .replace(SHAPES, HIDDEN)
+    .replace(NAMED, (all, name: string, value: string) =>
+      harmless(value) || (!/["']$/.test(name) && pointer(value)) ? all : `${name}${HIDDEN}`,
+    );
+}
+
+/** files that exist to hold secrets are never read */
+export const isSecretFile = (file: string): boolean =>
+  /(?:^|[\\/])(?:\.env(?:\..+)?|\.npmrc|\.netrc|\.pypirc|id_(?:rsa|dsa|ecdsa|ed25519)|credentials?(?:\..+)?|secrets?\.[^\\/]+|service-account[^\\/]*\.json|[^\\/]+\.(?:pem|key|pfx|p12|kdbx|keystore|jks|ppk))$/i.test(
+    file,
+  ) && !/\.env\.(?:example|sample|template)$/i.test(file);

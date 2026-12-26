@@ -1,0 +1,14 @@
+{
+  "name": "nanogravity",
+  "owner": {
+    "name": "Ritesh Roshan",
+    "email": "riteshroshansahoo01@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "companion",
+      "source": "./coordinator/chat-pet",
+      "description": "A pixel wolf, corgi or fox that lives above the message box and acts out what Claude is doing."
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+# Coordinator
+
+Talk to one conversation and let it run the rest. Coordinator lives in an editor tab: you say what you want, it splits the work into threads, each thread is a real Claude Code session, and the results come back to you in one place. Close the window, come back tomorrow, and everything is where you left it.
+
+It is modelled on [Projects in Claude](https://code.claude.com/docs/en/claude-projects), rebuilt for Antigravity and VS Code, where the official one doesn't run.
+
+## Start
+
+You need the Claude Code extension, installed and signed in.
+
+```
+just install
+```
+
+Reload the window and press `Ctrl+Alt+C`, or use the Coordinator icon in the activity bar, the editor's title or the status bar. The status bar also tells you what is running and what is waiting on you.
+
+## How it works
+
+**The coordinator** keeps the whole picture. It answers small things itself and hands real work to threads. It only interrupts you for a decision or a result.
+
+**Threads** work side by side, three at a time unless you change it. The rest wait under "Up next". The pane sorts them by what they need from you: ready for review, waiting on you, working, landing, idle, resolved. Open any thread to read it, steer it, or stop it.
+
+**Isolated threads** get their own git worktree and branch, so two of them can edit the same repository without colliding. A thread that opens a pull request keeps an eye on it and resolves when it merges.
+
+**Context** holds the goal, your instructions, the files threads have shared and what the project has learned. Every new thread starts with it.
+
+**The companion** lives above the message box and shows you what's going on without a word: it wanders when nothing is running, sits and thinks when Claude does, runs while work is being done, howls when something needs you, and hops when it lands. Pick a white wolf, a gray wolf, a corgi, a fox or nobody, and whether it follows the work, stays calm, plays or sleeps. `chat-pet/` is the same animal for ordinary Claude Code chats, and it follows the same choice. The idea of giving each state a name and an animation comes from [vscode-pets](https://github.com/tonybaloney/vscode-pets); the animals are drawn for this project, by code, hair by hair.
+
+**Permissions** are yours to set per project. Auto mode checks each action and asks about the risky ones; you can also ask first, allow edits only, or plan only.
+
+If the window closes in the middle of something, the thread says so and offers to continue. If you hit a usage limit, threads park and carry on when it resets.
+
+## Artifacts
+
+The other half. Artifacts remembers everything you do with agents on this machine, by itself, in the background: conversations, reasoning, decisions, every version of every file that changed, commits, plans and notes, for every project you touch. Press `Ctrl+Alt+A`.
+
+- **Timeline** shows half a year at a glance, then day by day. Open a conversation and press Continue: a new Claude chat starts already knowing all of it. You can carry on from any moment in the middle, too.
+- **Search** goes by words and by meaning, over everything, in a fraction of a second, without a network.
+- **Notes and files** keep every version, with changes, branches and a way back.
+- **Brief** is one page any agent can read before it starts. New threads get what matters from earlier work by themselves, and "Let agents read this" gives Claude Code and Antigravity's own agent the whole memory through a small local server.
+
+A project keeps its identity when you move, rename or clone it. Everything sits in `~/.artifacts` as plain JSONL, Markdown and gzipped files named by their hash; the SQLite index can be deleted and rebuilds itself. Export a project as a folder and import it on another machine.
+
+Known secrets are removed before anything is written, and files that exist to hold them are never read. That is pattern matching, so treat the folder as private. You can stop keeping a project, or forget it, from its menu. Antigravity's own agent stores its conversations in a closed format, so only its plans are kept.
+
+## Good to know
+
+Threads use your own Claude plan, and several at once use it faster. The coordinator starts on Opus at low effort and threads on Sonnet at medium; both are in Settings.
+
+Nothing leaves your machine except what Claude Code itself sends. Projects live in `~/.coordinator` as plain JSON. Search by meaning uses [potion-base-8M](https://huggingface.co/minishlab/potion-base-8M) by Minish Lab (MIT), which ships inside.
+
+It signs in with your own Claude Code login, which is fine for personal use. Anthropic doesn't allow other people's products to offer that login without approval, so publishing this for others would mean switching it to API keys.
+
+## Work on it
+
+`just check` runs formatting, lint, types and tests. `just shots` draws every screen in light, dark and narrow, and fails on errors or sideways scroll. `just memory <folder>` does the same for Artifacts over a real memory folder. `just motion` plays a whole turn and fails if frames drop or text jumps.
+
+Engineered by [Ritesh Roshan](https://github.com/riteshroshann). MIT licensed.
