@@ -27,6 +27,24 @@ export const browser = await chromium.launch({
 
 const css = await Bun.file("dist/ui.css").text();
 
+/** what the editor puts under every panel's own styles; without it, a page can look right only here */
+const EDITOR = `@layer vscode-default {
+  body { overscroll-behavior-x: none; background-color: transparent; color: var(--vscode-editor-foreground);
+    font-family: var(--vscode-font-family); font-weight: var(--vscode-font-weight);
+    font-size: var(--vscode-font-size); margin: 0; padding: 0 20px; }
+  img, video { max-width: 100%; max-height: 100%; }
+  a, a code { color: var(--vscode-textLink-foreground); }
+  p > a { text-decoration: var(--text-link-decoration); }
+  a:hover { color: var(--vscode-textLink-activeForeground); }
+  a:focus, input:focus, select:focus, textarea:focus { outline: 1px solid -webkit-focus-ring-color; outline-offset: -1px; }
+  code { font-family: var(--monaco-monospace-font); color: var(--vscode-textPreformat-foreground);
+    background-color: var(--vscode-textPreformat-background); padding: 1px 3px; border-radius: 4px; }
+  pre code { padding: 0; }
+  blockquote { background: var(--vscode-textBlockQuote-background); border-color: var(--vscode-textBlockQuote-border); }
+  kbd { background-color: var(--vscode-keybindingLabel-background); color: var(--vscode-keybindingLabel-foreground);
+    border: 1px solid var(--vscode-keybindingLabel-border); border-radius: 3px; vertical-align: middle; padding: 1px 3px; }
+}`;
+
 export type Theme = keyof typeof THEMES;
 
 export async function mount(page: Page, theme: Theme, script = "ui"): Promise<void> {
@@ -34,7 +52,7 @@ export async function mount(page: Page, theme: Theme, script = "ui"): Promise<vo
     .map(([k, v]) => `--vscode-${k}:${v}`)
     .join(";");
   await page.setContent(
-    `<html style="${vars};--vscode-font-family:'Google Sans','Segoe UI',sans-serif"><head><style>${css}</style></head>
+    `<html style="${vars};--vscode-font-family:'Google Sans','Segoe UI',sans-serif"><head><style>${EDITOR}</style><style>${css}</style></head>
      <body class="coordinator vscode-${theme}"><div id="root"></div></body></html>`,
   );
   await page.evaluate(() => {

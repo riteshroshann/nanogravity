@@ -1408,6 +1408,8 @@ button.strip:hover {
   position: absolute;
   inset: 0 0 auto;
   width: 100%;
+  /* the editor caps every picture at its box, and this one is a strip of frames */
+  max-height: none;
   image-rendering: pixelated;
 }
 

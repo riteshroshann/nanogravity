@@ -38,6 +38,15 @@ async function shoot(scene: string, theme: keyof typeof THEMES, size: keyof type
       .map((e) => e.className),
   );
   if (sideways.length) problems.push(`${name}: scrolls sideways in ${sideways.join(", ")}`);
+  // a film squashed into one frame still draws something, so the eye alone can miss it
+  const squashed = await page.evaluate(
+    () =>
+      [...document.querySelectorAll<HTMLImageElement>(".pet img:not([hidden])")].filter(
+        (i) =>
+          Math.abs(i.offsetHeight / i.offsetWidth / (i.naturalHeight / i.naturalWidth) - 1) > 0.05,
+      ).length,
+  );
+  if (squashed) problems.push(`${name}: the pet is squashed`);
   // a capture can beat the first paint; a blank image compresses to almost nothing
   let image = await page.screenshot();
   if (image.length < 9000) {
