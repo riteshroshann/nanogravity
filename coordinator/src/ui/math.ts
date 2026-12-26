@@ -263,28 +263,34 @@ function scan(text: string, from: number): Token[] {
   return tokens;
 }
 
-const opened = (tokens: Token[]): boolean =>
-  tokens.reduce((n, t) => n + (t.kind === "open" ? 1 : t.kind === "close" ? -1 : 0), 0) > 0;
+const nesting = (t: Token): number => (t.kind === "open" ? 1 : t.kind === "close" ? -1 : 0);
 
 /** cuts what a run can't start or end with, or gives up on it */
 function trim(tokens: Token[]): Token[] {
-  const run = [...tokens];
+  let [from, to] = [0, tokens.length];
+  // kept up to date instead of counted again, or a wall of brackets takes seconds
+  let depth = tokens.reduce((n, t) => n + nesting(t), 0);
   for (;;) {
-    const first = run[0];
-    const last = run.at(-1);
-    if (!first || !last) return [];
-    const minus = /^[-−]$/.test(first.raw) && run[1]?.kind === "atom";
-    const star = last.raw === "*" && run.at(-2)?.kind === "atom";
-    if (!minus && !["atom", "open"].includes(first.kind)) run.shift();
-    else if (!star && !["atom", "close"].includes(last.kind)) run.pop();
-    else if (first.kind === "open" && opened(run)) run.shift();
+    const first = tokens[from];
+    const last = tokens[to - 1];
+    if (from >= to || !first || !last) return [];
+    const back = (n: number) => (to - n >= from ? tokens[to - n] : undefined);
+    const minus = /^[-−]$/.test(first.raw) && from + 1 < to && tokens[from + 1]?.kind === "atom";
+    const star = last.raw === "*" && back(2)?.kind === "atom";
+    let cut: "first" | "last";
+    if (!minus && !["atom", "open"].includes(first.kind)) cut = "first";
+    else if (!star && !["atom", "close"].includes(last.kind)) cut = "last";
+    else if (first.kind === "open" && depth > 0) cut = "first";
     // a loose number or letter after the maths belongs to the sentence
-    else if (run.at(-2)?.kind === "space" && !/op|relation/.test(run.at(-3)?.kind ?? "op")) {
-      if (last.sure || last.kind === "close" || OPERATOR.test(run.at(-3)?.raw ?? "")) break;
-      run.pop();
+    else if (back(2)?.kind === "space" && !/op|relation/.test(back(3)?.kind ?? "op")) {
+      if (last.sure || last.kind === "close" || OPERATOR.test(back(3)?.raw ?? "")) break;
+      cut = "last";
     } else break;
+    depth -= nesting(cut === "first" ? first : last);
+    if (cut === "first") from++;
+    else to--;
   }
-  return opened(run) ? [] : run;
+  return depth > 0 ? [] : tokens.slice(from, to);
 }
 
 function certain(run: Token[]): boolean {
