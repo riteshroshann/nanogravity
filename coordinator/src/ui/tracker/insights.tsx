@@ -1,4 +1,4 @@
-import { now, pace, progress, weeks } from "../../tracker/stats";
+import { now, pace, progress, unit, weeks } from "../../tracker/stats";
 import { isFinished } from "../../tracker/types";
 import { Bar, NewButton, Nothing } from "./bits";
 import { Flow } from "./charts";
@@ -56,6 +56,7 @@ export function Insights({ shown }: { shown: Shown }) {
                 <Bar done={done} total={total} label={`${item.title}, done`} />
                 <span class="muted small share">
                   {done} of {total}
+                  {unit(shown.parts.get(item.id) ?? [])}
                 </span>
               </button>
             ))}

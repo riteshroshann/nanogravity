@@ -87,15 +87,16 @@ export function PriorityMark({ priority }: { priority: Priority }) {
           <path d="M8 5v3.5M8 11h.01" />
         </>
       ) : (
+        // none is three dashes, so it can't be taken for low
         [0, 1, 2].map((i) => (
           <rect
             key={i}
             class={i < level ? "on" : ""}
             x={3 + i * 3.75}
-            y={9.5 - i * 3}
+            y={level ? 9.5 - i * 3 : 7.25}
             width="2.5"
-            height={3.5 + i * 3}
-            rx="1"
+            height={level ? 3.5 + i * 3 : 1.5}
+            rx={level ? 1 : 0.75}
           />
         ))
       )}
@@ -130,11 +131,18 @@ export const Label = ({ name }: { name: string }) => (
 
 export const whose = (name: string): string => (name[0]?.toUpperCase() ?? "") + name.slice(1);
 
-export function Who({ name }: { name: string }) {
+/** a letter for a person or an agent; beside the name itself, only that is read out */
+export function Who({ name, beside }: { name: string; beside?: boolean }) {
   if (!name) return null;
   const called = whose(name);
   return (
-    <span class={`who ${name === "you" ? "" : "agent"}`} title={called}>
+    <span
+      class={`who ${name === "you" ? "" : "agent"}`}
+      title={called}
+      role="img"
+      aria-label={beside ? undefined : `For ${called}`}
+      aria-hidden={beside}
+    >
       {called[0]}
     </span>
   );
@@ -188,11 +196,13 @@ export function Facts({ item, shown }: { item: Item; shown: Shown }) {
       {item.gate && !isFinished(item.state) && (
         <span class="fact" title="Needs your approval">
           <Icon name="lock" size={14} />
+          <span class="unseen">Needs your approval</span>
         </span>
       )}
       {waits.length > 0 && (
         <span class="fact waits" title={`Waits for ${waits.map((i) => i.key).join(", ")}`}>
           <Icon name="hand" size={14} />
+          <span class="unseen">Waits for </span>
           {waits[0]?.key}
           {waits.length > 1 && ` +${waits.length - 1}`}
         </span>
@@ -200,12 +210,14 @@ export function Facts({ item, shown }: { item: Item; shown: Shown }) {
       {parts.length > 0 && (
         <span class="fact" title="Parts done">
           {parts.filter((i) => isFinished(i.state)).length}/{parts.length}
+          <span class="unseen"> parts done</span>
         </span>
       )}
       {item.comments > 0 && (
         <span class="fact" title="Comments">
           <Icon name="bubble" size={14} />
           {item.comments}
+          <span class="unseen">{item.comments === 1 ? " comment" : " comments"}</span>
         </span>
       )}
       {item.labels.slice(0, 3).map((l) => (
@@ -227,7 +239,7 @@ export function Nothing({ title, children }: { title: string; children?: Compone
 }
 
 export const NewButton = ({ label = "New item" }: { label?: string }) => (
-  <button type="button" class="button" onClick={() => put({ draft: {} })}>
+  <button type="button" class="button primary" onClick={() => put({ draft: {} })}>
     {label}
   </button>
 );

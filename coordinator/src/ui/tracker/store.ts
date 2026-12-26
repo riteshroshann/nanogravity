@@ -81,22 +81,29 @@ export function useStore(): State {
 let here: string | null = null;
 let asked = 0;
 
-/** reads everything again. Only the latest answer counts */
+const read = async (): Promise<Snapshot | null> => {
+  here = (await ask.overview()).here;
+  return here ? ask.work(here) : null;
+};
+
+/** reads everything again. Only the latest answer counts, and none older than what is being sent */
 export async function load(): Promise<void> {
   const mine = ++asked;
   try {
-    here = (await ask.overview()).here;
-    const work = here ? await ask.work(here) : null;
-    if (mine !== asked) return;
+    const work = await read();
+    if (mine !== asked || busy) return;
     // nothing of one project stays on screen in another
     const moved = state.work && work?.project !== state.work.project;
     if (moved) {
       undos.length = 0;
       words.clear();
     }
+    const about = state.pick?.about;
+    const gone = about && !work?.items.some((i) => i.id === about);
     put({
       work,
       problem: "",
+      ...(gone ? { pick: null } : {}),
       ...(moved ? { open: null, query: "", draft: null, unsent: {}, pick: null } : {}),
     });
   } catch (error) {
@@ -104,23 +111,29 @@ export async function load(): Promise<void> {
   }
 }
 
-/** the change on its way now, which has to land before it can be taken back */
+/** changes go out one after the other, and the page is drawn again after the last */
 let doing: Promise<unknown> = Promise.resolve();
-
-/** does something, shows it at once, and remembers how to take it back */
-export function act(edits: Edit[], done?: string): Promise<string[]> {
-  const run = write(edits, done);
-  doing = run;
+let busy = 0;
+function queue<T>(job: () => Promise<T>): Promise<T> {
+  busy++;
+  const run = doing.then(job).finally(() => (--busy ? undefined : load()));
+  doing = run.catch(() => undefined);
   return run;
 }
 
-async function write(edits: Edit[], done?: string): Promise<string[]> {
-  if (!here || !edits.length) return [];
+/** does something, shows it at once, and remembers how to take it back */
+export function act(edits: Edit[], done?: string): Promise<string[]> {
+  if (!here || !edits.length) return Promise.resolve([]);
+  const project = here;
   preview(edits);
-  const written = await attempt(ask.change(here, edits), () => done ?? null);
-  await load();
-  if (written?.undo.length) undos.push({ edits: written.undo, left: written.undo.map(holds) });
-  return written?.targets ?? [];
+  return queue(async () => {
+    const written = await attempt(ask.change(project, edits), () => done ?? null);
+    if (written?.undo.length) {
+      const work = await read();
+      undos.push({ edits: written.undo, left: written.undo.map((e) => holds(e, work)) });
+    }
+    return written?.targets ?? [];
+  });
 }
 
 /** sends what a field says and empties it; words that couldn't be kept come back */
@@ -137,31 +150,36 @@ export const set = (items: Item[], fields: Partial<Fields>, done?: string): Prom
     done,
   );
 
-/** what the fields an edit is about hold now */
-function holds({ on, target, set }: Edit): string {
-  const thing = on === "item" ? current(target) : undefined;
-  return JSON.stringify(Object.keys(set).map((k) => thing?.[k as keyof Item]));
+/** what the fields an edit is about hold */
+function holds({ on, target, set }: Edit, work: Snapshot | null): string {
+  const things = { item: work?.items, cycle: work?.cycles, view: work?.views, comment: [] };
+  const thing = on === "project" ? work : things[on]?.find((t) => t.id === target);
+  return JSON.stringify(Object.keys(set).map((k) => Reflect.get(thing ?? {}, k)));
 }
 
 /** takes back the last thing you did, unless someone has changed the same since */
-export async function undo(): Promise<void> {
-  await doing;
-  const last = undos.pop();
-  if (!last || !here) return say("There is nothing to undo.");
-  await load();
-  const edits = last.edits.filter((edit, i) => holds(edit) === last.left[i]);
-  if (!edits.length) return say("That has changed since, so it stays as it is.");
-  await attempt(ask.change(here, edits), () => "Undone");
-  await load();
-}
+export const undo = (): Promise<void> =>
+  queue(async () => {
+    const last = undos.pop();
+    if (!last || !here) return say("There is nothing to undo.");
+    const work = await read();
+    const edits = last.edits.filter((edit, i) => holds(edit, work) === last.left[i]);
+    if (!edits.length) return say("That has changed since, so it stays as it is.");
+    await attempt(ask.change(here, edits), () => "Undone");
+  });
 
 /** an item as it is now, not as it was when something about it was opened */
 export const current = (id: string | undefined): Item | undefined =>
   state.work?.items.find((i) => i.id === id);
 
+/** the item about to have the focus, for a key that comes before it does */
+export let next: string | undefined;
+
 /** gives an item the focus, when what had it is gone */
 export function focusItem(id: string | undefined): void {
+  next = id;
   requestAnimationFrame(() => {
+    next = undefined;
     if (!id || (document.activeElement && document.activeElement !== document.body)) return;
     document.querySelector<HTMLElement>(`.tracker-main [data-item="${CSS.escape(id)}"]`)?.focus();
   });

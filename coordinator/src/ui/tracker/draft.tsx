@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useRef, useState } from "preact/hooks";
 import type { Fields } from "../../tracker/types";
 import { Icon } from "../icons";
-import { keepFocus } from "../menu";
+import { keepFocus, onVeil } from "../menu";
 import {
   Label,
   PRIORITY_NAMES,
@@ -56,7 +56,8 @@ export function Draft({ start }: { start: Partial<Fields> }) {
     if (!set.title.trim()) return title.current?.focus();
     if (busy.current) return;
     busy.current = true;
-    const [made] = await act([{ on: "item", set }]);
+    const away = (set.type === "idea" || set.type === "note") && state.view !== "ideas";
+    const [made] = await act([{ on: "item", set }], away ? "Kept in Ideas" : undefined);
     busy.current = false;
     if (!made) return;
     close();
@@ -81,7 +82,7 @@ export function Draft({ start }: { start: Partial<Fields> }) {
   const priority = item.priority ?? "none";
   const cycle = state.work?.cycles.find((c) => c.id === item.cycle);
   return (
-    <div class="veil shaded" onPointerDown={(e) => e.target === e.currentTarget && leave()}>
+    <div class="veil shaded" onMouseDown={(e) => onVeil(e, leave)}>
       <div
         class="draft"
         role="dialog"
@@ -134,9 +135,9 @@ export function Draft({ start }: { start: Partial<Fields> }) {
           <Chip
             name="Assignee"
             unset={!item.assignee}
-            onClick={field("assignee", "Assign to", assigneeOptions(item.assignee ?? ""))}
+            onClick={field("assignee", "Assignee", assigneeOptions(item.assignee ?? ""))}
           >
-            {item.assignee ? <Who name={item.assignee} /> : <Icon name="person" />}
+            {item.assignee ? <Who name={item.assignee} beside /> : <Icon name="person" />}
             {item.assignee ? whose(item.assignee) : "Assignee"}
           </Chip>
           <Chip name="Labels" unset={!labels.length} onClick={chooseLabels}>

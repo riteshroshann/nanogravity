@@ -6,6 +6,8 @@ import { current, put, type Shown, set, state } from "./store";
 const ROW = 40;
 /** however short, a bar can still be grabbed */
 const LEAST = 24;
+/** about how wide a letter on a bar is */
+const LETTER = 6;
 const ZOOMS = { Weeks: 26, Months: 9, Quarters: 3.4 } as const;
 type Zoom = keyof typeof ZOOMS;
 
@@ -62,7 +64,8 @@ export function Roadmap({ shown }: { shown: Shown }) {
   useLayoutEffect(() => {
     const box = scroller.current;
     if (!box) return;
-    const room = box.clientWidth - 260;
+    const names = box.querySelector<HTMLElement>(".roadmap-names")?.offsetWidth ?? 0;
+    const room = box.clientWidth - names;
     // from the first of the month nearest to a third before today, so its name isn't cut
     const before = Math.max(15, Math.round(room / 3 / px));
     const month = `${addDays(today, 15 - before).slice(0, 7)}-01`;
@@ -247,7 +250,7 @@ function Stretch({
   };
   return (
     <div
-      class={`stretch ${item.state} ${shift ? "moving" : ""} ${width < 64 ? "short" : ""}`}
+      class={`stretch ${item.state} ${shift ? "moving" : ""} ${width < Math.min(220, item.title.length * LETTER + 22) ? "short" : ""}`}
       style={{
         top: `${top + 7}px`,
         left: `${x(from)}px`,

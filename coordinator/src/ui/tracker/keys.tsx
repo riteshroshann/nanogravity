@@ -1,7 +1,8 @@
 import { type Item, STATES } from "../../tracker/types";
 import { Icon } from "../icons";
+import { rest } from "./fields";
 import { choose, itemOptions, pick } from "./picker";
-import { act, between, focusItem, put, set, state, undo, VIEW_NAMES, VIEWS } from "./store";
+import { act, between, focusItem, next, put, set, state, undo, VIEW_NAMES, VIEWS } from "./store";
 
 export const KEYS: [keys: string, does: string][] = [
   ["Ctrl K", "Find or do anything"],
@@ -51,7 +52,7 @@ const focused = (): HTMLElement | null =>
 
 /** the item a key is about: the one with focus, or else the one that is open */
 const target = (): Item | undefined => {
-  const id = focused()?.dataset.item ?? state.open;
+  const id = focused()?.dataset.item ?? next ?? state.open;
   return state.work?.items.find((i) => i.id === id);
 };
 
@@ -83,13 +84,16 @@ function step(key: string): void {
 /** moves an item among its neighbours, or to the column beside */
 function shift(item: Item, key: string): void {
   if (key === "ArrowLeft" || key === "ArrowRight") {
-    const next = STATES[STATES.indexOf(item.state) + (key === "ArrowRight" ? 1 : -1)];
+    const beside = STATES[STATES.indexOf(item.state) + (key === "ArrowRight" ? 1 : -1)];
     // off the board is no place to move to
-    if (next && !(next === "cancelled" && state.view === "board"))
-      void set([item], { state: next }).then(() => focusItem(item.id));
+    if (!beside || (beside === "cancelled" && state.view === "board")) return;
+    void set([item], { state: beside });
+    focusItem(item.id);
     return;
   }
-  const box = focused()?.closest("section, .tracker-page");
+  const box = (
+    focused() ?? document.querySelector(`[data-item="${CSS.escape(item.id)}"]`)
+  )?.closest("section, .tracker-page");
   // what is done stands by when it was, not by hand
   if (item.state === "done" && box?.matches(".column")) return;
   const ids = [...(box?.querySelectorAll<HTMLElement>("[data-item]") ?? [])].map(
@@ -98,7 +102,8 @@ function shift(item: Item, key: string): void {
   const list = ids.flatMap((id) => state.work?.items.find((i) => i.id === id) ?? []);
   const at = list.findIndex((i) => i.id === item.id) + (key === "ArrowDown" ? 1 : -1);
   if (at < 0 || at >= list.length) return;
-  void act(between(list, item, at, {})).then(() => focusItem(item.id));
+  void act(between(list, item, at, {}));
+  focusItem(item.id);
 }
 
 /** closes the item at the side, and goes back to where it was opened from */
@@ -115,9 +120,8 @@ export function remove(item: Item): void {
   );
   const at = ids.indexOf(item.id);
   if (state.open === item.id) put({ open: null });
-  void set([item], { removed: true }, `${item.key} is removed. Ctrl+Z brings it back.`).then(() =>
-    focusItem(ids[at + 1] ?? ids[at - 1]),
-  );
+  void set([item], { removed: true }, `${item.key} is removed. Ctrl+Z brings it back.`);
+  focusItem(ids[at + 1] ?? ids[at - 1]);
 }
 
 export function onKey(event: KeyboardEvent) {
@@ -125,7 +129,8 @@ export function onKey(event: KeyboardEvent) {
   const control = event.ctrlKey || event.metaKey;
   const from = event.target as HTMLElement;
   // a menu or a dialog has keys of its own, and nothing behind it moves
-  if (event.isComposing || state.help || state.draft || from.closest("[role=dialog]")) return;
+  if (event.isComposing || state.help || state.draft || state.pick || from.closest("[role=dialog]"))
+    return;
   const typing = from.matches("input, textarea, select");
   const plain = !control && !event.altKey;
   const does = (run: () => void) => {
@@ -136,7 +141,7 @@ export function onKey(event: KeyboardEvent) {
   if (control && !event.altKey && key.toLowerCase() === "k") return does(palette);
   if (control && !event.altKey && key.toLowerCase() === "f") return does(search);
   if (key === "Escape") {
-    if (typing) return from.blur();
+    if (typing) return rest(from);
     return state.open ? closeItem() : undefined;
   }
   if (typing) return;

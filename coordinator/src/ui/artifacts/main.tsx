@@ -4,7 +4,7 @@ import type { Overview, ProjectRow } from "../../artifacts/types";
 import { HUES } from "../../shared/marks";
 import { Icon } from "../icons";
 import { Menu } from "../menu";
-import { Toast } from "../toast";
+import { Toast, useToast } from "../toast";
 import { ask, attempt, connect, useAnswer } from "./api";
 import { Board } from "./board";
 import { Document, NewNote } from "./document";
@@ -122,18 +122,13 @@ function openNamed(name: string): void {
 
 function App() {
   const { project, tab, open, query } = usePlace();
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, tell] = useToast();
   const [connected, setConnected] = useState(false);
   const overview = useAnswer(() => ask.overview(), "overview");
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const search = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    connect((text) => {
-      clearTimeout(timer.current);
-      setToast(text);
-      timer.current = setTimeout(() => setToast(null), 5000);
-    }, openNamed);
+    connect(tell, openNamed);
     void attempt(ask.connected()).then((on) => setConnected(on ?? false));
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "f" && (event.ctrlKey || event.metaKey)) {

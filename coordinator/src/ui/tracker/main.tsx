@@ -1,12 +1,12 @@
 import { render } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { FIELDS } from "../../tracker/query";
 import { RULES, type Rule } from "../../tracker/types";
 import { ask, attempt, connect, onChange } from "../artifacts/api";
 import { Icon } from "../icons";
-import { keepFocus, Menu, Popover } from "../menu";
+import { keepFocus, Menu, onVeil, Popover } from "../menu";
 import { outside } from "../outside";
-import { Toast } from "../toast";
+import { Toast, useToast } from "../toast";
 import { NewButton, Nothing } from "./bits";
 import { Board } from "./board";
 import { Cycles } from "./cycles";
@@ -183,7 +183,7 @@ function Help() {
     before.current?.focus();
   };
   return (
-    <div class="veil shaded" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+    <div class="veil shaded" onMouseDown={(e) => onVeil(e, close)}>
       <div
         ref={box}
         class="help"
@@ -218,9 +218,17 @@ function Page({ shown }: { shown: Shown }) {
   const item = open ? shown.byId.get(open) : undefined;
   const empty = !work?.items.length && view === "board";
   const View = view === "board" ? null : PAGES[view];
+  const page = useRef<HTMLDivElement>(null);
+  // the panel takes room, and the card it is about shouldn't be what it covers
+  useLayoutEffect(() => {
+    if (item)
+      page.current
+        ?.querySelector(`.item-card[data-item="${CSS.escape(item.id)}"]`)
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [item?.id]);
   return (
     <div class="tracker-main">
-      <div class={view === "board" ? "board-scroll" : "scroller"} key={view}>
+      <div ref={page} class={view === "board" ? "board-scroll" : "scroller"} key={view}>
         {empty ? (
           <Nothing title="What are you working on?">
             <p>Add the first item, or ask Claude to plan it with you.</p>
@@ -286,18 +294,10 @@ function Body({ query }: { query: string }) {
 
 function App() {
   const { work, problem, pick, draft, help } = useStore();
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, tell] = useToast();
   const [ready, setReady] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
-    connect(
-      (text) => {
-        clearTimeout(timer.current);
-        setToast(text);
-        timer.current = setTimeout(() => setToast(null), 5000);
-      },
-      (open) => put({ open }),
-    );
+    connect(tell, (open) => put({ open }));
     // a link in an item leads to a file in its project, whatever else it says
     outside.openFile = (link) => {
       const file = link.replace(/(?::|#L)\d+$/, "").replaceAll("%20", " ");

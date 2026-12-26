@@ -1,8 +1,17 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { currentCycle, type Item, PRIORITIES, STATES, TYPES } from "../../tracker/types";
+import {
+  currentCycle,
+  dayOf,
+  type Item,
+  MOST_LABELS,
+  PRIORITIES,
+  STATES,
+  TYPES,
+} from "../../tracker/types";
+import { say } from "../artifacts/api";
 import { Icon } from "../icons";
-import { keepFocus, place } from "../menu";
+import { keepFocus, onVeil, place } from "../menu";
 import {
   LabelDot,
   PRIORITY_NAMES,
@@ -33,6 +42,10 @@ export interface Pick {
   /** what typing something new does, if anything, and how to show it from then on */
   make?: (text: string) => Option;
   choose: (id: string, on: boolean) => void;
+  /** no more than this many of them */
+  most?: number;
+  /** the item it is about; when that goes, so does this */
+  about?: string;
   /** opens beside this, or in the middle */
   from?: DOMRect;
 }
@@ -46,7 +59,7 @@ const MOST = 200;
 
 /** one searchable list for every choice there is */
 export function Picker({ pick }: { pick: Pick }) {
-  const { title, many, make, choose, from } = pick;
+  const { title, many, most = Number.POSITIVE_INFINITY, make, choose, from } = pick;
   const [made, setMade] = useState<Option[]>([]);
   const options = [...pick.options, ...made];
   const [text, setText] = useState("");
@@ -71,8 +84,11 @@ export function Picker({ pick }: { pick: Pick }) {
     put({ pick: null });
     before.current?.focus();
   };
+  const isOn = (option: Option) => flipped[option.id] ?? option.on ?? false;
   const run = (index: number) => {
     const option = found[index];
+    if (!(option && isOn(option)) && many && options.filter(isOn).length >= most)
+      return say(`There is room for ${most}. Take one off first.`);
     if (!option) {
       if (!makes || !make) return;
       const option = make(text.trim());
@@ -82,7 +98,7 @@ export function Picker({ pick }: { pick: Pick }) {
       setText("");
       return;
     }
-    const on = !(flipped[option.id] ?? option.on ?? false);
+    const on = !isOn(option);
     if (!many) close();
     else setFlipped({ ...flipped, [option.id]: on });
     choose(option.id, on);
@@ -98,7 +114,7 @@ export function Picker({ pick }: { pick: Pick }) {
   }, [at]);
 
   return (
-    <div class="veil" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+    <div class={`veil ${from ? "" : "shaded"}`} onMouseDown={(e) => onVeil(e, close)}>
       <div
         ref={box}
         class={`choices ${from ? "" : "middle"}`}
@@ -155,15 +171,21 @@ export function Picker({ pick }: { pick: Pick }) {
               id={`option-${i}`}
               role="option"
               tabIndex={-1}
-              aria-selected={flipped[option.id] ?? option.on ?? false}
+              aria-selected={isOn(option)}
               class={`choice ${i === at ? "aimed" : ""}`}
+              // the field keeps the focus, so typing goes on searching
+              onMouseDown={(event) => event.preventDefault()}
               onPointerMove={() => at !== i && setAt(i)}
               onClick={() => run(i)}
             >
-              {marked && <span class="choice-mark">{option.mark}</span>}
+              {marked && (
+                <span class="choice-mark" aria-hidden="true">
+                  {option.mark}
+                </span>
+              )}
               <span class="clip">{option.label}</span>
               {option.hint && <span class="hint">{option.hint}</span>}
-              {(flipped[option.id] ?? option.on) && <Icon name="check" size={14} />}
+              {isOn(option) && <Icon name="check" size={14} />}
             </div>
           ))}
           {makes && (
@@ -173,6 +195,7 @@ export function Picker({ pick }: { pick: Pick }) {
               tabIndex={-1}
               aria-selected={false}
               class={`choice ${at === found.length ? "aimed" : ""}`}
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => run(found.length)}
             >
               <span class="choice-mark">
@@ -218,9 +241,13 @@ export const itemOptions = (items: Item[], on: string[] = []): Option[] =>
 export const cycleOptions = (on?: string | null): Option[] => {
   const cycles = state.work?.cycles ?? [];
   const now = currentCycle(cycles)?.id;
+  const today = dayOf();
+  // now, then what comes, then what was
+  const over = cycles.filter((c) => c.end < today).toReversed();
+  const ahead = cycles.filter((c) => c.end >= today);
   return [
     { id: "", label: "No cycle", mark: <Icon name="cycle" />, on: !on },
-    ...cycles.toReversed().map((c) => ({
+    ...[...ahead, ...over].map((c) => ({
       id: c.id,
       label: c.name,
       mark: <Icon name="cycle" />,
@@ -233,7 +260,7 @@ export const assigneeOptions = (on: string): Option[] => {
   const known = new Set(["you", "claude", ...(state.work?.items ?? []).map((i) => i.assignee)]);
   known.delete("");
   return [
-    { id: "", label: "Nobody", mark: <Icon name="person" />, on: !on },
+    { id: "", label: "No assignee", mark: <Icon name="person" />, on: !on },
     ...[...known].map((name) => ({
       id: name,
       label: whose(name),
@@ -252,13 +279,17 @@ export function choose(item: Item, field: Choice, from?: DOMRect): void {
       title,
       options,
       from,
-      choose: (id) => void set([item], { [field]: id || empty }).then(() => focusItem(item.id)),
+      about: item.id,
+      choose: (id) => {
+        void set([item], { [field]: id || empty });
+        focusItem(item.id);
+      },
     });
-  if (field === "state") one("Set state", stateOptions(item.state));
-  if (field === "priority") one("Set priority", priorityOptions(item.priority));
-  if (field === "type") one("Change type", typeOptions(item.type));
-  if (field === "assignee") one("Assign to", assigneeOptions(item.assignee));
-  if (field === "cycle") one("Move to cycle", cycleOptions(item.cycle), null);
+  if (field === "state") one("State", stateOptions(item.state));
+  if (field === "priority") one("Priority", priorityOptions(item.priority));
+  if (field === "type") one("Type", typeOptions(item.type));
+  if (field === "assignee") one("Assignee", assigneeOptions(item.assignee));
+  if (field === "cycle") one("Cycle", cycleOptions(item.cycle), null);
   if (field === "labels")
     pickLabels(
       item.labels,
@@ -267,6 +298,7 @@ export function choose(item: Item, field: Choice, from?: DOMRect): void {
         if (now) void set([now], { labels: change(now.labels) });
       },
       from,
+      item.id,
     );
 }
 
@@ -281,6 +313,7 @@ export function pickLabels(
   now: string[],
   change: (edit: (labels: string[]) => string[]) => void,
   from?: DOMRect,
+  about?: string,
 ): void {
   const option = (l: string): Option => ({
     id: l,
@@ -291,7 +324,9 @@ export function pickLabels(
   pick({
     title: "Labels",
     many: true,
+    most: MOST_LABELS,
     from,
+    about,
     options: [...new Set([...labelsOf(state.work?.items ?? []), ...now])].map(option),
     choose: (l, on) => change(toggled(l, on)),
     make: (l) => {

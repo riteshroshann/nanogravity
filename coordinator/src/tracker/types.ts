@@ -1,6 +1,8 @@
 export const STATES = ["backlog", "todo", "doing", "review", "done", "cancelled"] as const;
 export type State = (typeof STATES)[number];
 export const TYPES = ["task", "bug", "epic", "idea", "note"] as const;
+/** as many as anyone could read on one item */
+export const MOST_LABELS = 30;
 export type Type = (typeof TYPES)[number];
 export const PRIORITIES = ["none", "low", "medium", "high", "urgent"] as const;
 export type Priority = (typeof PRIORITIES)[number];

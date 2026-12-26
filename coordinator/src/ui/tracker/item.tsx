@@ -28,7 +28,7 @@ import {
   Who,
 } from "./bits";
 import { QuickAdd } from "./board";
-import { Day, Settled, useFocus, words } from "./fields";
+import { Day, rest, Settled, useFocus, words } from "./fields";
 import { closeItem, remove } from "./keys";
 import { beside, choose, itemOptions, pick, toggled } from "./picker";
 import { act, current, put, type Shown, set, state } from "./store";
@@ -156,8 +156,16 @@ function Title({ item }: { item: Item }) {
   }, [item.title]);
   const save = (field: HTMLTextAreaElement) => {
     const title = field.value.replace(/\s+/g, " ").trim();
-    if (title && title !== opened.current) void set([item], { title });
-    else field.value = item.title;
+    const theirs = current(item.id)?.title ?? item.title;
+    if (!title || title === opened.current) field.value = theirs;
+    else if (title !== theirs)
+      void set(
+        [item],
+        { title },
+        theirs === opened.current
+          ? undefined
+          : `Someone else had just called it “${theirs}”. Ctrl+Z brings that back.`,
+      );
   };
   return (
     <textarea
@@ -178,7 +186,7 @@ function Title({ item }: { item: Item }) {
         if (event.key !== "Enter" && event.key !== "Escape") return;
         event.preventDefault();
         event.stopPropagation();
-        event.currentTarget.blur();
+        rest(event.currentTarget);
       }}
     />
   );
@@ -239,7 +247,7 @@ function Editor({ item, opened, onDone }: { item: Item; opened: string; onDone: 
         if (event.key !== "Escape" && !(event.key === "Enter" && (event.ctrlKey || event.metaKey)))
           return;
         event.stopPropagation();
-        event.currentTarget.blur();
+        rest(event.currentTarget);
       }}
     />
   );
@@ -349,7 +357,7 @@ function Fields({ item, shown }: { item: Item; shown: Shown }) {
         "Assignee",
         item.assignee ? (
           <>
-            <Who name={item.assignee} /> {who(item.assignee)}
+            <Who name={item.assignee} beside /> {who(item.assignee)}
           </>
         ) : (
           <Unset icon="person" />
@@ -405,6 +413,7 @@ function Fields({ item, shown }: { item: Item; shown: Shown }) {
           type="button"
           role="switch"
           aria-checked={item.gate}
+          aria-label="Only you finish it"
           title="Agents take it as far as review, and you finish it"
           onClick={() => void set([item], { gate: !item.gate })}
         >
@@ -454,6 +463,7 @@ function Ties({ item, shown }: { item: Item; shown: Shown }) {
   ];
   const tie = (field: "blockedBy" | "related", title: string, from: DOMRect) => {
     pick({
+      about: item.id,
       title,
       many: true,
       from,
@@ -464,11 +474,11 @@ function Ties({ item, shown }: { item: Item; shown: Shown }) {
       },
     });
   };
-  const list = (title: string, items: Item[], remove?: (i: Item) => void) =>
+  const list = (title: string, items: Item[], untie?: (i: Item) => void) =>
     items.length > 0 && (
       <Section title={title}>
         {items.map((i) => (
-          <Line key={i.id} item={i} onRemove={remove && (() => remove(i))} />
+          <Line key={i.id} item={i} onRemove={untie && (() => untie(i))} />
         ))}
       </Section>
     );
@@ -489,6 +499,7 @@ function Ties({ item, shown }: { item: Item; shown: Shown }) {
           class="quick-add"
           onClick={(e) =>
             pick({
+              about: item.id,
               title: "Part of",
               from: beside(e),
               options: [
@@ -523,6 +534,7 @@ function Ties({ item, shown }: { item: Item; shown: Shown }) {
 function Links({ item }: { item: Item }) {
   const [adding, setAdding] = useState(false);
   const field = useFocus<HTMLInputElement>(adding);
+  const mine = `link ${item.id}`;
   const opener = useRef<HTMLButtonElement>(null);
   const done = () => {
     setAdding(false);
@@ -576,6 +588,8 @@ function Links({ item }: { item: Item }) {
           ref={field}
           placeholder="https://… or src/file.ts"
           aria-label="Web address or file"
+          defaultValue={words.get(mine)}
+          onInput={(event) => words.set(mine, event.currentTarget.value)}
           onBlur={() => setAdding(false)}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
@@ -584,6 +598,7 @@ function Links({ item }: { item: Item }) {
             }
             const to = event.currentTarget.value.trim();
             if (event.key !== "Enter" || !to) return;
+            words.delete(mine);
             done();
             void set([item], { links: [...item.links, { title: "", to }] });
           }}

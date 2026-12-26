@@ -17,12 +17,19 @@ export function place(layer: HTMLElement, anchor: DOMRect, align: "start" | "end
   const left = align === "end" ? anchor.right - box.width : anchor.left;
   const below = anchor.bottom + 6;
   const fits = below + box.height <= window.innerHeight - 8 || anchor.top < window.innerHeight / 3;
-  layer.style.left = `${Math.max(8, Math.min(left, window.innerWidth - box.width - 8))}px`;
+  layer.style.left = `${Math.max(12, Math.min(left, window.innerWidth - box.width - 12))}px`;
   // held by the edge nearest the button, so it can change height without coming loose
   layer.style.top = fits ? `${below}px` : "auto";
   layer.style.bottom = fits ? "auto" : `${window.innerHeight - anchor.top + 6}px`;
   layer.style.maxHeight = `${(fits ? window.innerHeight - below : anchor.top - 6) - 8}px`;
   layer.style.transformOrigin = `${align === "end" ? "right" : "left"} ${fits ? "top" : "bottom"}`;
+}
+
+/** a press beside a dialog closes it, and doesn't take the focus it gives back */
+export function onVeil(event: MouseEvent, close: () => void): void {
+  if (event.target !== event.currentTarget) return;
+  event.preventDefault();
+  close();
 }
 
 /** Tab stays inside a dialog for as long as it is open */
@@ -32,9 +39,9 @@ export function keepFocus(event: KeyboardEvent): void {
   const stops = [
     ...box.querySelectorAll<HTMLElement>("button:not(:disabled), input, textarea, [tabindex='0']"),
   ];
-  if (!stops.length) event.preventDefault();
-  const last = event.shiftKey ? stops[0] : stops.at(-1);
-  if (stops.length && document.activeElement !== last && document.activeElement !== box) return;
+  const at = stops.indexOf(document.activeElement as HTMLElement);
+  // from the middle the browser finds the way; from an end, or from what is no stop, it is told
+  if (at >= 0 && at !== (event.shiftKey ? 0 : stops.length - 1)) return;
   event.preventDefault();
   (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
 }
@@ -61,11 +68,10 @@ export function Popover({ label, trigger, class: extra, align = "start", childre
       const target = event.target as Node;
       if (!layer.current?.contains(target) && !button.current?.contains(target)) setOpen(false);
     };
-    window.addEventListener("pointerdown", outside);
-    window.addEventListener("blur", outside);
+    for (const name of ["pointerdown", "focusin", "blur"]) window.addEventListener(name, outside);
     return () => {
-      window.removeEventListener("pointerdown", outside);
-      window.removeEventListener("blur", outside);
+      for (const name of ["pointerdown", "focusin", "blur"])
+        window.removeEventListener(name, outside);
     };
   }, [open]);
 

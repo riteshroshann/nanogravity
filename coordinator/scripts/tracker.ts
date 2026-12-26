@@ -410,6 +410,122 @@ async function walk(): Promise<void> {
     },
     () => true,
   );
+  const agent = async (set: Partial<Fields>, title = "Pick a font for the altimeter") => {
+    const target = find(title)?.id;
+    at.views.trackers.of(at.id).agent("claude", [{ on: "item", target, set }]);
+    await page.evaluate(() => window.postMessage({ changed: true }, "*"));
+    await page.waitForTimeout(120);
+  };
+  const focusOn = (selector: string) =>
+    page.evaluate((s) => Boolean(document.activeElement?.matches(s)), selector);
+  const says = async (what: string, right: Promise<boolean>) =>
+    (await right) || problems.push(`walk: ${what}`);
+  const FONT = "Pick a font for the altimeter";
+  const font = () => find(FONT);
+  await step(
+    "three changes and two undos, faster than they are saved",
+    async () => {
+      await page.keyboard.press("1");
+      await card(page, FONT).focus();
+      for (const word of ["low", "medium", "high"]) {
+        await page.keyboard.press("p");
+        await page.keyboard.type(word);
+        await page.keyboard.press("Enter");
+      }
+      await page.keyboard.press("Control+z");
+      await page.keyboard.press("Control+z");
+      await page.waitForTimeout(250);
+    },
+    () => font()?.priority === "low",
+  );
+  await step(
+    "two steps to the right at once",
+    async () => {
+      await card(page, FONT).focus();
+      await page.keyboard.press("Alt+ArrowRight");
+      await page.keyboard.press("Alt+ArrowRight");
+    },
+    () => font()?.state === "doing",
+  );
+  await step(
+    "a list of choices keeps the keys to itself",
+    async () => {
+      await card(page, FONT).focus();
+      await page.keyboard.press("l");
+      await page.getByRole("option", { name: "physics" }).click();
+      await says("the search field lost the focus", focusOn("[role=combobox]"));
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("3");
+      await says("a key went past the list", page.locator(".choices").isVisible());
+      await page.mouse.click(5, 400);
+      await says("the card didn't get the focus back", focusOn("[data-item]"));
+    },
+    () => font()?.labels.includes("physics"),
+  );
+  await step(
+    "a field left alone keeps what an agent wrote",
+    async () => {
+      await card(page, FONT).click();
+      await page.getByLabel("Estimate").focus();
+      await agent({ estimate: 8 });
+      await page.getByLabel("Comment", { exact: true }).focus();
+      await page.waitForTimeout(150);
+      if ((await page.getByLabel("Estimate").inputValue()) !== "8")
+        problems.push("walk: the agent's estimate doesn't show");
+    },
+    () => font()?.estimate === 8,
+  );
+  await step(
+    "Escape goes from a field to the item, and then closes it",
+    async () => {
+      await page.locator(".detail-title").focus();
+      await page.keyboard.press("Escape");
+      await says("the item didn't get the focus", focusOn(".detail"));
+      await page.getByLabel("Add a link").click();
+      await page.keyboard.type("https://exam");
+      await page.getByLabel("Comment", { exact: true }).focus();
+      await page.getByLabel("Add a link").click();
+      const kept = await page.getByLabel("Web address or file").inputValue();
+      if (kept !== "https://exam") problems.push("walk: half a link was thrown away");
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "More", exact: true }).click();
+      await page.getByLabel("Close", { exact: true }).focus();
+      await says("a menu stayed open behind", page.locator(".popover").isHidden());
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(60);
+      await says("the item stayed open", page.locator(".detail").isHidden());
+    },
+    () => true,
+  );
+  await step(
+    "an idea added from the board says where it went",
+    async () => {
+      await page.keyboard.press("c");
+      await page.keyboard.type("Kites that hum");
+      await page.locator(".draft .chip", { hasText: "Task" }).click();
+      await page.keyboard.type("idea");
+      await page.keyboard.press("Enter");
+      await page.locator(".draft-title").focus();
+      await page.keyboard.press("Enter");
+      await page.waitForSelector(".toast.on:text('Kept in Ideas')");
+    },
+    () => find("Kites that hum")?.type === "idea",
+  );
+  await step(
+    "a list closes when its item is gone, and a search can find nothing",
+    async () => {
+      await card(page, FONT).focus();
+      await page.keyboard.press("s");
+      at.views.trackers
+        .of(at.id)
+        .change([{ on: "item", target: font()?.id, set: { removed: true } }]);
+      await page.evaluate(() => window.postMessage({ changed: true }, "*"));
+      await page.waitForSelector(".choices", { state: "detached" });
+      await page.getByLabel("Search", { exact: true }).fill("zeppelin");
+      await page.waitForSelector("text=Nothing matches");
+    },
+    () => !font(),
+  );
   await page.close();
   at.memory.close();
 }

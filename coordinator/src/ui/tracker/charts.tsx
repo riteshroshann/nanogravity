@@ -6,7 +6,15 @@ import { dayName } from "./bits";
 const W = 720;
 
 /** a line of what is left against an even pace */
-export function Burndown({ cycle, days }: { cycle: Cycle; days: { day: string; left: number }[] }) {
+export function Burndown({
+  cycle,
+  days,
+  unit,
+}: {
+  cycle: Cycle;
+  days: { day: string; left: number }[];
+  unit: string;
+}) {
   const [at, setAt] = useState<number | null>(null);
   const H = 120;
   const length = Math.max(1, daysBetween(cycle.start, cycle.end));
@@ -19,7 +27,10 @@ export function Burndown({ cycle, days }: { cycle: Cycle; days: { day: string; l
   return (
     <figure class="chart">
       <figcaption>
-        <strong>{shown?.left ?? 0} left</strong>
+        <strong>
+          {shown?.left ?? 0}
+          {unit} left
+        </strong>
         <span class="muted"> {at === null ? "today" : shown && dayName(shown.day)}</span>
         <span class="legend">
           <i class="ideal" /> Even pace

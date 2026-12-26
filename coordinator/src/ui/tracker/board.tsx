@@ -2,9 +2,9 @@ import { useState } from "preact/hooks";
 import type { Fields, Item, State } from "../../tracker/types";
 import { isWork } from "../../tracker/types";
 import { Icon } from "../icons";
-import { Facts, Heard, PriorityMark, STATE_NAMES, StateMark, Who } from "./bits";
+import { Facts, Heard, Nothing, PriorityMark, STATE_NAMES, StateMark, Who } from "./bits";
 import { useDraggable, useZone } from "./drag";
-import { useFocus } from "./fields";
+import { useFocus, words } from "./fields";
 import { put, type Shown, send, state } from "./store";
 
 const COLUMNS: State[] = ["backlog", "todo", "doing", "review", "done"];
@@ -12,6 +12,8 @@ const COLUMNS: State[] = ["backlog", "todo", "doing", "review", "done"];
 const SHOWN = 40;
 
 export function Board({ shown }: { shown: Shown }) {
+  if (state.query && !shown.items.some((i) => COLUMNS.includes(i.state) && isWork(i)))
+    return <Nothing title="Nothing matches" />;
   return (
     <div class="columns">
       {COLUMNS.map((column) => (
@@ -86,11 +88,13 @@ function Card({ item, shown }: { item: Item; shown: Shown }) {
 
 /** a line to type in; it stays, so several can be added in a row */
 export function QuickAdd({ fields, label = "Add" }: { fields: Partial<Fields>; label?: string }) {
-  const [open, setOpen] = useState(false);
-  const input = useFocus<HTMLInputElement>(open);
-  if (!open)
+  const [at, setAt] = useState<"shut" | "open" | "left">("shut");
+  const input = useFocus<HTMLInputElement>(at === "open");
+  const opener = useFocus<HTMLButtonElement>(at === "left");
+  const mine = `add ${JSON.stringify(fields)}`;
+  if (at !== "open")
     return (
-      <button type="button" class="quick-add" onClick={() => setOpen(true)}>
+      <button type="button" class="quick-add" ref={opener} onClick={() => setAt("open")}>
         <Icon name="plus" size={14} />
         {label}
       </button>
@@ -103,12 +107,20 @@ export function QuickAdd({ fields, label = "Add" }: { fields: Partial<Fields>; l
       maxLength={300}
       placeholder="What needs doing?"
       aria-label={label}
-      onBlur={(event) => !event.currentTarget.value.trim() && setOpen(false)}
+      defaultValue={words.get(mine)}
+      onInput={(event) => words.set(mine, event.currentTarget.value)}
+      onBlur={(event) => !event.currentTarget.value.trim() && setAt("shut")}
       onKeyDown={(event) => {
         const field = event.currentTarget;
-        if (event.key === "Escape") setOpen(false);
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          setAt("left");
+        }
         if (event.key !== "Enter" || event.isComposing || !field.value.trim()) return;
-        void send(field, { on: "item", set: { ...fields, title: field.value } });
+        words.delete(mine);
+        void send(field, { on: "item", set: { ...fields, title: field.value } }).then(
+          () => field.value && words.set(mine, field.value),
+        );
       }}
     />
   );

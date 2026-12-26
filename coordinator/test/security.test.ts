@@ -967,6 +967,18 @@ describe("what one project says to another", () => {
 });
 
 describe("a tracker that says who", () => {
+  test("a link on an item leads to a file of its own project, or nowhere", () => {
+    const { vault, views, folder } = world();
+    const mine = folder("mine");
+    fs.writeFileSync(path.join(folder("other"), "plan.md"), "canary");
+    fs.writeFileSync(path.join(mine, "plan.md"), "ours");
+    const id = vault.resolve(mine);
+    expect(views.trackers.locate(id, "plan.md")).toBe(path.join(mine, "plan.md"));
+    const away = path.relative(mine, path.join(folder("other"), "plan.md"));
+    for (const to of [away, path.join(folder("other"), "plan.md"), "//host/share/x", ".git/config"])
+      expect(views.trackers.locate(id, to)).toBeNull();
+  });
+
   let n = 0;
   const open = () => new Tracker(path.join(base, `who-${n++}.jsonl`), () => "demo");
   const write = (tracker: Tracker, by: string, on: string, target: string, set: object) => {
@@ -1078,6 +1090,8 @@ describe("the tools agents get", () => {
 
   test("plan, tie and move work, and nothing in it speaks for you", async () => {
     const { ask, tracker, client, memory, id } = await start();
+    await ask("save_cycle", { name: "current", goal: "Nowhere" });
+    expect(tracker.sync().allCycles()).toEqual([]);
     await ask("save_cycle", { name: "First", start: dayOf(), end: addDays(dayOf(), 13) });
     await ask("save_cycle", { name: "current", goal: "Fly" });
     expect(tracker.sync().allCycles()).toMatchObject([{ name: "First", goal: "Fly" }]);

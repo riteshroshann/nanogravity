@@ -272,6 +272,12 @@ body.vscode-dark .priority-mark.urgent path {
   text-align: right;
 }
 
+/* sums with a word after them, one under the other */
+.under-way .share,
+.group > header .share {
+  min-width: 92px;
+}
+
 .part-of {
   color: var(--muted);
 }
@@ -320,6 +326,24 @@ body.vscode-dark .priority-mark.urgent path {
   min-height: 0;
   padding: 2px 8px 8px;
   overflow: hidden auto;
+  /* fades where there is more below, and only there */
+  mask-image: linear-gradient(to top, transparent, #000 var(--more));
+  animation: more linear;
+  animation-timeline: scroll(self);
+}
+@property --more {
+  inherits: false;
+  initial-value: 0;
+  syntax: "<length>";
+}
+@keyframes more {
+  0%,
+  92% {
+    --more: 28px;
+  }
+  to {
+    --more: 0;
+  }
 }
 .column > .quick-add {
   margin: 0 8px 8px;
@@ -695,6 +719,7 @@ body.vscode-dark .priority-mark.urgent path {
   border-radius: 3px;
 }
 .legend i.ideal {
+  width: 18px;
   height: 0;
   border-top: 2px dashed color-mix(in srgb, var(--fg) 45%, transparent);
   border-radius: 0;
@@ -965,7 +990,7 @@ body.vscode-dark .priority-mark.urgent path {
   height: 26px;
   padding: 0 10px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--fg) 20%, var(--bg));
+  background: color-mix(in srgb, var(--fg) 30%, var(--bg));
   color: var(--fg);
   font-size: 13px;
   cursor: grab;
@@ -992,11 +1017,13 @@ body.vscode-dark .priority-mark.urgent path {
   position: sticky;
   left: 270px;
 }
-/* a day or two is too short to write on */
+/* too short to write on */
 .stretch.short .clip {
   position: absolute;
-  left: calc(100% + 16px);
+  left: calc(100% + 12px);
+  padding: 0 4px;
   overflow: visible;
+  background: var(--bg);
 }
 .stretch.moving {
   z-index: 1;
@@ -1005,7 +1032,7 @@ body.vscode-dark .priority-mark.urgent path {
 }
 /* darkest where the work is */
 .stretch:is(.backlog, .todo, .done) {
-  background: color-mix(in srgb, var(--fg) 10%, var(--bg));
+  background: color-mix(in srgb, var(--fg) 17%, var(--bg));
 }
 .give-dates {
   position: absolute;
@@ -1014,6 +1041,7 @@ body.vscode-dark .priority-mark.urgent path {
   padding: 0 10px;
   border: 1px dashed color-mix(in srgb, var(--fg) 30%, transparent);
   border-radius: 8px;
+  background: var(--bg);
   color: var(--muted);
   font-size: 13px;
   white-space: nowrap;
@@ -1621,13 +1649,19 @@ body.vscode-dark .priority-mark.urgent path {
   }
   .roadmap-corner,
   .roadmap-names {
-    width: 150px;
+    width: 200px;
+  }
+  .roadmap-names button {
+    padding: 0 8px 0 16px;
+  }
+  .roadmap-names button.part {
+    padding-left: 26px;
   }
   .roadmap-dates b {
-    left: 158px;
+    left: 208px;
   }
   .stretch .clip {
-    left: 160px;
+    left: 210px;
   }
   .figures {
     grid-template-columns: repeat(3, 1fr);

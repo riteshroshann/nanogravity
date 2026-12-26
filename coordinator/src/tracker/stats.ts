@@ -3,6 +3,9 @@ import { addDays, type Cycle, dayOf, daysBetween, type Item, isFinished, isWork 
 /** what an item counts for in a cycle; one without an estimate still counts */
 const weight = (item: Item): number => item.estimate ?? 1;
 
+/** the word after a sum of them, once anything has an estimate */
+export const unit = (items: Item[]): string => (items.some((i) => i.estimate) ? " points" : "");
+
 export interface Progress {
   done: number;
   total: number;

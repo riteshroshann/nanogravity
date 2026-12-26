@@ -6,6 +6,13 @@ import { dayName } from "./bits";
 /** what is being written and not sent yet, by where, so closing something never costs any words */
 export const words = new Map<string, string>();
 
+/** done with a field: the item it is part of has the focus next, so its keys go on working */
+export function rest(field: HTMLElement): void {
+  const panel = field.closest<HTMLElement>(".detail");
+  if (panel) panel.focus();
+  else field.blur();
+}
+
 /** takes the focus the moment it appears, so not one key is lost, and only then */
 export function useFocus<T extends HTMLElement>(shown: unknown = true): RefObject<T | null> {
   const ref = useRef<T>(null);
@@ -15,27 +22,34 @@ export function useFocus<T extends HTMLElement>(shown: unknown = true): RefObjec
   return ref;
 }
 
-/** says what was typed once the field is left, never halfway; Escape takes it back */
+/** says what was typed once the field is left, never halfway; the first Escape takes it back */
 function useSettled(value: string, settle: (value: string) => void) {
   const ref = useRef<HTMLInputElement>(null);
+  /** what the field was given, to tell what was typed from what has changed elsewhere since */
+  const given = useRef(value);
+  const reset = () => {
+    if (ref.current) ref.current.value = value;
+    given.current = value;
+  };
   useEffect(() => {
-    if (ref.current && ref.current !== document.activeElement) ref.current.value = value;
+    if (ref.current !== document.activeElement) reset();
   }, [value]);
   const leave = () => {
     const field = ref.current;
-    if (!field || field.value === value) return;
+    if (!field) return;
     const { badInput, valueMissing, patternMismatch, rangeOverflow } = field.validity;
-    if (badInput || valueMissing || patternMismatch || rangeOverflow) field.value = value;
-    else settle(field.value);
+    if (badInput || valueMissing || patternMismatch || rangeOverflow) return reset();
+    if (field.value === given.current) return reset();
+    given.current = field.value;
+    settle(field.value);
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const field = ref.current;
     if (!field || event.isComposing) return;
     if (event.key === "Enter") leave();
-    if (event.key !== "Escape") return;
+    if (event.key !== "Escape" || field.value === given.current) return;
     event.stopPropagation();
-    field.value = value;
-    field.blur();
+    reset();
   };
   return { ref, leave, onKeyDown };
 }

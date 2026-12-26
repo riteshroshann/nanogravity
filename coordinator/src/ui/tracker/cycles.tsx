@@ -1,5 +1,5 @@
 import { useRef, useState } from "preact/hooks";
-import { burndown, progress } from "../../tracker/stats";
+import { burndown, progress, unit } from "../../tracker/stats";
 import { addDays, type Cycle, currentCycle, dayOf, daysBetween, isWork } from "../../tracker/types";
 import { Menu } from "../menu";
 import { Bar, dayName, Nothing } from "./bits";
@@ -43,7 +43,7 @@ export function Cycles({ shown }: { shown: Shown }) {
           total > 0 && (
             <div class="cycle-now">
               {cycle.goal && <p>{cycle.goal}</p>}
-              <Burndown cycle={cycle} days={burndown(cycle, everything, today)} />
+              <Burndown cycle={cycle} days={burndown(cycle, everything, today)} unit={unit(mine)} />
             </div>
           )
         }
@@ -51,10 +51,15 @@ export function Cycles({ shown }: { shown: Shown }) {
           <>
             <span class="muted small">{about(cycle, today)}</span>
             <span class="spacer" />
-            <Bar done={done} total={total} label={`${cycle.name}, done`} />
-            <span class="muted small share">
-              {done} of {total}
-            </span>
+            {total > 0 && (
+              <>
+                <Bar done={done} total={total} label={`${cycle.name}, done`} />
+                <span class="muted small share">
+                  {done} of {total}
+                  {unit(mine)}
+                </span>
+              </>
+            )}
             <Menu
               label={`Options for ${cycle.name}`}
               align="end"

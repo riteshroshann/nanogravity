@@ -206,6 +206,7 @@ export function addTools(
       const tracker = trackers.of(here());
       // "current" is how to find one, not what to call it
       const known = cycleOf(tracker, name);
+      if (!known && name === "current") throw new Error("No cycle is under way. Give it a name.");
       tracker.agent(agent(), [{ on: "cycle", target: known, set: known ? set : { name, ...set } }]);
       return say(`Saved ${name}.`);
     },
