@@ -1,6 +1,8 @@
 // Title bar buttons that extensions can't add here: open a folder in a new
-// window, and flip between the light theme and Glacier OLED. Each button
-// presses a keybinding from keybindings.json, which runs the real command.
+// window, flip between the light theme and Glacier OLED, open Artifacts, and choose
+// the pet.
+// Each presses a keybinding (keybindings.json, or the Coordinator extension's
+// own for the last two), which runs the real command.
 (() => {
   const SVG = 'http://www.w3.org/2000/svg';
   const STROKE = { fill: 'none', stroke: 'currentColor', 'stroke-width': 1.25,
@@ -47,10 +49,10 @@
     return svg;
   }
 
-  function press({ key, keyCode }) {
+  function press({ key, keyCode, shift = true }) {
     const target = document.activeElement || document.body;
     const ev = new KeyboardEvent('keydown', {
-      key, code: key, ctrlKey: true, shiftKey: true, altKey: true,
+      key, code: key, ctrlKey: true, shiftKey: shift, altKey: true,
       bubbles: true, cancelable: true,
     });
     // windows resolves keybindings from keyCode, which the constructor can't set
@@ -58,6 +60,8 @@
     Object.defineProperty(ev, 'which', { get: () => keyCode });
     target.dispatchEvent(ev);
   }
+
+  const run = (spec, button) => (spec.open ? spec.open(button) : press(spec));
 
   function makeButton(spec) {
     const li = document.createElement('li');
@@ -72,9 +76,9 @@
     for (const icon of spec.icons) a.appendChild(makeIcon(icon));
     // keep focus where it is so the shortcut lands in the workbench
     a.addEventListener('mousedown', e => e.preventDefault());
-    a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); press(spec); });
+    a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); run(spec, a); });
     a.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(spec); }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); run(spec, a); }
     });
     li.appendChild(a);
     return li;
@@ -86,10 +90,184 @@
       : document.querySelector('.part.titlebar .titlebar-right .action-toolbar-container .actions-container');
     if (!bar) return;
     for (const spec of BUTTONS) {
+      if (spec.hidden) continue;
       if (!bar.querySelector('.' + spec.id)) bar.appendChild(makeButton(spec));
     }
   }
 
+  // the pet: who it is and what it does, for every Claude chat and Coordinator.
+  // the extension keeps the choice as a picture, since pictures are all this page may load:
+  // its width says who, its height says how
+  const ANIMALS = ['White wolf', 'Gray wolf', 'Corgi', 'Fox', 'None'];
+  const FILES = ['snow', 'wolf', 'corgi', 'fox'];
+  const HABITS = ['Follows the work', 'Calm', 'Playful', 'Asleep'];
+  const home = globalThis.vscode?.context?.configuration?.()?.homeDir;
+  const picture = name => `vscode-file://vscode-app/${encodeURI(home.replace(/\\/g, '/')).replace(/^\//, '')}/.coordinator/pets/${name}`;
+
+  const pet = {
+    id: 'ag-pet',
+    label: 'Pet',
+    hidden: true, // until the extension is there
+    icons: [{ cls: 'ag-icon', shapes: [
+      { d: 'M8 7.6c-1.9 0-3.9 2.1-3.9 3.9 0 1.1.8 1.7 1.8 1.7.8 0 1.3-.4 2.1-.4s1.3.4 2.1.4c1 0 1.8-.6 1.8-1.7 0-1.8-2-3.9-3.9-3.9z', ...STROKE },
+      { d: 'M3.1 6.3v.7M6.1 3.2v1M9.9 3.2v1M12.9 6.3v.7', ...STROKE, 'stroke-width': 2.3 },
+    ] }],
+    open: togglePanel,
+  };
+  const artifacts = {
+    id: 'ag-artifacts',
+    label: 'Artifacts',
+    hidden: true,
+    keyCode: 129, key: 'F18', shift: false, // ctrl+alt+f18
+    icons: [{ cls: 'ag-icon', shapes: [
+      { d: 'M8 2.2l5.8 2.9L8 8 2.2 5.100zM2.200 8L8 10.900 13.800 8M2.200 10.900L8 13.800l5.800-2.900', ...STROKE },
+    ] }],
+  };
+  BUTTONS.push(artifacts, pet);
+
+  let chosen = { animal: 0, habit: 0 };
+  let panel = null;
+
+  function readChoice() {
+    return new Promise(done => {
+      const img = new Image();
+      img.onload = () => done({ animal: img.naturalWidth - 1, habit: img.naturalHeight - 1 });
+      img.onerror = () => done(null);
+      img.src = picture(`chosen.svg?${Date.now()}`);
+    });
+  }
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function choice(cls, label, content, pick) {
+    const button = el('button', cls);
+    button.type = 'button';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.append(content);
+    button.addEventListener('mousedown', e => e.preventDefault());
+    button.addEventListener('click', e => { e.stopPropagation(); pick(); mark(); });
+    return button;
+  }
+
+  function mark() {
+    if (panel) {
+      panel.querySelectorAll('.ag-animal').forEach((b, i) => b.setAttribute('aria-pressed', i === chosen.animal));
+      panel.querySelectorAll('.ag-habit').forEach((b, i) => b.setAttribute('aria-pressed', i === chosen.habit));
+      panel.classList.toggle('ag-nobody', chosen.animal === ANIMALS.length - 1);
+    }
+    document.querySelector('.ag-pet')?.classList.toggle('ag-away', chosen.animal === ANIMALS.length - 1);
+  }
+
+  async function togglePanel(button) {
+    if (panel) return closePanel();
+    chosen = (await readChoice()) ?? chosen;
+    panel = el('div', 'ag-panel');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Pet');
+    const animals = el('div', 'ag-animals');
+    ANIMALS.forEach((label, i) => {
+      const face = el('span', FILES[i] ? 'ag-face' : 'ag-none', FILES[i] ? '' : label);
+      if (FILES[i]) face.style.backgroundImage = `url("${picture(`${FILES[i]}.png`)}")`;
+      animals.append(choice('ag-animal', label, face, () => {
+        chosen.animal = i;
+        press({ key: `F${13 + i}`, keyCode: 124 + i }); // ctrl+shift+alt+f13 to f17
+      }));
+    });
+    const habits = el('div', 'ag-habits');
+    HABITS.forEach((label, i) => habits.append(choice('ag-habit', label, label, () => {
+      chosen.habit = i;
+      press({ key: `F${13 + i}`, keyCode: 124 + i, shift: false }); // ctrl+alt+f13 to f16
+    })));
+    panel.append(animals, habits);
+    (document.querySelector('.monaco-workbench') ?? document.body).append(panel);
+    const at = button.getBoundingClientRect();
+    panel.style.top = `${at.bottom + 6}px`;
+    panel.style.left = `${Math.max(8, Math.min(at.left, innerWidth - panel.offsetWidth - 8))}px`;
+    panel.style.transformOrigin = `${at.left + at.width / 2 - panel.offsetLeft}px top`;
+    mark();
+    requestAnimationFrame(() => panel?.classList.add('ag-in'));
+    setTimeout(() => {
+      addEventListener('pointerdown', outside, true);
+      addEventListener('keydown', escape, true);
+      addEventListener('blur', closePanel);
+    });
+  }
+
+  const outside = e => { if (!panel?.contains(e.target) && !e.target.closest?.('.ag-pet')) closePanel(); };
+  const escape = e => { if (e.key === 'Escape') { e.stopPropagation(); closePanel(); } };
+
+  function closePanel() {
+    removeEventListener('pointerdown', outside, true);
+    removeEventListener('keydown', escape, true);
+    removeEventListener('blur', closePanel);
+    const old = panel;
+    panel = null;
+    old?.classList.remove('ag-in');
+    setTimeout(() => old?.remove(), 140);
+  }
+
+  async function findPet() {
+    const now = home ? await readChoice() : null;
+    if (!now) return setTimeout(findPet, 5000);
+    chosen = now;
+    pet.hidden = artifacts.hidden = false;
+    mount();
+    mark();
+  }
+
+  // sidebar nav: the count sits inside the bar instead of being cut off by its 28px buttons
+  const style = document.createElement('style');
+  style.textContent = `
+    .monaco-workbench .part.sidebar>.header-or-footer .composite-bar .action-item.icon .badge.compact { overflow: visible !important; }
+    .monaco-workbench .part.sidebar>.header-or-footer .composite-bar .action-item.icon .badge.compact .badge-content {
+      top: 16px !important; right: -3px !important; height: 12px !important; min-width: 12px !important;
+      line-height: 12px !important; font-size: 8px !important; padding: 0 3px !important;
+    }
+    .ag-pet svg { transition: opacity 0.15s; }
+    .ag-pet.ag-away svg { opacity: 0.45; }
+    .ag-panel {
+      --fg: var(--vscode-foreground); --bg: var(--vscode-editor-background);
+      position: fixed; z-index: 2600; padding: 8px; border-radius: 14px;
+      color: var(--fg); background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(22px) saturate(1.6);
+      border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.14);
+      opacity: 0; transform: scale(0.96);
+      transition: opacity 0.12s, transform 0.18s cubic-bezier(0.23, 1, 0.32, 1);
+      -webkit-app-region: no-drag;
+    }
+    .ag-panel.ag-in { opacity: 1; transform: none; }
+    .ag-panel button {
+      border: 0; margin: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+      transition: background-color 0.12s, box-shadow 0.12s, color 0.12s, transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .ag-panel button:active { transform: scale(0.97); }
+    .ag-panel button:focus-visible { outline: 2px solid color-mix(in srgb, var(--fg) 60%, transparent); outline-offset: 1px; }
+    .ag-animals { display: grid; grid-template-columns: repeat(5, 74px); gap: 4px; }
+    .ag-animal { display: flex; align-items: flex-end; justify-content: center; height: 62px; padding: 0; border-radius: 9px; overflow: hidden; }
+    .ag-animal:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); }
+    .ag-animal[aria-pressed="true"] { background: color-mix(in srgb, var(--fg) 7%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fg) 75%, transparent); }
+    .ag-face { width: 68px; height: 54px; background: -8px -11px / 102px no-repeat; image-rendering: pixelated; }
+    .ag-none { align-self: center; font-size: 12px; opacity: 0.7; }
+    .ag-habits { display: flex; gap: 2px; margin-top: 8px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--fg) 10%, transparent); transition: opacity 0.15s; }
+    .ag-nobody .ag-habits { opacity: 0.4; pointer-events: none; }
+    .ag-habit { flex: 1 0 auto; padding: 5px 9px !important; border-radius: 7px; font-size: 12px !important; line-height: 18px; opacity: 0.75; }
+    .ag-habit:hover { opacity: 1; }
+    .ag-habit[aria-pressed="true"] { opacity: 1; background: color-mix(in srgb, var(--fg) 9%, transparent); font-weight: 600 !important; }
+    @media (prefers-reduced-motion: no-preference) {
+      .ag-animal:hover .ag-face, .ag-animal[aria-pressed="true"] .ag-face { animation: ag-alive 4.86s steps(36) infinite; }
+    }
+    @media (prefers-reduced-motion: reduce) { .ag-panel { transform: none; transition: opacity 0.12s; } }
+    @keyframes ag-alive { from { background-position-y: -11px; } to { background-position-y: -2387px; } }`;
+  document.head.append(style);
+
   new MutationObserver(mount).observe(document.documentElement, { childList: true, subtree: true });
   mount();
+  findPet();
 })();

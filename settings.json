@@ -58,6 +58,41 @@
     // breathing room inside extension panels such as Claude Code: Sessions
     "custom-ui-style.webview.enable": true,
     "custom-ui-style.webview.stylesheet": {
+        // the companion stands on the message box itself, with no frame or label around it
+        "[data-engine-surface='above-prompt']:has(img[alt^='Your companion'])": {
+            "margin-bottom": "-1px !important",
+            "gap": "0 !important",
+            "height": "auto !important",
+            "max-height": "none !important",
+            "overflow": "visible !important",
+            "animation": "none !important",
+            "position": "relative",
+            "z-index": "1",
+            "pointer-events": "none"
+        },
+        "[data-engine-surface='above-prompt']>div:has(>[data-engine-site='AbovePrompt'] img[alt^='Your companion'])": {
+            "border": "0 !important",
+            "background": "none !important",
+            "box-shadow": "none !important",
+            "min-height": "0 !important"
+        },
+        "div:has(>[data-engine-site='AbovePrompt'] img[alt^='Your companion'])>[data-engine-mark]": {
+            "display": "none !important"
+        },
+        "[data-engine-site='AbovePrompt']:has(img[alt^='Your companion'])": {
+            "padding": "0 12px !important",
+            "border": "0 !important",
+            "background": "none !important",
+            "animation": "none !important",
+            "scrollbar-gutter": "auto !important",
+            "overflow": "visible !important"
+        },
+        "[data-engine-site='AbovePrompt']:has(img[alt^='Your companion'])::before": {
+            "display": "none !important"
+        },
+        "[data-engine-site='AbovePrompt'] img[alt^='Your companion']": {
+            "display": "block !important"
+        },
         // dark: the composer keeps its single curved hairline, in near-black
         "body.vscode-dark [class*='inputContainer_'], body.vscode-dark [class*='inputWrapper_'], body.vscode-dark [data-permission-mode]": {
             "--mode-tint": "rgba(255,255,255,.04) !important"
