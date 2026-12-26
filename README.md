@@ -38,3 +38,7 @@ Only change Antigravity. Never touch VS Code or any other editor, and don't use 
 ---
 
 Engineered by Ritesh Roshan
+
+## Security
+
+What was attacked, what broke, how it was fixed and what is still open is in [SECURITY.md](SECURITY.md). Every push is tested and scanned.

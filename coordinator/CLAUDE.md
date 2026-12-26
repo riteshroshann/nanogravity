@@ -4,13 +4,14 @@ An Antigravity and VS Code extension in two halves: one coordinator conversation
 
 ## Commands
 
-- `just check`: format check, lint, types and tests (must pass before any commit)
+- `just check`: build, format check, lint, types and tests (must pass before any commit)
 - `just shots`: draw every screen into `.shots`; look at them after any UI change
 - `just memory <folder>`: draw the Artifacts screens over a real memory folder
 - `just chat-pet`: redraw the frames of the pet for Claude Code chats, then validate and test it
 - `just motion`: play a whole turn and measure it; run after touching anything that moves
 - `just install`: build, package and install into Antigravity
 - `just fmt`: fix formatting and autofixable lint
+- `just audit`: known holes in dependencies, and the SBOM in `dist`
 
 ## Layout
 
@@ -32,4 +33,5 @@ An Antigravity and VS Code extension in two halves: one coordinator conversation
 - The memory is append-only: an event is never changed once written, and the same happening always gets the same id. Change the schema by raising `SCHEMA`, which rebuilds the index from the vault.
 - Artifacts shows and searches only the project of the open folder. Never add a view across projects.
 - Secrets are redacted before anything touches the disk, mirrored notes included.
+- A repository, an import, agent text and page messages are hostile until checked. Programs start through `program()`, git reads through `readGit()`, project paths go through `Vault.place`, quoted text through `contain`. Every attack that ever worked is a test in `test/security.test.ts` and a row in the repo's `SECURITY.md`.
 - The pet is `src/ui/pet/`: `animals.ts` holds the drawings, `art.ts` poses them, `sheets.ts` bakes the frames at build time, `brain.ts` picks the pose. The choice lives in `~/.coordinator/pet.json`, not in settings, so a page, a chat and the title bar all follow it. A new animal goes in `ANIMALS` (`src/shared/types.ts`), `animals.ts`, the keybindings and the list in `titlebar.js`, in the same order.

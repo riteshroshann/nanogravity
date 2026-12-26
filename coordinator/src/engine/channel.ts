@@ -133,12 +133,19 @@ export class Channel {
     if (session) this.hooks.changed();
   }
 
+  /** close it for good, without waiting for a turn that may never say it ended */
+  drop(): void {
+    this.close();
+    this.stopping = false;
+    clearTimeout(this.stopTimer);
+    this.setBusy(false);
+  }
+
   /** forget the session so the next message starts a new one */
   forget(): void {
-    this.close();
+    this.drop();
     this.hooks.record.sessionId = null;
     this.hooks.record.context = null;
-    if (this.busy) this.setBusy(false);
   }
 
   async configure(apply: (session: Session) => Promise<void>): Promise<void> {

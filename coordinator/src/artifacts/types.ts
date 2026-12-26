@@ -173,6 +173,8 @@ export interface VersionView {
   content: string;
   /** against its parent */
   diff: string;
+  /** where it is on disk now, if it is */
+  file: string | null;
 }
 
 export interface Hit {
@@ -268,9 +270,9 @@ export interface Desk {
   /** the same context on the clipboard, for any other agent */
   copyContext(event: string): void;
   openSession(session: string): void;
-  compareFile(file: string, version: string): void;
+  compareFile(version: string): void;
   // these ask first, and answer false or null when the owner changes their mind
-  restoreFile(file: string, version: string): boolean;
+  restoreFile(version: string): boolean;
   forget(project: string): boolean;
   exportProject(project: string): string | null;
   importFolder(): number | null;

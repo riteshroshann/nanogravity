@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import * as vscode from "vscode";
 import { type Ask, type DeskHost, DIRECT, type News } from "../artifacts/types";
+import { remote } from "../artifacts/vault";
 import type { Agents } from "./agents";
 import type { MemoryClient } from "./memory";
 import { page } from "./page";
@@ -77,6 +78,8 @@ export class ArtifactsPanel {
     connected: () => this.agents.connected,
 
     openFile: async (file: string) => {
+      if (remote(file))
+        throw new Error("That link leads to another computer, so it wasn't opened.");
       const stat = fs.statSync(file, { throwIfNoEntry: false });
       if (!stat) throw new Error(`${path.basename(file)} isn't there any more.`);
       const uri = vscode.Uri.file(file);
@@ -104,10 +107,10 @@ export class ArtifactsPanel {
 
     openSession: (session: string) => openClaude(session),
 
-    compareFile: async (file: string, id: string) => {
-      const version = await this.memory.ask.version(id);
+    compareFile: async (id: string) => {
+      const { version, file } = await this.versionOf(id);
       const old = await vscode.workspace.openTextDocument({
-        content: version?.content ?? "",
+        content: version.content,
         language: (await vscode.workspace.openTextDocument(file)).languageId,
       });
       await vscode.commands.executeCommand(
@@ -118,12 +121,12 @@ export class ArtifactsPanel {
       );
     },
 
-    restoreFile: async (file: string, id: string) => {
-      const version = await this.memory.ask.version(id);
-      if (!version?.content) throw new Error("This version's contents weren't kept.");
+    restoreFile: async (id: string) => {
+      const { version, file } = await this.versionOf(id);
+      if (!version.content) throw new Error("This version's contents weren't kept.");
       const name = path.basename(file);
       const sure = await confirm(
-        `Put back this version of ${name}?`,
+        `Put back this version of ${vscode.workspace.asRelativePath(file)}?`,
         "The file is replaced. How it is now is kept as a version first, and Undo works too.",
         "Put back",
       );
@@ -177,6 +180,13 @@ export class ArtifactsPanel {
       return sure;
     },
   };
+
+  /** which file it is comes from the memory, never from the page */
+  private async versionOf(id: string) {
+    const version = await this.memory.ask.version(id);
+    if (!version?.file) throw new Error("That file isn't in this project any more.");
+    return { version, file: version.file };
+  }
 
   private async nameOf(project: string): Promise<string> {
     const { projects } = await this.memory.ask.overview();

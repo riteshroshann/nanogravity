@@ -37,9 +37,9 @@ The other half. Artifacts remembers everything you do with agents on this machin
 - **Timeline** shows half a year at a glance, then day by day. Open a conversation and press Continue: a new Claude chat starts already knowing all of it. You can carry on from any moment in the middle, too.
 - **Search** goes by words and by meaning, over everything, in a fraction of a second, without a network.
 - **Notes and files** keep every version, with changes, branches and a way back.
-- **Brief** is one page any agent can read before it starts. New threads get what matters from earlier work by themselves, and "Let agents read this" gives Claude Code and Antigravity's own agent the whole memory through a small local server.
+- **Brief** is one page any agent can read before it starts. New threads get what matters from earlier work by themselves, and "Let agents read this" connects them through a small local server: Claude Code reads only the project it works in, and Antigravity's own agent, which runs in no folder, names the one it means.
 
-A project keeps its identity when you move, rename or clone it. Everything sits in `~/.artifacts` as plain JSONL, Markdown and gzipped files named by their hash; the SQLite index can be deleted and rebuilds itself. Export a project as a folder and import it on another machine.
+A project keeps its identity when you move, rename or clone it. Everything sits in `~/.artifacts` as plain JSONL, Markdown and gzipped files named by their hash; the SQLite index can be deleted and rebuilds itself. Export a project as a folder and import it on another machine, where it joins the project that is open.
 
 Known secrets are removed before anything is written, and files that exist to hold them are never read. That is pattern matching, so treat the folder as private. You can stop keeping a project, or forget it, from its menu. Antigravity's own agent stores its conversations in a closed format, so only its plans are kept.
 
@@ -53,6 +53,6 @@ It signs in with your own Claude Code login, which is fine for personal use. Ant
 
 ## Work on it
 
-`just check` runs formatting, lint, types and tests. `just shots` draws every screen in light, dark and narrow, and fails on errors or sideways scroll. `just memory <folder>` does the same for Artifacts over a real memory folder. `just motion` plays a whole turn and fails if frames drop or text jumps.
+`just check` builds, then runs formatting, lint, types and tests. `just audit` looks for known holes in dependencies and lists everything shipped. `just shots` draws every screen in light, dark and narrow, and fails on errors or sideways scroll. `just memory <folder>` does the same for Artifacts over a real memory folder. `just motion` plays a whole turn and fails if frames drop or text jumps.
 
 Engineered by [Ritesh Roshan](https://github.com/riteshroshann). MIT licensed.

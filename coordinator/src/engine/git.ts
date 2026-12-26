@@ -2,11 +2,16 @@ import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { PullRequestState, Thread } from "../shared/types";
+import { program } from "./program";
 
 const run = promisify(execFile);
 
+/** the owner asked for these, so hooks run as git always runs them; a monitor never needs to */
 async function git(cwd: string, ...args: string[]): Promise<string> {
-  const { stdout } = await run("git", args, { cwd, windowsHide: true });
+  const { stdout } = await run(program("git"), ["-c", "core.fsmonitor=false", ...args], {
+    cwd,
+    windowsHide: true,
+  });
   return stdout.trim();
 }
 
@@ -61,7 +66,7 @@ export async function pullRequestState(url: string): Promise<PullRequestState | 
   if (!isPullRequestUrl(url)) return null;
   try {
     const { stdout } = await run(
-      "gh",
+      program("gh"),
       ["pr", "view", url, "--json", "state,isDraft,autoMergeRequest"],
       { windowsHide: true, timeout: 20_000 },
     );

@@ -4,12 +4,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { program } from "../engine/program";
 import { writeAtomic } from "../engine/store";
 import type { Event, ProjectFile } from "./types";
 
 const STAT = { throwIfNoEntry: false } as const;
 const SCRATCH = "00000000-0000-4000-8000-000000000000";
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const key = (folder: string): string => {
   const full = path.resolve(folder);
@@ -21,8 +22,39 @@ export const inside = (folder: string, file: string): boolean => {
   return !relative.startsWith("..") && !path.isAbsolute(relative);
 };
 
+/** a path on another machine, or one that skips the usual rules, such as \\?\ */
+export const remote = (file: string): boolean => /^[\\/]([\\/]|\?\?[\\/])/.test(file);
+
+/** nothing kept is larger; more is a file made to fill the memory */
+const MAX_OBJECT = 64_000_000;
+
 const TEMP = [os.tmpdir(), path.join(process.env.SystemRoot ?? os.tmpdir(), "TEMP")];
 export const temporary = (at: string): boolean => TEMP.some((folder) => inside(folder, at));
+
+const readText = (file: string): string => {
+  try {
+    return fs.readFileSync(file, "utf8");
+  } catch {
+    return "";
+  }
+};
+
+/** the same place on the disk, whatever links or short names lead there */
+const same = (one: string, two: string): boolean =>
+  fs.existsSync(one) &&
+  fs.existsSync(two) &&
+  key(fs.realpathSync.native(one)) === key(fs.realpathSync.native(two));
+
+/** where a path ends once links and short names are followed, even if its last part isn't there */
+function settled(file: string): string {
+  if (fs.existsSync(file)) return fs.realpathSync.native(file);
+  const parent = path.dirname(file);
+  return parent === file ? file : path.join(settled(parent), path.basename(file));
+}
+
+/** git's own folder, however Windows lets it be spelled: a file in it can name programs to run */
+const inGit = (relative: string): boolean =>
+  relative.split(/[\\/]/).some((part) => /^(\.git|git~\d+)[. ]*$/i.test(part));
 
 /** the number the disk gives a folder; it survives renames and moves on the same drive */
 function inode(folder: string): string {
@@ -38,20 +70,33 @@ function checkout(folder: string): string | null {
   }
 }
 
-/** the repository a folder belongs to; every worktree leads to the main checkout */
-export function repository(folder: string): { root: string; git: string } | null {
+/** where a .git file leads, if what it leads to says the same; anyone can write one that lies */
+function linked(at: string, dot: string): { root: string; git: string } | null {
+  const link = readText(dot)
+    .match(/^gitdir: (.+)$/m)?.[1]
+    ?.trim();
+  if (!link || remote(link)) return null;
+  const git = path.resolve(at, link);
+  const main = git.match(/^(.*)[\\/]\.git[\\/]worktrees[\\/][^\\/]+$/)?.[1];
+  const back = main
+    ? readText(path.join(git, "gitdir")).trim()
+    : readText(path.join(git, "config"))
+        .match(/^\s*worktree\s*=\s*(.+)$/m)?.[1]
+        ?.trim();
+  if (!back || remote(back) || !same(path.resolve(git, back), main ? dot : at)) return null;
+  return main ? { root: main, git: path.join(main, ".git") } : { root: at, git };
+}
+
+/**
+ * The repository a folder belongs to; every worktree leads to the main checkout. Without `git`,
+ * its .git can't be believed and only the folder itself counts.
+ */
+export function repository(folder: string): { root: string; git: string | null } | null {
   for (let at = path.resolve(folder); ; at = path.dirname(at)) {
     const dot = path.join(at, ".git");
-    const stat = fs.statSync(dot, { throwIfNoEntry: false });
+    const stat = fs.lstatSync(dot, STAT);
     if (stat?.isDirectory()) return { root: at, git: dot };
-    if (stat?.isFile()) {
-      const link = fs.readFileSync(dot, "utf8").match(/^gitdir: (.+)$/m)?.[1];
-      const main =
-        link && path.resolve(at, link).match(/^(.*)[\\/]\.git[\\/]worktrees[\\/][^\\/]+$/);
-      if (main?.[1] && fs.existsSync(main[1]))
-        return { root: main[1], git: path.join(main[1], ".git") };
-      return { root: at, git: link ? path.resolve(at, link) : dot };
-    }
+    if (stat) return (stat.isFile() && linked(at, dot)) || { root: at, git: null };
     if (path.dirname(at) === at) return null;
   }
 }
@@ -66,7 +111,7 @@ export class Vault {
   private stamp = "";
 
   constructor(readonly root: string) {
-    fs.mkdirSync(this.projectsDir, { recursive: true });
+    fs.mkdirSync(this.projectsDir, { recursive: true, mode: 0o700 });
     this.reload();
   }
 
@@ -85,7 +130,8 @@ export class Vault {
     for (const id of fs.readdirSync(this.projectsDir)) {
       try {
         const file = path.join(this.projectsDir, id, "project.json");
-        this.projects.set(id, JSON.parse(fs.readFileSync(file, "utf8")) as ProjectFile);
+        const project = projectFile(id, JSON.parse(fs.readFileSync(file, "utf8")));
+        if (project) this.projects.set(id, project);
       } catch {
         // not a project
       }
@@ -112,8 +158,14 @@ export class Vault {
 
   /** follows merges, so old names lead to the project they became */
   current(id: string): string {
-    const into = this.projects.get(id)?.mergedInto;
-    return into ? this.current(into) : id;
+    const seen = new Set<string>();
+    let at = id;
+    for (let into: string | null | undefined = id; into && !seen.has(into); ) {
+      seen.add(into);
+      at = into;
+      into = this.projects.get(into)?.mergedInto;
+    }
+    return at;
   }
 
   /** a project and everything merged into it */
@@ -213,10 +265,10 @@ export class Vault {
   mark(folder: string): string {
     const id = this.resolve(folder);
     const repo = repository(folder);
-    if (repo && id !== SCRATCH && readMark(repo.git) !== id) {
+    if (repo?.git && id !== SCRATCH && readMark(repo.git) !== id) {
       try {
         execFileSync(
-          "git",
+          program("git"),
           ["config", "--file", path.join(repo.git, "config"), "artifacts.project", id],
           {
             windowsHide: true,
@@ -245,6 +297,17 @@ export class Vault {
         if (root.length > (best?.length ?? 0) && inside(root, file))
           best = { id: this.current(project.id), length: root.length };
     return best?.id ?? null;
+  }
+
+  /** the file a path in a project stands for, or null when it leads out of it */
+  place(project: string, relative: string | null): string | null {
+    const folder = this.folder(project);
+    if (!folder || !relative || remote(relative) || relative.includes(":")) return null;
+    const file = path.resolve(folder, relative);
+    if (path.relative(folder, file) === "" || !inside(folder, file)) return null;
+    const top = settled(folder);
+    const real = settled(file);
+    return !inside(top, real) || inGit(relative) || inGit(path.relative(top, real)) ? null : file;
   }
 
   /** where a file sits in its project, the same on every machine and in every worktree */
@@ -276,7 +339,8 @@ export class Vault {
     for (const name of fs.readdirSync(folder).sort())
       for (const line of fs.readFileSync(path.join(folder, name), "utf8").split("\n")) {
         try {
-          if (line) yield JSON.parse(line) as Event;
+          const event = line && (JSON.parse(line) as Event | null);
+          if (event && typeof event.id === "string") yield event;
         } catch {
           // a crash can leave half a line; the rest is fine
         }
@@ -285,7 +349,7 @@ export class Vault {
 
   /** the same content is only ever kept once */
   put(project: string, content: string | Buffer): string {
-    const hash = createHash("sha256").update(content).digest("hex");
+    const hash = digest(content);
     const file = this.object(project, hash);
     if (!fs.existsSync(file)) {
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -299,7 +363,8 @@ export class Vault {
   read(project: string, hash: string): Buffer | null {
     for (const member of this.family(this.current(project)))
       try {
-        return gunzipSync(fs.readFileSync(this.object(member, hash)));
+        const data = unpack(fs.readFileSync(this.object(member, hash)));
+        if (digest(data) === hash) return data;
       } catch {
         // another member may have it
       }
@@ -307,10 +372,34 @@ export class Vault {
   }
 
   private object(project: string, hash: string): string {
-    if (!/^[0-9a-f]{64}$/.test(hash)) throw new Error("That isn't kept content.");
+    if (!isHash(hash)) throw new Error("That isn't kept content.");
     return path.join(this.dir(project), "objects", hash.slice(0, 2), `${hash.slice(2)}.gz`);
   }
 }
+
+export const unpack = (data: Buffer): Buffer => gunzipSync(data, { maxOutputLength: MAX_OBJECT });
+
+export const digest = (content: string | Buffer): string =>
+  createHash("sha256").update(content).digest("hex");
+
+/** a project as it is on disk, which another program or an import may have written */
+export function projectFile(id: string, value: unknown): ProjectFile | null {
+  if (!UUID.test(id) || typeof value !== "object" || !value) return null;
+  const { name, folders, created, paused, mergedInto } = value as Partial<ProjectFile>;
+  return {
+    id,
+    name: typeof name === "string" && name ? name.slice(0, 80) : "Untitled",
+    folders: (Array.isArray(folders) ? folders : []).filter(
+      (f) => typeof f?.path === "string" && typeof f.ino === "string",
+    ),
+    created: Number(created) || 0,
+    paused: paused === true,
+    mergedInto: typeof mergedInto === "string" && UUID.test(mergedInto) ? mergedInto : null,
+  };
+}
+
+export const isHash = (hash: unknown): hash is string =>
+  typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash);
 
 const blank = (id: string, name: string): ProjectFile => ({
   id,
@@ -321,12 +410,11 @@ const blank = (id: string, name: string): ProjectFile => ({
   mergedInto: null,
 });
 
-function readMark(git: string): string | null {
-  try {
-    const config = fs.readFileSync(path.join(git, "config"), "utf8");
-    const id = config.match(/^\[artifacts\][^[]*?^\s*project\s*=\s*(\S+)/ms)?.[1] ?? "";
-    return UUID.test(id) ? id.toLowerCase() : null;
-  } catch {
-    return null;
-  }
+function readMark(git: string | null): string | null {
+  const id =
+    git &&
+    readText(path.join(git, "config"))
+      .match(/^\[artifacts\][^[]*?^\s*project\s*=\s*(\S+)/ms)?.[1]
+      ?.toLowerCase();
+  return id && UUID.test(id) ? id : null;
 }

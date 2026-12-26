@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import * as vscode from "vscode";
+import { inside, remote } from "../artifacts/vault";
 import { type Hub, ownerFile, previewFile } from "../engine/hub";
 import type { Notice, Project, ProjectHooks } from "../engine/project";
 import { type Item, MAIN, type ToHost, type ToView } from "../shared/types";
@@ -33,7 +34,7 @@ export class CoordinatorPanel {
     this.landing = { project: projectId ?? this.project?.meta.id ?? this.lastProject(), channel };
     if (this.panel) {
       this.panel.reveal();
-      this.land();
+      void this.land();
       return;
     }
     this.attach(
@@ -77,13 +78,40 @@ export class CoordinatorPanel {
     panel.webview.html = page(panel.webview, media, "ui", "Coordinator");
   }
 
-  private land(): void {
+  private async land(): Promise<void> {
     const { project, channel } = this.landing;
-    if (!project || !this.openProject(project)) return;
+    if (!project || !(await this.openProject(project))) return;
     if (channel !== MAIN) this.post({ type: "openChannel", channel });
   }
 
-  private openProject(id: string): boolean {
+  /**
+   * Claude Code runs the hooks a folder brings, and asks nothing when it's started from here. The
+   * editor has vouched for the folder that is open; any other needs the owner's word, once.
+   */
+  private async trusts(folder: string): Promise<boolean> {
+    const open = vscode.workspace.workspaceFolders ?? [];
+    const known = this.context.globalState.get<string[]>("trusted") ?? [];
+    if ([...open.map((f) => f.uri.fsPath), ...known].some((f) => inside(f, folder))) return true;
+    const answer = await vscode.window.showWarningMessage(
+      `Do you trust ${folder}?`,
+      {
+        modal: true,
+        detail:
+          "Claude Code follows the settings in this folder, and they can run programs. Only go on if you know where it came from.",
+      },
+      "Trust this folder",
+    );
+    if (!answer) return false;
+    await this.context.globalState.update("trusted", [...known, folder]);
+    return true;
+  }
+
+  private async openProject(id: string): Promise<boolean> {
+    const folder = this.hub.list().find((p) => p.id === id)?.folder;
+    if (folder && !(await this.trusts(folder))) {
+      this.showHome();
+      return false;
+    }
     let project: Project | null;
     try {
       project = this.hub.load(id, this.hooks(id));
@@ -201,16 +229,16 @@ export class CoordinatorPanel {
     switch (m.type) {
       case "ready":
         this.post({ type: "pet", pet: this.pet.read() });
-        if (this.landing.project) this.land();
+        if (this.landing.project) return this.land();
         else this.showHome();
         return;
       case "home":
         return this.showHome();
       case "createProject":
-        this.openProject(this.hub.create(m.project));
+        await this.openProject(this.hub.create(m.project));
         return this.listChanged();
       case "openProject":
-        this.openProject(m.id);
+        await this.openProject(m.id);
         return;
       case "pet":
         return this.pet.choose(m.pet);
@@ -278,8 +306,11 @@ export class CoordinatorPanel {
         return this.post({ type: "attached", channel: m.channel, files: [file] });
       }
       case "addContext":
-        for (const target of (await pick(m.kind, "Add to Context", true)) ?? [])
+        for (const target of (await pick(m.kind, "Add to Context", true)) ?? []) {
+          // threads can work in an added folder
+          if (m.kind === "folder" && !(await this.trusts(target))) continue;
           project.addContext(ownerFile(target, m.kind));
+        }
         return;
       case "removeContext":
         return project.removeContext(m.path);
@@ -297,6 +328,8 @@ export class CoordinatorPanel {
     const [, name = target, line] = decodeURI(target).match(/^(.*?)(?:(?::|#L)(\d+).*)?$/) ?? [];
     const thread = project.threads.find((t) => t.id === this.channel);
     const file = path.resolve(thread?.cwd ?? project.meta.folder, name.replace(/^file:\/\/\//, ""));
+    // a message can hold any link, and only looking at a network path signs in to its owner
+    if (remote(name.replace(/^file:/, ""))) throw new Error("That link leads to another computer.");
     const stat = fs.statSync(file, { throwIfNoEntry: false });
     if (!stat) throw new Error(`${path.basename(file)} isn't there any more.`);
     const uri = vscode.Uri.file(file);

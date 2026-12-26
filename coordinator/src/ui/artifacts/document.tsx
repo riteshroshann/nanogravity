@@ -271,7 +271,7 @@ export function Document({
                 type="button"
                 class="button primary"
                 onClick={() =>
-                  attempt(ask.restoreFile(file, shown.id), (done) => (done ? "Put back" : null))
+                  attempt(ask.restoreFile(shown.id), (done) => (done ? "Put back" : null))
                 }
               >
                 Put back
@@ -285,7 +285,7 @@ export function Document({
                 file && content?.content
                   ? {
                       label: "Compare with the file now",
-                      run: () => attempt(ask.compareFile(file, shown.id)),
+                      run: () => attempt(ask.compareFile(shown.id)),
                     }
                   : null,
                 content?.content

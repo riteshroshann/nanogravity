@@ -71,7 +71,9 @@ export class Agents {
     );
     if (!fs.existsSync(path.dirname(this.antigravityConfig))) return;
     const config = read(this.antigravityConfig);
-    config.mcpServers = { ...config.mcpServers, [NAME]: server };
+    // Antigravity starts one server for all its windows, so its agent has to name the project
+    const named = { ...server, args: [...server.args, "--by-name"] };
+    config.mcpServers = { ...config.mcpServers, [NAME]: named };
     writeAtomic(this.antigravityConfig, `${JSON.stringify(config, null, 2)}\n`);
   }
 

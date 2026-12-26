@@ -14,6 +14,9 @@ import { Project, type ProjectHooks } from "./project";
 import type { OpenSession } from "./session";
 import { createMeta, ProjectStore, writeAtomic } from "./store";
 
+/** the ids made here; nothing else may name a folder */
+const ID = /^[a-z0-9][a-z0-9-]*$/i;
+
 /** every project on this computer, and the ones open in this window */
 export class Hub {
   readonly open = new Map<string, Project>();
@@ -31,13 +34,14 @@ export class Hub {
   list(): ProjectCard[] {
     if (!fs.existsSync(this.projectsDir)) return [];
     return fs
-      .readdirSync(this.projectsDir)
+      .readdirSync(this.projectsDir, { withFileTypes: true })
+      .flatMap((entry) => (entry.isDirectory() && ID.test(entry.name) ? entry.name : []))
       .flatMap((id) => {
         const live = this.open.get(id);
         const store = this.store(id);
         const meta = live?.meta ?? store.readMeta();
         if (!meta) return [];
-        const threads = live?.threads ?? store.readThreads();
+        const threads = live?.threads ?? store.peekThreads();
         const groups = threads.map(groupOf);
         return [
           {
@@ -58,13 +62,16 @@ export class Hub {
   }
 
   create(input: NewProject): string {
+    const { folder, color, icon } = input;
     const name = input.name.trim();
     if (!name) throw new Error("Give the project a name.");
     if (!fs.statSync(input.folder, { throwIfNoEntry: false })?.isDirectory())
       throw new Error("Choose a folder that exists.");
     const id = `${slug(name)}-${Date.now().toString(36)}`;
     const store = this.store(id);
-    store.writeMeta(createMeta(id, { ...input, name, goal: input.goal.trim() }, Date.now()));
+    store.writeMeta(
+      createMeta(id, { name, goal: input.goal.trim(), folder, color, icon }, Date.now()),
+    );
     store.flush();
     return id;
   }
@@ -112,7 +119,7 @@ export class Hub {
 
   /** worktrees sit inside a project's records and may hold the only copy of some work */
   worktrees(id: string): string[] {
-    const threads = this.open.get(id)?.threads ?? this.store(id).readThreads();
+    const threads = this.open.get(id)?.threads ?? this.store(id).peekThreads();
     return threads.flatMap((t) => (t.worktree && fs.existsSync(t.worktree.path) ? [t.title] : []));
   }
 
@@ -126,7 +133,8 @@ export class Hub {
   }
 
   store(id: string): ProjectStore {
-    return new ProjectStore(path.join(this.projectsDir, path.basename(id)));
+    if (!ID.test(id)) throw new Error("That isn't a project.");
+    return new ProjectStore(path.join(this.projectsDir, id));
   }
 
   private get projectsDir(): string {
