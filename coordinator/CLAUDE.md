@@ -31,4 +31,4 @@ An Antigravity and VS Code extension in two halves: one coordinator conversation
 - Everything is bundled, so every dependency is a dev dependency.
 - The memory is append-only: an event is never changed once written, and the same happening always gets the same id. Change the schema by raising `SCHEMA`, which rebuilds the index from the vault.
 - Secrets are redacted before anything touches the disk, mirrored notes included.
-- The pet is `src/ui/pet/`: `rig.ts` moves a skeleton, `fur.ts` draws the coat, `art.ts` the animals, `sheets.ts` bakes the frames at build time, `brain.ts` picks the clip. The choice lives in `~/.coordinator/pet.json`, not in settings, so a page, a chat and the title bar all follow it.
+- The pet is `src/ui/pet/`: `art.ts` draws the animals pixel by pixel, `sheets.ts` bakes the frames at build time, `brain.ts` picks the pose. The choice lives in `~/.coordinator/pet.json`, not in settings, so a page, a chat and the title bar all follow it.

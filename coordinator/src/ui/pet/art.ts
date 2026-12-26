@@ -1,385 +1,511 @@
-// the animals: one skeleton, different builds and coats
+// every animal is drawn here, pixel by pixel, from a few parts and one set of moving legs
 import type { Species } from "../../shared/types";
-import { type Coat, GROUND, HEIGHT, type Point, type Ramp, Sheet, WIDTH } from "./fur";
-import { CLIPS, clip, type Pose, type Rig } from "./rig";
 
-export type { Pose, Species };
-export { CLIPS, GROUND, HEIGHT, WIDTH };
+export type { Species };
 
-/** a colour for every pixel, row by row */
-export type Frame = (string | null)[];
+export const WIDTH = 42;
+export const HEIGHT = 30;
+const GROUND = HEIGHT - 2;
+
+export type Pose = "stand" | "walk" | "run" | "sit" | "think" | "howl" | "sleep" | "joy";
+
+/** one letter per pixel; a dot is empty */
+export type Frame = string[][];
 
 interface Look {
-  /** the edge around it, and the one underneath */
-  edge: readonly [string, string];
-  back: Ramp;
-  side: Ramp;
-  pale: Ramp;
-  sock: Ramp;
-  ear: Ramp;
-  inner: Ramp;
-  tip: Ramp;
-  iris: string;
-  /** how long the legs are, how round the body, how thick the fur */
+  palette: Record<string, string>;
+  head: string[];
+  /** muzzle to the sky */
+  headUp: string[];
+  body: string[];
+  sitting: string[];
+  tail: string[];
+  tailUp: string[];
+  tailSat: string[];
   leg: number;
-  girth: number;
-  fluff: number;
-  head: number;
-  muzzle: number;
-  ears: number;
-  tail: { length: number; width: number };
+  /** where the hind and front legs meet the body */
+  hips: [number, number];
 }
 
-const DARK = "#191c22";
-
 const WOLF: Look = {
-  edge: ["#3c434e", "#262b33"],
-  back: ["#343b46", "#444c59", "#58616f", "#6f7987", "#8791a0"],
-  side: ["#525b69", "#6e7887", "#8d97a5", "#a9b2be", "#c2c9d2"],
-  pale: ["#8f98a5", "#b3bac4", "#d2d7dd", "#e8ebee", "#f8f9fa"],
-  sock: ["#7b8492", "#a2aab5", "#c4cad2", "#dee2e6", "#f1f3f5"],
-  ear: ["#2f3540", "#3f4753", "#545d6b", "#6b7583"],
-  inner: ["#8f6f76", "#b3939a"],
-  tip: ["#22262e", "#2f3540", "#3f4753"],
-  iris: "#eeb03a",
-  leg: 1,
-  girth: 1,
-  fluff: 1,
-  head: 1,
-  muzzle: 1,
-  ears: 1,
-  tail: { length: 25, width: 1 },
-};
-
-/** the winter coat: white, with snow light in its shadows */
-const SNOW: Look = {
-  ...WOLF,
-  edge: ["#93a3b8", "#6d7f97"],
-  back: ["#a9b8ca", "#c2cedc", "#d7e0ea", "#e8eef4", "#f7fafc"],
-  side: ["#b4c2d3", "#cdd8e4", "#e1e9f1", "#f1f5f9", "#ffffff"],
-  pale: ["#bccad9", "#d6e0ea", "#e9eff5", "#f8fafc", "#ffffff"],
-  sock: ["#aebdcf", "#cad6e2", "#e0e8f0", "#f1f5f9", "#ffffff"],
-  ear: ["#9fafc3", "#bccad9", "#d6e0ea", "#ebf1f6"],
-  inner: ["#d3a4ad", "#ecc9cf"],
-  tip: ["#b4c2d3", "#d2dce7", "#ebf1f6"],
-  iris: "#4aa8e8",
-  fluff: 1.3,
+  palette: {
+    O: "#23272f",
+    D: "#4d5561",
+    G: "#7f8894",
+    L: "#b4bcc6",
+    W: "#eceff2",
+    F: "#3f4651",
+    N: "#16181d",
+    E: "#f3b53f",
+    P: "#a98088",
+  },
+  head: [
+    "..D...D......",
+    "..DD..DD.....",
+    ".DPD.DPDD....",
+    ".DDDDDDDD....",
+    "DDDGGGGGGD...",
+    "DDGGGGENGG...",
+    "DGGGGGGGGGGNN",
+    "LLGGGWWWWWWWN",
+    "LLLGWWWWWWWW.",
+    ".LLLWWWWW....",
+    "..LLLWW......",
+  ],
+  headUp: [
+    ".........NN.",
+    "........GWN.",
+    ".......GGWW.",
+    "......GGWW..",
+    ".....GGWWW..",
+    "D...GNGWW...",
+    "DDDGGGGWW...",
+    ".DDDGGGWW...",
+    "DDDGGGGLW...",
+    ".DDGGGLLL...",
+    "..DGGLLL....",
+  ],
+  body: [
+    "............DDDDD.",
+    "..DDDDDDDDDDDDDDDD",
+    ".DDDDDDDDDDDDDDDDD",
+    "DDDGGDDDDDGGGGDDGG",
+    "DGGGGGGGGGGGGGGGGL",
+    "GGGGGGGGGGGGGGGLLL",
+    "GGGGGGGGGGGGGLLLLL",
+    "GGGGGLLLLLLGGLLLW.",
+    ".GGG..LLWWWWLLWW..",
+  ],
+  sitting: [
+    ".......DGGGG..",
+    "......DDGGLLL.",
+    ".....DDDGGLLW.",
+    "....DDDGGGLWW.",
+    "...DDDGGGGLWW.",
+    "..DDDGGGGGLWW.",
+    ".DDDGGGGGGLLL.",
+    ".DDGGGGGGGGLG.",
+    "DDGGGGGGGGGGG.",
+    "DDGGGGGGGFGGG.",
+    "DGGGGGGGGFGGG.",
+    "DGGGGGGGLFGGL.",
+    ".GLLLLLLLLLLLL",
+  ],
+  tail: [
+    "........DD",
+    "......DDDG",
+    ".....DDGGG",
+    "....DDGGG.",
+    "...DDGGL..",
+    "..DDGGL...",
+    ".DDGLL....",
+    ".DDLL.....",
+    "..NN......",
+  ],
+  tailUp: [
+    "..DD.......",
+    ".DDDDD.....",
+    "NDDGGDDDDDD",
+    "NNDGGGGGGGG",
+    "..NDLLLLGGG",
+    "....LLLL...",
+  ],
+  tailSat: ["....DD", "NDDDDG", "NNDGGG", ".NLLL."],
+  leg: 7,
+  hips: [2, 13],
 };
 
 const FOX: Look = {
   ...WOLF,
-  edge: ["#8a3f1c", "#5e2a14"],
-  back: ["#9c4219", "#bd541f", "#d76a2a", "#e8823c", "#f29a55"],
-  side: ["#ad4c1c", "#cc6126", "#e27a35", "#f09650", "#f8b174"],
-  pale: ["#cbb19c", "#e5d2c0", "#f5e9dd", "#fdf7f0", "#ffffff"],
-  sock: ["#2b1a15", "#3b241c", "#4d3126", "#604033"],
-  ear: ["#38211a", "#6b2f17", "#b04f20", "#d76a2a"],
-  inner: ["#e5d2c0", "#fdf7f0"],
-  tip: ["#dccab9", "#f5e9dd", "#ffffff"],
-  iris: "#d98a2b",
-  leg: 0.84,
-  girth: 0.82,
-  fluff: 0.9,
-  head: 0.9,
-  muzzle: 0.94,
-  ears: 1.2,
-  tail: { length: 25, width: 1.35 },
+  palette: {
+    O: "#3a2018",
+    D: "#b5501f",
+    G: "#df7431",
+    L: "#f2a566",
+    W: "#fff3e6",
+    F: "#6b3420",
+    N: "#1d1513",
+    E: "#df7431",
+    P: "#8a3f34",
+  },
+  head: [
+    "..N...N......",
+    "..DN..ND.....",
+    ".DPD.DPDD....",
+    ".DDGDDGDD....",
+    "DDGGGGGNGG...",
+    "DGGGGGENGG...",
+    "GGGGGGGGGGGNN",
+    "WWGGGWWWWWWW.",
+    ".WWWWWWWWW...",
+    "..WWWWWW.....",
+    "...WWW.......",
+  ],
+  tail: [
+    ".........D",
+    "......DDDG",
+    "....DDDGGG",
+    "..DDDGGGG.",
+    ".DDGGGGG..",
+    ".DGGGGG...",
+    "WWGGGL....",
+    "WWWWL.....",
+    ".WWW......",
+  ],
+  tailUp: [
+    "...DDD.....",
+    ".WDDDDDD...",
+    "WWGGGGGDDDD",
+    "WWWGGGGGGGG",
+    ".WWWLLLLGGG",
+    "...LLLL....",
+  ],
+  tailSat: ["...DDD", "WDDGGG", "WWWGGG", ".WWLL."],
+  leg: 6,
 };
 
 const CORGI: Look = {
+  palette: {
+    O: "#3b2415",
+    D: "#b8691f",
+    G: "#de9038",
+    L: "#f6c98a",
+    W: "#fffaf1",
+    F: "#a55e22",
+    N: "#1f1613",
+    E: "#fffaf1",
+    P: "#f0a9a0",
+  },
+  head: [
+    ".DD....DD....",
+    ".DPD..DPD....",
+    ".DPPD.DPPD...",
+    ".DGPGGGPGD...",
+    ".GGGGWGNGG...",
+    "GGGGWWENGG...",
+    "GGGGGWWGGGNN.",
+    "WGGGWWWWWWWN.",
+    "WWWWWWWWWWW..",
+    "WWWWWWWPP....",
+    ".WWWWW.......",
+  ],
+  headUp: [
+    "........NN..",
+    ".......WWN..",
+    "......GWWW..",
+    ".....GWWW...",
+    "D...GNWWW...",
+    "DD.GGGWWW...",
+    "PDDGGGWW....",
+    "DPDGGGWW....",
+    ".DGGGWWW....",
+    "..GGWWWW....",
+    "..GWWWW.....",
+  ],
+  body: [
+    ".............DGGG.",
+    "...DDDDDDDDDDGGGGG",
+    ".DDDGGGGGGGGGGGGGW",
+    "DDGGGGGGGGGGGGGGWW",
+    "DGGGGGGGGGGGGGGWWW",
+    "WGGGGGGGGGGGGGWWWW",
+    "WWGGGGGGGGGGGGWWWW",
+    "WWGGGGLLLLLLGGWWW.",
+    ".WGGG.WWWWWWWWWW..",
+  ],
+  sitting: [
+    ".......GGGGW..",
+    "......DGGGWWW.",
+    ".....DDGGGWWW.",
+    "....DDGGGGWWW.",
+    "...DDGGGGGWWW.",
+    "..DDGGGGGGWWW.",
+    ".DDGGGGGGGGWW.",
+    ".DGGGGGGGGGWW.",
+    "DDGGGGGGGFGGW.",
+    "WGGGGGGGGFGGW.",
+    "WWGGGGGGWWWWWW",
+  ],
+  tail: ["....DD", "...DGG", "...WGG", "....W."],
+  tailUp: ["..DD..", "..DGGG", "...WGG"],
+  tailSat: [".DD", "DGG", "WWG"],
+  leg: 4,
+  hips: [2, 13],
+};
+
+/** the same wolf in its winter coat */
+const SNOW: Look = {
   ...WOLF,
-  edge: ["#8a5522", "#5f3a18"],
-  back: ["#a8641f", "#c67c2c", "#dd953f", "#eaab59", "#f4c27c"],
-  side: ["#b87027", "#d38a36", "#e6a24b", "#f1b969", "#f9cf90"],
-  pale: ["#cdbba6", "#e6d9c9", "#f6eee4", "#fdfaf6", "#ffffff"],
-  sock: ["#cdbba6", "#e6d9c9", "#f6eee4", "#fdfaf6", "#ffffff"],
-  ear: ["#8a5522", "#b87027", "#d38a36", "#e6a24b"],
-  inner: ["#e8a59c", "#f6c9c2"],
-  tip: ["#d38a36", "#e6a24b", "#f6eee4"],
-  iris: "#5a3a22",
-  leg: 0.34,
-  girth: 1,
-  fluff: 0.7,
-  head: 1.06,
-  muzzle: 0.86,
-  ears: 1.3,
-  tail: { length: 6, width: 0.9 },
+  palette: {
+    O: "#465062",
+    D: "#cdd6df",
+    G: "#e4eaf0",
+    L: "#f2f5f8",
+    W: "#ffffff",
+    F: "#b3bfcc",
+    N: "#1b2029",
+    E: "#4aa3df",
+    P: "#e0b4ba",
+  },
 };
 
 export const LOOKS: Record<Species, Look> = { wolf: WOLF, snow: SNOW, corgi: CORGI, fox: FOX };
 
-type Spot = readonly [number, number];
+const blank = (): Frame => Array.from({ length: HEIGHT }, () => Array(WIDTH).fill("."));
 
-/** where the middle joint goes, given both ends and the length of each half */
-function joint([ax, ay]: Spot, [bx, by]: Spot, upper: number, lower: number, way: 1 | -1): Spot {
-  const reach = Math.max(0.1, Math.hypot(bx - ax, by - ay));
-  const span = Math.min(reach, (upper + lower) * 0.995);
-  const along = (upper * upper - lower * lower + span * span) / (2 * span);
-  const out = Math.sqrt(Math.max(0, upper * upper - along * along)) * way;
-  const [dx, dy] = [(bx - ax) / reach, (by - ay) / reach];
-  return [ax + dx * along - dy * out, Math.min(GROUND - 1.5, ay + dy * along + dx * out)];
+function put(frame: Frame, x: number, y: number, color: string): void {
+  const row = frame[Math.round(y)];
+  if (row && x >= 0 && x < WIDTH) row[Math.round(x)] = color;
 }
 
-/** the heel or wrist above a paw */
-function ankle([x, y, flat]: Rig["paws"][number], length: number, back: number): Spot {
-  const angle = back + (flat > 0 ? flat * (1.45 - back) : -flat * -1.0);
-  return [x - Math.sin(angle) * length, y - 1.2 - Math.cos(angle) * length];
+function stamp(frame: Frame, part: string[], x: number, y: number): void {
+  for (const [dy, row] of part.entries())
+    for (const [dx, color] of [...row].entries())
+      if (color !== ".") put(frame, x + dx, y + dy, color);
 }
 
-export function draw(species: Species, rig: Rig): Frame {
-  const look = LOOKS[species];
-  const sheet = new Sheet();
-  const { leg: tall, girth, fluff } = look;
-  // seen from the front, everything along the body moves together
-  const X = (x: number) => WIDTH / 2 + (x - 47) * rig.side;
-  // short legs bring the body down, but not into the ground
-  const Y = (y: number) => {
-    const height = GROUND - y;
-    return GROUND - (height > 9 ? 9 + (height - 9) * tall : height);
-  };
-  const drop = Y(rig.chest[1]) - rig.chest[1];
-  const hip: Spot = [X(rig.hip[0]), Y(rig.hip[1])];
-  const chest: Spot = [X(rig.chest[0]), Y(rig.chest[1])];
-  const head: Spot = [
-    X(rig.head[0] - (1 - look.head) * 6),
-    Math.min(rig.head[1] + drop * (rig.head[1] < rig.chest[1] - 4 ? 1 : 0), GROUND - 6.5),
-  ];
-  const bone = 0.42 + tall * 0.58;
+/** a leg from hip to paw; `swing` moves the paw, `lift` raises it, and the knee follows */
+function leg(
+  frame: Frame,
+  hip: { x: number; y: number },
+  swing: number,
+  lift: number,
+  colors: { fur: string; paw: string },
+  hind: boolean,
+): void {
+  const paw = GROUND - lift;
+  const length = Math.max(1, paw - hip.y);
+  for (let y = 0; y <= length; y++) {
+    const t = y / length;
+    const bend = Math.sin(t * Math.PI) * (hind ? -1 : 0.6) * (lift ? 1.6 : 0.8);
+    const x = Math.round(hip.x + swing * t + bend);
+    const width = t < 0.45 && hind ? 4 : 3;
+    const color = t > 0.72 ? colors.paw : colors.fur;
+    for (let i = 0; i < width; i++) put(frame, x + i, hip.y + y, color);
+  }
+  put(frame, Math.round(hip.x + swing) + 3, paw, colors.paw);
+}
 
-  const hind = (paw: Rig["paws"][number], near: boolean) => {
-    const at: Rig["paws"][number] = [X(paw[0]), paw[1], paw[2]];
-    const heel = ankle(at, 8.5 * bone, 0.3);
-    const top: Spot = [hip[0] - 1 * rig.side, hip[1] + 2];
-    const knee = joint(top, heel, 10.5 * bone, 11 * bone, -1);
-    const light = near ? 0 : -0.24;
-    const seed = near ? 3 : 4;
-    sheet.limb(
-      [
-        [heel[0], heel[1], 2.1 * girth],
-        [(heel[0] + at[0]) / 2, (heel[1] + at[1]) / 2 - 0.4, 1.8 * girth],
-        [at[0], at[1] - 1.7, 2 * girth],
-        [at[0] + 2.2 * rig.side, at[1] - 1.6, 1.8 * girth],
-      ],
-      { top: look.sock, light, seed, hair: 0.08 },
-    );
-    sheet.limb(
-      [
-        [top[0], top[1], (near ? 6.8 : 5.8) * girth],
-        [(top[0] + knee[0]) / 2, (top[1] + knee[1]) / 2, 5.7 * girth],
-        [knee[0], knee[1], 4.2 * girth],
-        [(knee[0] + heel[0]) / 2, (knee[1] + heel[1]) / 2, 3.1 * girth],
-        [heel[0], heel[1], 2.2 * girth],
-      ],
-      {
-        top: look.side,
-        under: look.sock,
-        split: 0.75,
-        fluff: [0.4 * fluff, 1.4 * fluff],
-        light,
-        seed,
-      },
-    );
-  };
-
-  const front = (paw: Rig["paws"][number], near: boolean) => {
-    const at: Rig["paws"][number] = [X(paw[0]), paw[1], paw[2]];
-    const wrist = ankle(at, 5 * bone, 0.05);
-    const top: Spot = [chest[0] + (near ? 0 : 2) * rig.side, chest[1] + 4.5 * girth];
-    const elbow = joint(top, wrist, 8 * bone, 8.6 * bone, 1);
-    const light = near ? 0.02 : -0.24;
-    const seed = near ? 5 : 6;
-    sheet.limb(
-      [
-        [top[0], top[1], (near ? 5.2 : 4.4) * girth],
-        [elbow[0], elbow[1], 3.5 * girth],
-        [(elbow[0] + wrist[0]) / 2, (elbow[1] + wrist[1]) / 2, 2.6 * girth],
-        [wrist[0], wrist[1], 2.1 * girth],
-        [at[0], at[1] - 1.8, 2 * girth],
-        [at[0] + 2.3 * rig.side, at[1] - 1.6, 1.8 * girth],
-      ],
-      { top: look.sock, fluff: [0.3 * fluff, 0.9 * fluff], light, seed, hair: 0.12 },
-    );
-  };
-
-  const tail = () => {
-    const { length, width } = look.tail;
-    const [angle, bend, swing] = rig.tail;
-    const points: Point[] = [];
-    let [x, y] = [hip[0] - 5.8 * rig.side, hip[1] - 2.5];
-    let way = angle;
-    const PARTS = 6;
-    const thick = [2.6, 3.6, 4.6, 4.8, 3.9, 2.4, 0.9];
-    for (let i = 0; i <= PARTS; i++) {
-      const r = (thick[i] ?? 1) * width * (0.9 + 0.1 * fluff);
-      points.push([x, Math.min(y, GROUND - r * 0.8), r]);
-      way += bend + swing * (i / PARTS);
-      x += Math.cos(way) * (length / PARTS) * (0.25 + 0.75 * rig.side);
-      y += Math.sin(way) * (length / PARTS);
-    }
-    sheet.limb(points, {
-      top: look.back,
-      under: look.pale,
-      split: 0.55,
-      fluff: [1.4 * fluff, 2 * fluff],
-      seed: 7,
-    });
-    const end = points.slice(-3);
-    if (length > 10) sheet.limb(end, { top: look.tip, fluff: [1.2 * fluff, 1.4 * fluff], seed: 7 });
-  };
-
-  hind(rig.paws[2], false);
-  front(rig.paws[3], false);
-  tail();
-  const swell = rig.breath * 0.7;
-  const sag = (hip[1] + chest[1]) / 2 - (hip[1] - chest[1]) * 0.12;
-  const coat: Coat = {
-    top: look.side,
-    under: look.pale,
-    split: 0.62,
-    fluff: [0.9 * fluff, 2.4 * fluff],
-  };
-  const body: Point[] = [
-    [hip[0], hip[1], 7.6 * girth],
-    [hip[0] * 0.62 + chest[0] * 0.38, sag * 0.4 + hip[1] * 0.6 - 0.2, 6.9 * girth + swell * 0.5],
-    [hip[0] * 0.3 + chest[0] * 0.7, sag * 0.4 + chest[1] * 0.6 + 0.2, 7.9 * girth + swell],
-    [chest[0], chest[1], 8.8 * girth + swell],
-  ];
-  sheet.limb(body, { ...coat, seed: 1 });
-  // the darker saddle lies along the back
-  sheet.limb(
-    body.map(([x, y, r], i) => {
-      const lean = (chest[1] - hip[1]) / Math.max(8, chest[0] - hip[0]);
-      return [x + lean * r * 0.5, y - r * 0.5, r * (i === 0 ? 0.5 : 0.56)] as Point;
-    }),
-    { top: look.back, fluff: [0.8 * fluff, 2.6 * fluff], light: 0.08, seed: 2 },
+/** a one-pixel edge around everything, so the animal reads on any theme */
+function outline(frame: Frame): Frame {
+  const filled = (x: number, y: number) => (frame[y]?.[x] ?? ".") !== ".";
+  return frame.map((row, y) =>
+    row.map((color, x) =>
+      color === "." &&
+      (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1))
+        ? "O"
+        : color,
+    ),
   );
-  hind(rig.paws[0], true);
-  front(rig.paws[1], true);
-  drawHead(sheet, look, rig, head, chest);
-  return sheet.finish(look.edge);
 }
 
-function drawHead(sheet: Sheet, look: Look, rig: Rig, head: Spot, chest: Spot): void {
-  const { fluff, head: size, girth } = look;
-  const [sin, cos] = [Math.sin(rig.tilt), Math.cos(rig.tilt)];
-  // a point on the head, turned with it, and drawn narrower as it faces you
-  const at = (x: number, y: number): [number, number] => [
-    head[0] + (x * cos - y * sin) * size * rig.side,
-    head[1] + (x * sin + y * cos) * size,
-  ];
-  const ball = (x: number, y: number, r: number): Point => [...at(x, y), r * size];
-
-  // the ruff: from the shoulders up, the thickest fur on the animal
-  const throat = at(-3.5, 4.5);
-  const nape: Point[] = [
-    [chest[0] + 0.5 * rig.side, chest[1] + 0.5, 8.6 * girth],
-    [
-      chest[0] * 0.5 + throat[0] * 0.5 + 1 * rig.side,
-      chest[1] * 0.5 + throat[1] * 0.5 + 1,
-      8.4 * girth,
-    ],
-    [throat[0], throat[1], 7.4 * size],
-  ];
-  sheet.limb(nape, {
-    top: look.side,
-    under: look.pale,
-    split: 0.18,
-    fluff: [1.8 * fluff, 3.2 * fluff],
-    hair: 0.3,
-    seed: 8,
+const closed = (head: string[]): string[] =>
+  head.map((row, y) => {
+    const eye = head[y]?.indexOf("EN") ?? -1;
+    const under = head[y + 1]?.indexOf("EN") ?? -1;
+    if (eye >= 0) return `${row.slice(0, eye)}DD${row.slice(eye + 2)}`;
+    return under >= 0 && row[under + 1] === "N"
+      ? `${row.slice(0, under + 1)}G${row.slice(under + 2)}`
+      : row;
   });
 
-  const lay = rig.ear;
-  const ear = (x: number, near: boolean) => {
-    const long = 7.6 * look.ears;
-    // laid back, the tip swings behind the head
-    const tip = at(x + 0.6 - lay * 6, -4 - long * (1 - lay * 0.45));
-    const base = [at(x - 4, -2), at(x + 3.6, -3.4)] as const;
-    sheet.shape([base[0], tip, base[1]], look.ear, (v) => (near ? 0.85 : 0.45) - v * 0.35);
-    if (!near) return;
-    const inside = at(x + 0.7 - lay * 4.6, -4 - long * (0.7 - lay * 0.35));
-    sheet.shape([at(x - 1.6, -2.6), inside, at(x + 2.2, -3.4)], look.inner, (v) => 0.9 - v * 0.8);
-  };
-  ear(3.1, false);
-
-  sheet.limb([ball(-4.6, 3.6, 5), ball(-1, 4, 5.2)], {
-    top: look.side,
-    under: look.pale,
-    split: -0.1,
-    fluff: [0.6 * fluff, 2.4 * fluff],
-    seed: 9,
-  });
-  const far = 10.4 * look.muzzle;
-  if (rig.jaw > 0.12) {
-    const open = rig.jaw * 4.2;
-    sheet.limb([ball(3, 4.2 + open * 0.3, 2.2), ball(far - 2.4, 4.6 + open, 1.3)], {
-      top: look.pale,
-      light: -0.12,
-      hair: 0,
-    });
-    sheet.limb([ball(4, 4 + open * 0.3, 1.1), ball(far - 2.2, 3.9 + open * 0.75, 0.9)], {
-      top: ["#c4566a", "#e27b8c"],
-      hair: 0,
-    });
-  }
-  sheet.limb([ball(-0.6, 0.2, 6.3), ball(1.8, 0.6, 5.4)], {
-    top: look.side,
-    under: look.pale,
-    split: 0.5,
-    fluff: [0.5 * fluff, 0.8 * fluff],
-    hair: 0.16,
-    seed: 10,
-  });
-  sheet.limb([ball(-2.2, -2.6, 3.4), ball(2.6, -2.2, 3)], {
-    top: look.back,
-    hair: 0.18,
-    light: 0.1,
-  });
-  sheet.limb([ball(3, 2, 3.7), ball(far * 0.68, 2.9, 2.7), ball(far, 3.1, 2)], {
-    top: look.side,
-    under: look.pale,
-    split: -0.15,
-    hair: 0.06,
-    light: 0.06,
-  });
-  ear(-2.4, true);
-
-  const spot = (x: number, y: number, color: string) => sheet.dot(...at(x, y), color);
-  const [nx, ny] = at(far + 1.6, 1.8).map(Math.round) as [number, number];
-  for (const [dx, dy] of [
-    [0, 0],
-    [-1, 0],
-    [0, 1],
-    [-1, 1],
-    [-1, -1],
-  ])
-    sheet.dot(nx + (dx ?? 0) * Math.sign(rig.side || 1), ny + (dy ?? 0), DARK);
-  if (rig.jaw <= 0.12) for (let x = far - 0.6; x > far * 0.5; x -= 0.8) spot(x, 4, look.edge[0]);
-
-  const [ex, ey] = at(3.5, -0.4).map(Math.round) as [number, number];
-  if (rig.lid > 0.5) {
-    for (const dx of [-1, 0, 1]) sheet.dot(ex + dx, ey + (dx < 0 ? 0 : 1), DARK);
-    return;
-  }
-  for (const [dx, dy, color] of [
-    [-1, 0, DARK],
-    [0, -1, DARK],
-    [1, -1, DARK],
-    [0, 0, look.iris],
-    [1, 0, DARK],
-    [0, 1, DARK],
-    [1, 1, DARK],
-    [1, -2, look.pale[3] ?? DARK],
-  ] as const)
-    sheet.dot(ex + dx, ey + dy, color);
+interface Stance {
+  /** paw swing and lift: near hind, near front, far hind, far front */
+  legs: [number, number][];
+  rise?: number;
+  headX?: number;
+  headY?: number;
+  tail?: "low" | "up";
+  tailY?: number;
+  blink?: boolean;
 }
 
-/** every frame of a clip, or fewer where fewer can be shown */
-export function film(species: Species, pose: Pose, count = CLIPS[pose].frames): Frame[] {
-  const { pose: at, change } = clip(pose);
-  // a loop comes back to its start by itself; a change ends on its last frame
-  const last = change ? count - 1 : count;
-  return Array.from({ length: count }, (_, n) => draw(species, at(n / last)));
+function standing(look: Look, stance: Stance): Frame {
+  const frame = blank();
+  const rise = stance.rise ?? 0;
+  const top = GROUND - look.leg - look.body.length + 2 - rise;
+  const left = 12;
+  const near = { fur: "G", paw: look === FOX ? "N" : "W" };
+  const far = { fur: "F", paw: look === FOX ? "N" : "F" };
+  const [hind, front] = look.hips;
+  const hipY = top + look.body.length - 3;
+  const at = (hip: number, i: number) => ({ x: left + hip + i, y: hipY });
+  const [nh = [0, 0], nf = [0, 0], fh = [0, 0], ff = [0, 0]] = stance.legs;
+  leg(frame, at(hind, 2), fh[0], fh[1] + rise, far, true);
+  leg(frame, at(front, 1), ff[0], ff[1] + rise, far, false);
+  const tail = stance.tail === "up" ? look.tailUp : look.tail;
+  const width = tail[0]?.length ?? 0;
+  stamp(frame, tail, left - width + 2, top + (stance.tail === "up" ? 0 : 2) + (stance.tailY ?? 0));
+  stamp(frame, look.body, left, top);
+  leg(frame, at(hind, -1), nh[0], nh[1] + rise, near, true);
+  leg(frame, at(front, -1), nf[0], nf[1] + rise, near, false);
+  const head = stance.blink ? closed(look.head) : look.head;
+  stamp(frame, head, left + 13 + (stance.headX ?? 0), top - 7 + (stance.headY ?? 0));
+  return outline(frame);
+}
+
+function seated(
+  look: Look,
+  { up = false, blink = false, tail = 0, headY = 0, headX = 0 } = {},
+): Frame {
+  const frame = blank();
+  const top = GROUND - look.sitting.length + 1;
+  const left = 13;
+  stamp(
+    frame,
+    look.tailSat,
+    left - (look.tailSat[0]?.length ?? 0) + 2,
+    GROUND - look.tailSat.length + 1 - tail,
+  );
+  stamp(frame, look.sitting, left, top);
+  const head = up ? look.headUp : blink ? closed(look.head) : look.head;
+  stamp(frame, head, left + (up ? 5 : 4) + headX, top - (up ? 8 : 9) + headY);
+  return outline(frame);
+}
+
+function lying(look: Look, breath: number): Frame {
+  const frame = blank();
+  const height = look.body.length - 1;
+  const top = GROUND - height + 1;
+  stamp(frame, look.tailSat, 5, GROUND - look.tailSat.length + 1);
+  stamp(frame, look.body.slice(1), 8, top);
+  if (breath) stamp(frame, ["DDDDDDDDD"], 12, top - 1);
+  // paws out in front, chin on top of them
+  stamp(frame, ["GGGGGGGWWW", "GGGGGGGWWW"], 24, GROUND - 1);
+  const head = blank();
+  stamp(head, closed(look.head), 24, GROUND - look.head.length + 1);
+  // its own edge, so it doesn't melt into the body behind it
+  stamp(
+    frame,
+    outline(head).map((row) => row.join("")),
+    0,
+    0,
+  );
+  return outline(frame);
+}
+
+const wave = (n: number, of: number, size: number, shift = 0): number =>
+  Math.round(Math.sin(((n + shift) / of) * Math.PI * 2) * size);
+const frames = (count: number, draw: (n: number) => Frame): Frame[] =>
+  Array.from({ length: count }, (_, n) => draw(n));
+const STILL: [number, number][] = [
+  [0, 0],
+  [0, 0],
+  [0, 0],
+  [0, 0],
+];
+
+/** how many frames a pose has, and how long each one stays, in milliseconds */
+export const CLIPS: Record<Pose, { frames: number; pace: number }> = {
+  stand: { frames: 8, pace: 260 },
+  walk: { frames: 8, pace: 110 },
+  run: { frames: 6, pace: 70 },
+  sit: { frames: 10, pace: 300 },
+  think: { frames: 8, pace: 260 },
+  howl: { frames: 10, pace: 220 },
+  sleep: { frames: 2, pace: 900 },
+  joy: { frames: 8, pace: 90 },
+};
+
+/** pixels covered by one round of steps, so its paws don't slide */
+export const STRIDE: Partial<Record<Pose, number>> = { walk: 12, run: 24 };
+
+/** one round of a pose, in milliseconds */
+export const lasts = (pose: Pose): number => CLIPS[pose].frames * CLIPS[pose].pace;
+
+export function draw(species: Species, pose: Pose): Frame[] {
+  const look = LOOKS[species];
+  const lift = look.leg > 5 ? 2 : 1;
+  switch (pose) {
+    case "stand":
+      return frames(8, (n) =>
+        standing(look, {
+          legs: STILL,
+          tailY: n % 4 === 1 ? -1 : 0,
+          blink: n === 6,
+          headY: n > 3 ? 1 : 0,
+        }),
+      );
+    case "walk":
+      // diagonal pairs, the way a wolf trots
+      return frames(8, (n) => {
+        const step = (shift: number): [number, number] => [
+          wave(n, 8, 3, shift),
+          Math.cos(((n + shift) / 8) * Math.PI * 2) > 0.3 ? lift : 0,
+        ];
+        return standing(look, {
+          legs: [step(0), step(4), step(4), step(0)],
+          rise: n % 4 === 1 ? 1 : 0,
+          headY: n % 4 === 3 ? 1 : 0,
+          tailY: n % 4 === 1 ? -1 : 0,
+        });
+      });
+    case "run":
+      return frames(6, (n) => {
+        const reach = [5, 3, -1, -4, -2, 2][n] ?? 0;
+        const air = [2, 1, 0, 0, 0, 1][n] ?? 0;
+        return standing(look, {
+          legs: [
+            [-reach, reach > 0 ? lift : 0],
+            [reach, reach > 0 ? lift : 0],
+            [-reach + 1, n === 2 ? lift : 0],
+            [reach - 1, n === 4 ? lift : 0],
+          ],
+          rise: air,
+          tail: "up",
+          tailY: n < 3 ? 0 : 1,
+          headX: 1,
+          headY: n < 3 ? 2 : 3,
+        });
+      });
+    case "sit":
+      return frames(10, (n) =>
+        seated(look, { blink: n === 4, tail: n === 7 || n === 9 ? 1 : 0, headY: n > 5 ? 1 : 0 }),
+      );
+    case "think":
+      return frames(8, (n) =>
+        seated(look, {
+          headY: n < 4 ? -1 : 0,
+          headX: n < 4 ? 0 : 1,
+          blink: n === 3,
+          tail: n % 4 === 2 ? 1 : 0,
+        }),
+      );
+    case "howl":
+      return frames(10, (n) =>
+        seated(look, n < 2 ? { headY: 1 } : { up: true, headY: n % 4 === 0 ? 1 : 0 }),
+      );
+    case "sleep":
+      return frames(2, (n) => lying(look, n));
+    case "joy":
+      return frames(8, (n) => {
+        const rise = [0, 0, 3, 5, 5, 3, 0, 0][n] ?? 0; // one hop
+        const low = n === 1 || n === 6 ? 1 : 0;
+        return standing(look, {
+          legs: rise
+            ? [
+                [-2, 0],
+                [2, 0],
+                [-1, 0],
+                [3, 0],
+              ]
+            : STILL,
+          rise,
+          headY: low,
+          tail: "up",
+          tailY: n % 2 ? -2 : 0,
+          blink: rise > 3,
+        });
+      });
+  }
+}
+
+/** a pose as colours, every pixel of every frame, row by row */
+export function film(species: Species, pose: Pose): (string | null)[] {
+  const { palette } = LOOKS[species];
+  return draw(species, pose)
+    .flat(2)
+    .map((key) => palette[key] ?? null);
 }
 
 /** what floats above the head */

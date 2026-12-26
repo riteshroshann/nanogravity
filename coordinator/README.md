@@ -24,7 +24,7 @@ Reload the window and press `Ctrl+Alt+C`, or use the Coordinator icon in the act
 
 **Context** holds the goal, your instructions, the files threads have shared and what the project has learned. Every new thread starts with it.
 
-**The companion** lives above the message box and shows you what's going on without a word: it wanders when nothing is running, sits and thinks when Claude does, runs while work is being done, howls when something needs you, and hops when it lands. Pick a white wolf, a gray wolf, a corgi, a fox or nobody, and whether it follows the work, stays calm, plays or sleeps. `chat-pet/` is the same animal for ordinary Claude Code chats, and it follows the same choice. The idea of giving each state a name and an animation comes from [vscode-pets](https://github.com/tonybaloney/vscode-pets); the animals are drawn for this project, by code, hair by hair.
+**The companion** lives above the message box and shows you what's going on without a word: it wanders when nothing is running, sits and thinks when Claude does, runs while work is being done, howls when something needs you, and hops when it lands. Pick a white wolf, a gray wolf, a corgi, a fox or nobody, and whether it follows the work, stays calm, plays or sleeps. `chat-pet/` is the same animal for ordinary Claude Code chats, and it follows the same choice. The idea of giving each state a name and an animation comes from [vscode-pets](https://github.com/tonybaloney/vscode-pets); the animals are drawn for this project, pixel by pixel.
 
 **Permissions** are yours to set per project. Auto mode checks each action and asks about the risky ones; you can also ask first, allow edits only, or plan only.
 

@@ -253,7 +253,7 @@
     .ag-animal { display: flex; align-items: flex-end; justify-content: center; height: 62px; padding: 0; border-radius: 9px; overflow: hidden; }
     .ag-animal:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); }
     .ag-animal[aria-pressed="true"] { background: color-mix(in srgb, var(--fg) 7%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fg) 75%, transparent); }
-    .ag-face { width: 68px; height: 54px; background: -8px -11px / 102px no-repeat; image-rendering: pixelated; }
+    .ag-face { width: 63px; height: 45px; margin-bottom: 4px; background: 0 0 / 63px no-repeat; image-rendering: pixelated; }
     .ag-none { align-self: center; font-size: 12px; opacity: 0.7; }
     .ag-habits { display: flex; gap: 2px; margin-top: 8px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--fg) 10%, transparent); transition: opacity 0.15s; }
     .ag-nobody .ag-habits { opacity: 0.4; pointer-events: none; }
@@ -261,10 +261,10 @@
     .ag-habit:hover { opacity: 1; }
     .ag-habit[aria-pressed="true"] { opacity: 1; background: color-mix(in srgb, var(--fg) 9%, transparent); font-weight: 600 !important; }
     @media (prefers-reduced-motion: no-preference) {
-      .ag-animal:hover .ag-face, .ag-animal[aria-pressed="true"] .ag-face { animation: ag-alive 4.86s steps(36) infinite; }
+      .ag-animal:hover .ag-face, .ag-animal[aria-pressed="true"] .ag-face { animation: ag-alive 3s steps(10) infinite; }
     }
     @media (prefers-reduced-motion: reduce) { .ag-panel { transform: none; transition: opacity 0.12s; } }
-    @keyframes ag-alive { from { background-position-y: -11px; } to { background-position-y: -2387px; } }`;
+    @keyframes ag-alive { to { background-position-y: -450px; } }`;
   document.head.append(style);
 
   new MutationObserver(mount).observe(document.documentElement, { childList: true, subtree: true });

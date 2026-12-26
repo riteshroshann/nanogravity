@@ -8,16 +8,15 @@ type Step = {
   pose: Pose;
   start: number;
   ms: number;
-  backwards: boolean;
   from: number;
   to: number;
   way: 1 | -1;
   sign?: Sign;
 };
 
-/** how wide it roams, in pixels, and how much of the empty air above it is kept */
-const LANE = 520;
-const TALL = 62;
+/** CSS pixels for one drawn pixel; how wide it roams, in drawn pixels */
+const PX = 0.75;
+const LANE = 520 / PX;
 const SPAN = LANE - WIDTH;
 
 /** each mood is a short play that ends where it began, so it can repeat */
@@ -71,59 +70,30 @@ const PLAYS: Record<Mood, Act[]> = {
   sleep: [{ pose: "sleep", ms: 60_000, sign: "zzz" }],
 };
 
-const DOWN: Pose[] = ["settle", "rest"];
-
 function plan(mood: Mood, from: number, facing: 1 | -1): { steps: Step[]; total: number } {
   const steps: Step[] = [];
   let at = from;
   let way = facing;
   let start = 0;
-  let pose: Pose = PLAYS[mood][0]?.pose ?? "sit";
-  const push = (next: Pose, ms: number, more: Partial<Step> = {}) => {
-    steps.push({ pose: next, start, ms, backwards: false, from: at, to: at, way, ...more });
+  const push = (pose: Pose, ms: number, sign?: Sign, to = at) => {
+    steps.push({ pose, start, ms, from: at, to, way, sign });
     start += ms;
-    at = more.to ?? at;
-    pose = next;
+    at = to;
   };
-  const once = (next: Pose, backwards = false) =>
-    push(next, CLIPS[next].frames * CLIPS[next].pace, { backwards });
-  /** down on its haunches, further down to sleep, and up again */
-  const reach = (level: number) => {
-    const now = CLIPS[pose].level;
-    for (const next of DOWN.slice(now, level)) once(next);
-    for (const next of DOWN.slice(level, now).reverse()) once(next, true);
-  };
-  const face = (to: 1 | -1) => {
-    if (way === to) return;
-    reach(0);
-    once("turn");
-    way = to;
-    once("turn", true);
-  };
-  const act = ({ pose: next, ms, to, sign }: Act) => {
-    const { frames, pace, level, stride } = CLIPS[next];
-    const cycle = frames * pace;
-    if (to === undefined) {
-      reach(level);
-      // whole frames only, so one clip hands over to the next cleanly
-      push(next, Math.round((ms ?? cycle) / pace) * pace, { sign });
-      return;
-    }
+  const act = ({ pose, ms, to, sign }: Act) => {
+    const { frames, pace, stride } = CLIPS[pose];
+    // whole frames only, so one pose hands over to the next cleanly
+    if (to === undefined) return push(pose, Math.round((ms ?? frames * pace) / pace) * pace, sign);
     // whole strides only, so its paws are under it when it stops
     const strides = Math.round((Math.abs(to - at) * SPAN) / stride);
     const length = Math.min(strides, Math.floor(((to < at ? at : 1 - at) * SPAN + 0.01) / stride));
     if (!length) return;
-    face(to < at ? -1 : 1);
-    reach(0);
-    once(next === "run" ? "dash" : "off");
-    push(next, length * cycle, { sign, to: at + (way * length * stride) / SPAN });
-    once(next === "run" ? "dash" : "off", true);
+    way = to < at ? -1 : 1;
+    push(pose, length * frames * pace, sign, at + (way * length * stride) / SPAN);
   };
   for (const next of PLAYS[mood]) act(next);
   if (Math.abs(at - from) * SPAN > CLIPS.walk.stride / 2)
     act({ pose: mood === "play" ? "run" : "walk", to: from });
-  face(facing);
-  reach(CLIPS[steps[0]?.pose ?? "sit"].level);
   return { steps, total: start };
 }
 
@@ -142,8 +112,8 @@ export const placeAt = (
   return { from: step.from + (step.to - step.from) * share, facing: step.way };
 };
 
-export const height = TALL;
-export const width = LANE;
+export const height = HEIGHT * PX;
+export const width = LANE * PX;
 /** how long the hop of a finished turn takes */
 export const hop = JOY;
 
@@ -163,12 +133,11 @@ export const scene = (animal: Animal, mood: Mood, from: number, facing: 1 | -1):
       for (let done = 0; done < count; done += frames) {
         const run = Math.min(frames, count - done);
         const begin = step.start + done * pace;
-        const [first, last] = step.backwards ? [frames - 1, frames - run] : [0, run - 1];
         const y = (row: number) => `transform:translateY(${-row * HEIGHT}px)`;
         const flow = run > 1 ? `steps(${run},jump-none)` : "step-end";
         marks.push(
-          `${pct(begin)}{${y(first)};animation-timing-function:${flow}}`,
-          `${pct(begin + run * pace - 0.1)}{${y(last)};animation-timing-function:step-end}`,
+          `${pct(begin)}{${y(0)};animation-timing-function:${flow}}`,
+          `${pct(begin + run * pace - 0.1)}{${y(run - 1)};animation-timing-function:step-end}`,
         );
       }
       // a hair after the next one is there, so there is never nobody
@@ -192,13 +161,8 @@ export const scene = (animal: Animal, mood: Mood, from: number, facing: 1 | -1):
       `@keyframes s-${name}{${marks.join("")}}.s-${name}{animation:s-${name} ${long} step-end infinite}`,
       `@keyframes r-${name}{to{transform:translateX(${-count * SIGN}px)}}.r-${name}{animation:r-${name} ${count * 420}ms steps(${count}) infinite}`,
     );
-    const step = steps.find((s) => s.sign === name);
-    const level = step ? CLIPS[step.pose].level : 0;
-    // beside the ear, wherever the head is
-    const x = level === 1 ? 76 : 86;
-    const y = TALL - (level === 2 ? 34 : 58);
     signs.push(
-      `<g class="s-${name}"><g transform="translate(${x} ${y}) scale(1.5)"><svg width="${SIGN}" height="${SIGN}"><path class="r-${name}" fill="${ink}" d="${art}"/></svg></g></g>`,
+      `<g class="s-${name}"><svg x="${WIDTH - SIGN - 2}" width="${SIGN}" height="${SIGN}"><g class="turn back"><path class="r-${name}" fill="${ink}" d="${art}"/></g></svg></g>`,
     );
   }
 
@@ -208,8 +172,12 @@ export const scene = (animal: Animal, mood: Mood, from: number, facing: 1 | -1):
   css.push(
     `@keyframes go{${moves.join("")}100%{transform:${x(from)}}}.go{animation:go ${long} linear infinite}`,
     `@keyframes turn{${turns.join("")}}.turn{transform-origin:${WIDTH / 2}px 0;animation:turn ${long} step-end infinite}`,
+    // turned twice, a sign reads the right way round
+    `.back{transform-origin:${SIGN / 2}px 0}`,
     `.go{transform:${x(from)}}image{image-rendering:pixelated}`,
+    // too small for square pixels on an ordinary screen
+    `@media(max-resolution:1.4dppx){image{image-rendering:auto}}`,
     `@media(prefers-reduced-motion:reduce){*{animation:none!important}image~image{display:none}}`,
   );
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${LANE}" height="${TALL}" viewBox="0 0 ${LANE} ${TALL}" shape-rendering="crispEdges"><style>${css.join("")}</style><g class="go"><g class="turn"><svg y="${TALL - HEIGHT}" width="${WIDTH}" height="${HEIGHT}">${films.join("")}</svg>${signs.join("")}</g></g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${LANE} ${HEIGHT}" shape-rendering="crispEdges"><style>${css.join("")}</style><g class="go"><g class="turn"><svg width="${WIDTH}" height="${HEIGHT}">${films.join("")}</svg>${signs.join("")}</g></g></svg>`;
 };
