@@ -34,6 +34,10 @@ tracker: build
 whiteboard: build
     bun scripts/whiteboard.ts
 
+# Fill every panel with hostile text, links and files, click it all, and count what gets out
+attack: build
+    bun scripts/attack.ts
+
 # Redraw the pet for Claude Code chats
 chat-pet:
     bun scripts/chat-pet.ts
@@ -52,6 +56,10 @@ package: build
 # Build, package and install into Antigravity
 install: package
     & "$env:LOCALAPPDATA/Programs/Antigravity IDE/bin/antigravity-ide.cmd" --install-extension coordinator.vsix --force
+
+# Run check and audit before every push from this clone
+hooks:
+    git config core.hooksPath coordinator/.githooks
 
 # Known holes in dependencies, secrets in the history, and a list of everything shipped
 audit:

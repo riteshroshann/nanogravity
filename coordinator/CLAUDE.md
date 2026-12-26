@@ -8,10 +8,12 @@ An Antigravity and VS Code extension: one coordinator conversation that starts, 
 - `just shots`: draw every screen into `.shots`; look at them after any UI change
 - `just memory <folder>`: draw the Artifacts screens over a real memory folder
 - `just tracker`, `just whiteboard`: use each the way a person would, then draw it into `.shots`; run after touching either
+- `just attack`: fill every panel with hostile content and count what gets out; run after touching what a panel shows
 - `just chat-pet`: redraw the frames of the pet for Claude Code chats, then validate and test it
 - `just motion`: play a whole turn and measure it; run after touching anything that moves
 - `just install`: build, package and install into Antigravity
 - `just fmt`: fix formatting and autofixable lint
+- `just hooks`: once per clone, so check and audit run before every push
 - `just audit`: known holes in dependencies, secrets in the history, and the SBOM and licences in `dist`
 
 ## Layout
