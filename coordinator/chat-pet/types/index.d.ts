@@ -1,3 +1,5 @@
+import type { Animal } from "../hooks/frames";
+
 export type Mood =
   "idle" | "thinking" | "executing" | "waiting" | "done" | "calm" | "play" | "sleep";
 
@@ -6,7 +8,7 @@ export type Scene = { mood: Mood; from: number; facing: 1 | -1; since: number };
 
 /** who it is and what you asked of it, chosen in the title bar or in Coordinator */
 export type Pet = {
-  animal: "snow" | "wolf" | "corgi" | "fox" | "none";
+  animal: Animal | "none";
   habit: "auto" | "calm" | "play" | "sleep";
 };
 

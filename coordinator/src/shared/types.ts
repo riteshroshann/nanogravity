@@ -267,17 +267,38 @@ export interface NewProject {
   icon?: string;
 }
 
-export type Species = "wolf" | "snow" | "corgi" | "fox";
-/** who keeps you company above the message box */
-export type Companion = Species | "none";
-export const COMPANIONS: Companion[] = ["snow", "wolf", "corgi", "fox", "none"];
-export const COMPANION_NAMES: Record<Companion, string> = {
+/** everyone who can keep you company, in the order you choose from */
+export const ANIMALS = {
   snow: "White wolf",
   wolf: "Gray wolf",
-  corgi: "Corgi",
   fox: "Fox",
-  none: "None",
+  corgi: "Corgi",
+  volt: "Volt the spark gecko",
+  polar: "Polar bear",
+  bear: "Brown bear",
+  panda: "Panda",
+  redpanda: "Red panda",
+  capybara: "Capybara",
+  cat: "Cat",
+  tiger: "Tiger",
+  lion: "Lion",
+  elephant: "Elephant",
+  deer: "Deer",
+  rabbit: "Rabbit",
+  hedgehog: "Hedgehog",
+  owl: "Owl",
+  duck: "Duckling",
+  penguin: "Penguin",
+  frog: "Frog",
+  turtle: "Turtle",
+  axolotl: "Axolotl",
+  whale: "Whale",
 };
+export type Species = keyof typeof ANIMALS;
+/** who keeps you company above the message box */
+export type Companion = Species | "none";
+export const COMPANIONS = [...Object.keys(ANIMALS), "none"] as Companion[];
+export const COMPANION_NAMES: Record<Companion, string> = { ...ANIMALS, none: "None" };
 /** what it does all day: act out the work, or something of its own */
 export type Habit = "auto" | "calm" | "play" | "sleep";
 export const HABITS: { value: Habit; label: string }[] = [

@@ -1465,7 +1465,7 @@ button.strip:hover {
 
 @keyframes alive {
   to {
-    background-position-y: -450px;
+    background-position-y: -480px;
   }
 }
 

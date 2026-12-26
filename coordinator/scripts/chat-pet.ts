@@ -1,4 +1,6 @@
 // writes every animal's frames into chat-pet/hooks/frames.ts, from the drawings the panel uses
+
+import { ANIMALS } from "../src/shared/types";
 import {
   CLIPS,
   HEIGHT,
@@ -8,6 +10,7 @@ import {
   SIGNS,
   type Sign,
   STRIDE,
+  TALL,
   WIDTH,
 } from "../src/ui/pet/art";
 import { sheets } from "../src/ui/pet/sheets";
@@ -18,6 +21,8 @@ const INKS: Record<Sign, string> = {
   alert: "#d9703f",
   heart: "#e2557f",
 };
+
+const a = (name: string) => `${/^[AEO]/.test(name) ? "an" : "a"} ${name.toLowerCase()}`;
 
 /** one path for all frames, side by side, each run of equal pixels a rectangle */
 const path = (frames: string[][]): string =>
@@ -43,16 +48,23 @@ const signs = Object.fromEntries(
     { count: SIGNS[sign].frames.length, ink: INKS[sign], art: path(SIGNS[sign].frames) },
   ]),
 );
+const said = Object.fromEntries(
+  Object.entries(ANIMALS).map(([key, name]) => [key, key === "volt" ? name : a(name)]),
+);
 const out = `// made by scripts/chat-pet.ts
 export const WIDTH = ${WIDTH}
+/** each frame is this many rows apart, and TALL of them are seen */
 export const HEIGHT = ${HEIGHT}
+export const TALL = ${TALL}
 export const SIGN = ${SIGN_SIZE}
 export const JOY = ${lasts("joy")}
 export type Clip = { frames: number; pace: number; stride: number }
 export const CLIPS = ${JSON.stringify(clips)} as const satisfies Record<string, Clip>
 export type Pose = keyof typeof CLIPS
 export const SIGNS = ${JSON.stringify(signs)} as const
-export type Animal = "snow" | "wolf" | "corgi" | "fox"
+/** who it can be, the way a sentence would say it */
+export const ANIMALS = ${JSON.stringify(said)}
+export type Animal = keyof typeof ANIMALS
 /** each clip as one tall PNG, a frame per row */
 export const SHEETS: Record<Animal, Record<Pose, string>> = ${JSON.stringify(sheets())}
 `;
