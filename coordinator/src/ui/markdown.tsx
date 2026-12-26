@@ -1,7 +1,8 @@
 import DOMPurify from "dompurify";
-import { marked } from "marked";
+import { Marked } from "marked";
 import { memo } from "preact/compat";
 import { useEffect, useMemo, useRef } from "preact/hooks";
+import { dollars, plainMath, typeset } from "./math";
 import { calm } from "./motion";
 import { outside } from "./outside";
 import { advance, mend } from "./stream";
@@ -13,12 +14,46 @@ DOMPurify.addHook("afterSanitizeAttributes", (node) => {
   node.setAttribute("href", "#");
 });
 
-function render(text: string): string {
-  const html = marked.parse(text, { async: false, gfm: true, breaks: true });
-  return DOMPurify.sanitize(html, {
+const marked = new Marked({ gfm: true, extensions: dollars });
+
+/** maths goes in after cleaning, so a page never needs to be allowed styles or classes of its own */
+function setMath(html: string, notes: boolean): string {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  for (const held of template.content.querySelectorAll<HTMLElement>("[data-tex]"))
+    held.outerHTML = typeset(held.textContent ?? "", held.dataset.tex === "block");
+  if (notes) {
+    const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+    const texts: Text[] = [];
+    while (walker.nextNode()) texts.push(walker.currentNode as Text);
+    for (const text of texts) {
+      if (text.parentElement?.closest("code, pre, a, [role=math]")) continue;
+      const parts = plainMath(text.data);
+      if (parts.every((part) => typeof part === "string")) continue;
+      const line = document.createElement("template");
+      for (const part of parts)
+        if (typeof part === "string") line.content.append(part);
+        else line.content.append(fragment(typeset(part.tex, false, part.source)));
+      text.replaceWith(line.content);
+    }
+  }
+  return template.innerHTML;
+}
+
+function fragment(html: string): DocumentFragment {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  return template.content;
+}
+
+/** a message keeps the line breaks its writer typed; a document flows, as its lines were only wrapped */
+function render(text: string, page = false): string {
+  const html = marked.parse(text, { async: false, breaks: !page });
+  const clean = DOMPurify.sanitize(html, {
     FORBID_TAGS: ["style", "form", "img", "video", "audio", "svg", "math", "button"],
     FORBID_ATTR: ["style", "id", "class"],
   });
+  return page || clean.includes("data-tex") ? setMath(clean, page) : clean;
 }
 
 function onClick(event: MouseEvent): void {
@@ -35,8 +70,8 @@ function onClick(event: MouseEvent): void {
   if (code && !window.getSelection()?.toString()) outside.copy(code.textContent ?? "");
 }
 
-export const Markdown = memo(({ text }: { text: string }) => {
-  const html = useMemo(() => render(text), [text]);
+export const Markdown = memo(({ text, page }: { text: string; page?: boolean }) => {
+  const html = useMemo(() => render(text, page), [text, page]);
   return <div class="prose" onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />;
 });
 

@@ -44,7 +44,8 @@ package: build
 install: package
     & "$env:LOCALAPPDATA/Programs/Antigravity IDE/bin/antigravity-ide.cmd" --install-extension coordinator.vsix --force
 
-# Known holes in dependencies, and a list of everything shipped
+# Known holes in dependencies, secrets in the history, and a list of everything shipped
 audit:
     bun audit
+    gitleaks git .. --no-banner --redact
     bun scripts/sbom.ts

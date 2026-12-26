@@ -37,6 +37,7 @@ The other half. Artifacts remembers everything you do with agents on this machin
 - **Timeline** shows half a year at a glance, then day by day. Open a conversation and press Continue: a new Claude chat starts already knowing all of it. You can carry on from any moment in the middle, too.
 - **Search** goes by words and by meaning, over everything, in a fraction of a second, without a network.
 - **Notes and files** keep every version, with changes, branches and a way back.
+- **Maths** is typeset, whether you write LaTeX (`$\sqrt{S_{AA} S_{BB}}$`) or just type `sqrt(S_AA S_BB)`. Only what you see changes, never the file.
 - **Brief** is one page any agent can read before it starts. New threads get what matters from earlier work by themselves, and "Let agents read this" connects them through a small local server: Claude Code reads only the project it works in, and Antigravity's own agent, which runs in no folder, names the one it means.
 
 A project keeps its identity when you move, rename or clone it. Everything sits in `~/.artifacts` as plain JSONL, Markdown and gzipped files named by their hash; the SQLite index can be deleted and rebuilds itself. Export a project as a folder and import it on another machine, where it joins the project that is open.
@@ -55,7 +56,7 @@ button -> Ctrl+Alt+F19 -> is this folder a vault?
 
 **One project, one vault.** Obsidian's graph, search and links all end at the edge of a vault, so projects stay apart by construction and there is no filter to get wrong. A folder that holds many projects, such as your desktop, is never made into a vault; you pick one of the projects in it.
 
-**What it makes** is a `.obsidian` folder with the Vanta theme, a graph coloured by folder, and `node_modules` and the like left out. A project without any Markdown gets a first note. If `.obsidian` is already there, it stays as it is. Git is told to ignore the folder through `.git/info/exclude`, so it never shows up in a commit or a diff.
+**What it makes** is a `.obsidian` folder with the Vanta theme, a graph coloured by folder, and `node_modules` and the like left out. It opens in white or black, whichever your editor is in when you press the button. A project without any Markdown gets a first note. If `.obsidian` is already there, it stays as it is. Git is told to ignore the folder through `.git/info/exclude`, so it never shows up in a commit or a diff.
 
 **Obsidian restarts once per new project**, politely, and brings back what you had open. It keeps its list of vaults in memory and has no way to add one from outside. After that the button opens the project straight away. If its window is already open, it comes forward as you left it; `Ctrl+G` brings the graph back.
 

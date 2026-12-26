@@ -20,7 +20,7 @@ function Sheet({ paper }: { paper: Paper }) {
       <span class="sheet-title">{paper.title}</span>
       <span class="sheet-date">{shortDay(paper.artifact.last)}</span>
       {paper.start ? (
-        <Markdown text={paper.start} />
+        <Markdown text={paper.start} page />
       ) : (
         <span class="sheet-none">{paper.artifact.path?.split(".").at(-1)?.toUpperCase()}</span>
       )}

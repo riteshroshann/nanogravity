@@ -11,6 +11,7 @@ A living record of what was attacked, what broke and what is still open. Found s
 | Text from an agent, a web page or a thread | No | `contain` in `prompts.ts`, `markdown.tsx`, the page's CSP |
 | An imported memory | No | `importFolder`, `EventShape`, `projectFile` |
 | Files in `~/.artifacts` | Partly: checked by hash and shape | `Vault.read`, `projectFile` |
+| Maths in a document | No | KaTeX with links, html and long macros off, set after DOMPurify has cleaned the page |
 | Messages from a panel | Partly: known methods, known settings | `DIRECT`, `Settings` |
 | Agents reading the memory over MCP | Only for the project they run in | `find` in `mcp.ts` |
 | Claude settings a folder brings | Only after you say so, once per folder | `trusts` in `view.ts` |
@@ -59,9 +60,9 @@ Numbers 1 to 14 are from the first pass. 15 to 23 are from two reviewers who the
 - Messages from agents are sanitized, can't load anything and can't navigate the panel.
 - The git history holds no secrets (gitleaks).
 
-## Every push
+## Before every push
 
-GitHub runs format, lint, types, all tests, `bun audit`, gitleaks over the whole history and CodeQL, and keeps an SBOM. It does so weekly too. Actions are pinned to commits, dependencies to checksums. A finding left open turns the run red. The checks report on a push to `main`; they don't block it.
+`just audit`, on this machine: known holes in dependencies with `bun audit`, secrets over the whole history with gitleaks, and an SBOM in `dist`. `just check` runs format, lint, types and all tests. Nothing runs on GitHub, so nothing there can be turned against the repo; the price is that a push nobody checked isn't caught.
 
 ## Still open
 

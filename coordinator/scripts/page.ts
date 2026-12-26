@@ -1,5 +1,5 @@
 // opens the page in a bare Chromium, with the editor's colours and no editor
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium, type Page } from "playwright-core";
@@ -25,7 +25,13 @@ export const browser = await chromium.launch({
   executablePath: path.join(cache, build, chrome ?? "", "chrome.exe"),
 });
 
-const css = await Bun.file("dist/ui.css").text();
+let css = await Bun.file("dist/ui.css").text();
+// the page here has no address, so its fonts travel inside it
+for (const [all, name] of css.matchAll(/url\("?\.?\/?(fonts\/[^")]+)"?\)/g))
+  css = css.replaceAll(
+    all,
+    `url(data:font/woff2;base64,${readFileSync(`dist/${name}`, "base64")})`,
+  );
 
 /** what the editor puts under every panel's own styles; without it, a page can look right only here */
 const EDITOR = `@layer vscode-default {
@@ -52,7 +58,7 @@ export async function mount(page: Page, theme: Theme, script = "ui"): Promise<vo
     .map(([k, v]) => `--vscode-${k}:${v}`)
     .join(";");
   await page.setContent(
-    `<html style="${vars};--vscode-font-family:'Google Sans','Segoe UI',sans-serif"><head><style>${EDITOR}</style><style>${css}</style></head>
+    `<!DOCTYPE html><html style="${vars};--vscode-font-family:'Google Sans','Segoe UI',sans-serif"><head><style>${EDITOR}</style><style>${css}</style></head>
      <body class="coordinator vscode-${theme}"><div id="root"></div></body></html>`,
   );
   await page.evaluate(() => {

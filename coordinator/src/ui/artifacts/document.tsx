@@ -65,7 +65,7 @@ function Editor({
         />
         <div class="editor-preview" ref={preview}>
           {text.trim() ? (
-            <Markdown text={text} />
+            <Markdown text={text} page />
           ) : (
             <p class="muted">It shows here as you write.</p>
           )}
@@ -124,7 +124,10 @@ export function NewNote({ project, name }: { project: string; name: string }) {
   );
 }
 
-/** the versions as a line, newest first; a branch steps to the side */
+/**
+ * The versions as a line, newest first. A branch has a lane of its own, which runs down to the
+ * version it left from and bends into it.
+ */
 function History({
   view,
   shown,
@@ -135,8 +138,18 @@ function History({
   onPick: (version: Version) => void;
 }) {
   const names = [...new Set(view.versions.map((v) => v.branch))];
-  const depth = (v: Version) => Math.min(names.indexOf(v.branch), 4);
+  const lane = (branch: string) => Math.min(names.indexOf(branch), 4);
   const rows = view.versions.toReversed();
+  const lanes = names.map((name) => {
+    const last = rows.findLastIndex((v) => v.branch === name);
+    const parent = rows.findIndex((v) => v.id === rows[last]?.parent);
+    return {
+      at: lane(name),
+      first: rows.findIndex((v) => v.branch === name),
+      last: Math.max(last, parent),
+      bends: parent > last ? lane(rows[parent]?.branch ?? name) : null,
+    };
+  });
   const same = (a: Version, b?: Version) => b !== undefined && dayOf(a.at) === dayOf(b.at);
   return (
     <aside class="history" aria-label="Versions">
@@ -147,9 +160,19 @@ function History({
           key={v.id}
           class="version"
           aria-current={v.id === shown.id}
-          style={{ "--depth": depth(v) }}
+          style={{ "--lane": lane(v.branch), "--lanes": Math.min(names.length, 5) }}
           onClick={() => onPick(v)}
         >
+          {lanes
+            .filter((l) => i >= l.first && i <= l.last && l.first !== l.last)
+            .map((l) => (
+              <i
+                key={l.at}
+                class={`rail ${i === l.first ? "starts" : ""} ${i === l.last ? "ends" : ""} ${i === l.last && l.bends !== null ? "bends" : ""}`}
+                style={{ "--at": l.at, "--to": i === l.last ? (l.bends ?? l.at) : l.at }}
+              />
+            ))}
+          <i class="stop" />
           <span class="version-text">
             <span>{same(v, rows[i - 1]) ? clock(v.at) : when(v.at)}</span>
             <span class="muted small clip">
@@ -204,7 +227,11 @@ export function Document({
           The contents of this version weren't kept, because it was too large or held a secret.
         </p>
       );
-    return prose ? <Markdown text={content.content} /> : <pre class="code">{content.content}</pre>;
+    return prose ? (
+      <Markdown text={content.content} page />
+    ) : (
+      <pre class="code">{content.content}</pre>
+    );
   }, [content, changes, prose, shown]);
 
   if (!view || !shown) return null;
@@ -331,11 +358,18 @@ export function Document({
                     <Icon name="bubble" size={13} /> {shown.sessionTitle || "Where it changed"}
                   </button>
                 )}
+                {versions.length === 1 && (
+                  <span class="muted small clip">
+                    {when(shown.at)} · {who(shown.agent)}
+                  </span>
+                )}
               </div>
               {body}
             </div>
           </div>
-          <History view={view} shown={shown} onPick={(v) => setPicked(v.id)} />
+          {versions.length > 1 && (
+            <History view={view} shown={shown} onPick={(v) => setPicked(v.id)} />
+          )}
         </div>
       )}
     </>

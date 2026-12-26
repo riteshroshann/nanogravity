@@ -21,6 +21,7 @@ An Antigravity and VS Code extension in two halves: one coordinator conversation
 - `src/engine/obsidian.ts`: turns a project into its own Obsidian vault; `src/extension/obsidian.ts` is the button. `media/vanta/` is the theme it plants
 - `src/extension/`: activation, the panels, the project lists
 - `src/ui/`: the pages, in Preact; `src/ui/artifacts/` is the memory's
+- `src/ui/math.ts`: finds maths typed in plain text and turns it into TeX for KaTeX. It must stay sure of itself: prose set as maths is worse than maths left plain, so a new rule comes with a sentence it must not touch
 - `chat-pet/`: the same pet as a Claude Code mod; `hooks/frames.ts` is generated
 - `test/fake.ts`: a scripted Claude, so tests never spend plan usage
 

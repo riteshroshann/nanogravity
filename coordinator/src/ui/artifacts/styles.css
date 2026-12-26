@@ -1,11 +1,35 @@
+@font-face {
+  font-family: "Artifacts";
+  src: url("fonts/archivo-latin-wdth-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+}
+@font-face {
+  font-family: "Artifacts";
+  src: url("fonts/archivo-latin-wdth-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+}
+
 /* the memory of one project: a column to read, and what it opens on top */
 
 .memory {
   /* one step quieter than the chats, so titles lead */
   --muted: color-mix(in srgb, var(--fg) 68%, var(--bg));
+  --rail: color-mix(in srgb, var(--fg) 24%, var(--bg));
   display: flex;
   flex-direction: column;
   height: 100%;
+  /* YouTube's own face where it is installed. Google doesn't license it to anyone else, so what
+     ships is Archivo, set as narrow */
+  font-family: "YouTube Marquee", "Artifacts", var(--vscode-font-family), sans-serif;
+  font-size: 16px;
+  font-stretch: 80%;
+}
+
+.memory :is(h1, h2, h3, h4, strong, th) {
+  font-stretch: 70%;
 }
 
 .memory .memory-search {
@@ -808,47 +832,52 @@ mark {
 }
 
 .version {
-  --x: calc(14px + var(--depth) * 14px);
   position: relative;
   display: block;
   width: 100%;
-  padding: 7px 10px 7px calc(var(--x) + 20px);
+  /* the text keeps one edge, however many branches there are */
+  padding: 7px 10px 7px calc(20px + var(--lanes) * 14px);
   border-radius: 9px;
   font-size: 13.5px;
 }
-
-.version::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--x);
-  width: 1px;
-  background: var(--line);
-}
-
-.version::after {
-  content: "";
-  position: absolute;
-  top: 13px;
-  left: calc(var(--x) - 4px);
-  width: 9px;
-  height: 9px;
-  border: 1.5px solid var(--muted);
-  border-radius: 50%;
-  background: var(--bg);
-}
-
 .version:hover,
 .version[aria-current="true"] {
   background: var(--fill);
 }
-
-.version[aria-current="true"]::after {
+/* whole pixels, or the line and the dots drift apart on a scaled display */
+.rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(17px + var(--to) * 14px);
+  width: calc((var(--at) - var(--to)) * 14px + 2px);
+  border-right: 2px solid var(--rail);
+}
+.rail.starts {
+  top: 17px;
+}
+.rail.ends {
+  bottom: auto;
+  height: 18px;
+}
+.rail.bends {
+  border-bottom: 2px solid var(--rail);
+  border-bottom-right-radius: 8px;
+}
+.stop {
+  position: absolute;
+  top: 13px;
+  left: calc(13px + var(--lane) * 14px);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--rail);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.version[aria-current="true"] .stop {
   border-color: var(--ink);
   background: var(--ink);
 }
-
 .version-text {
   display: grid;
 }

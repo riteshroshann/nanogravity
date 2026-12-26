@@ -4,6 +4,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import * as vscode from "vscode";
 import {
+  dress,
   frontGraph,
   isShelf,
   plant,
@@ -60,6 +61,11 @@ async function currentProject(registry: Registry): Promise<string | undefined> {
   return folder;
 }
 
+const isLight = (): boolean =>
+  [vscode.ColorThemeKind.Light, vscode.ColorThemeKind.HighContrastLight].includes(
+    vscode.window.activeColorTheme.kind,
+  );
+
 /** opens the graph of the open project, and of nothing else */
 export async function openGraph(theme: string): Promise<void> {
   if (process.platform !== "win32") throw new Error("This works on Windows only for now.");
@@ -72,6 +78,7 @@ export async function openGraph(theme: string): Promise<void> {
   const id = vaultOf(folder, registry);
   const vault = id && registry.vaults?.[id];
   if (vault) {
+    dress(vault.path, isLight());
     // an open vault keeps its layout in memory and would write over this
     if (!vault.open || !(await running())) frontGraph(vault.path);
     await vscode.env.openExternal(vscode.Uri.parse(`obsidian://open?vault=${id}`));
@@ -91,6 +98,7 @@ export async function openGraph(theme: string): Promise<void> {
   );
   if (answer !== "Create") return;
   await plant(folder, theme);
+  dress(folder, isLight());
   frontGraph(folder);
   const before = read(file);
   if (await running()) await quit();

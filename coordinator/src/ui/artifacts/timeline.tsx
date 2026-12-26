@@ -230,7 +230,7 @@ export function Brief({ project }: { project: string }) {
           Copy
         </button>
       </div>
-      <Markdown text={text.replace(/^# .*\n+/, "")} />
+      <Markdown text={text.replace(/^# .*\n+/, "")} page />
     </div>
   );
 }

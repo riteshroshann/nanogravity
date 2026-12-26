@@ -94,7 +94,7 @@ export async function plant(folder: string, theme: string): Promise<void> {
       alwaysUpdateLinks: true,
       userIgnoreFilters: [`/(^|\\/)(${HEAVY.join("|")})\\//`],
     },
-    "appearance.json": { theme: "obsidian", cssTheme: "Vanta" },
+    "appearance.json": { cssTheme: "Vanta" },
     "graph.json": { close: true, showOrphans: true, hideUnresolved: true, colorGroups },
   };
   fs.mkdirSync(config);
@@ -109,6 +109,20 @@ export async function plant(folder: string, theme: string): Promise<void> {
     );
   }
   await hide(folder);
+}
+
+/** black or white, to match the editor. an open vault notices and changes on the spot */
+export function dress(folder: string, light: boolean): void {
+  const file = path.join(folder, ".obsidian", "appearance.json");
+  if (!inside(real(folder), real(file))) return;
+  let look: Record<string, unknown> = {};
+  try {
+    look = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    // no choices made yet
+  }
+  const theme = light ? "moonstone" : "obsidian";
+  if (look.theme !== theme) writeAtomic(file, JSON.stringify({ ...look, theme }, null, 2));
 }
 
 /** keeps .obsidian out of commits through git's private exclude file, so the project never sees it */

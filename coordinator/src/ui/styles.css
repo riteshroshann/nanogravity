@@ -1,3 +1,4 @@
+@import "katex/dist/katex.min.css";
 @import "./artifacts/styles.css";
 
 /* everything derives from the editor theme, so any light or dark theme works */
@@ -927,6 +928,16 @@ pre.output {
 .prose a {
   color: var(--vscode-textLink-foreground, #2a74b8);
   text-underline-offset: 3px;
+}
+
+.prose .katex {
+  font-size: 1.08em;
+}
+
+.prose .katex-display {
+  margin: 0;
+  padding: 4px 0;
+  overflow: auto hidden;
 }
 
 .prose blockquote {

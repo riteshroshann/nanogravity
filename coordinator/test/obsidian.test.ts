@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { frontGraph, isShelf, plant, read, register, vaultOf } from "../src/engine/obsidian";
+import { dress, frontGraph, isShelf, plant, read, register, vaultOf } from "../src/engine/obsidian";
 
 const theme = path.join(import.meta.dir, "..", "media", "vanta");
 let home: string;
@@ -73,6 +73,15 @@ test("what the repository already hides stays hidden, and twice is once", async 
   expect(fs.readFileSync(at("app/.git/info/exclude"), "utf8")).toBe("secret.txt\n.obsidian/\n");
 });
 
+test("the vault wears the editor's theme and keeps its other choices", () => {
+  make("app/.obsidian/appearance.json", '{"theme":"obsidian","cssTheme":"Mine","baseFontSize":18}');
+  dress(at("app"), true);
+  const look = { theme: "moonstone", cssTheme: "Mine", baseFontSize: 18 };
+  expect(json("app/.obsidian/appearance.json")).toEqual(look);
+  dress(at("app"), false);
+  expect(json("app/.obsidian/appearance.json").theme).toBe("obsidian");
+});
+
 test("registering keeps every other vault, setting and open window", () => {
   const before = { theme: "x", vaults: { a: { path: at("a"), ts: 1, open: true } } };
   // obsidian forgets a window was open as it closes
@@ -109,6 +118,7 @@ test("a linked .obsidian can't lead a write out of the project", async () => {
   fs.symlinkSync(at("other"), at("app/.obsidian"), "junction");
   await plant(at("app"), theme);
   frontGraph(at("app"));
+  dress(at("app"), true);
   expect(fs.readdirSync(at("other"))).toEqual(["workspace.json"]);
   expect(json("other/workspace.json").main.children).toEqual([]);
 });

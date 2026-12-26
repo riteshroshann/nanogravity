@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { film, LOOKS, type Species, WIDTH } from "../src/ui/pet/art";
 import { png } from "../src/ui/pet/png";
 
@@ -32,9 +32,35 @@ const builds = await Promise.all([
   program("src/artifacts/mcp.ts", "mcp.js"),
   script("src/ui/main.tsx", "ui.js"),
   script("src/ui/artifacts/main.tsx", "artifacts.js"),
-  Bun.build({ entrypoints: ["src/ui/styles.css"], outdir: "dist", naming: "ui.css", minify }),
+  Bun.build({
+    entrypoints: ["src/ui/styles.css"],
+    outdir: "dist",
+    naming: "ui.css",
+    external: ["*.woff2"],
+    plugins: [
+      {
+        // katex names every font three times, for browsers this never meets
+        name: "woff2 only",
+        setup(build) {
+          build.onLoad({ filter: /katex\.min\.css$/ }, async ({ path }) => ({
+            contents: (await Bun.file(path).text()).replace(
+              /,url\([^)]+\.(?:woff|ttf)\) format\("[^"]+"\)/g,
+              "",
+            ),
+            loader: "css",
+          }));
+        },
+      },
+    ],
+    minify,
+  }),
 ]);
 copyFileSync("media/model.bin", "dist/model.bin");
+
+mkdirSync("dist/fonts");
+for (const from of ["media/fonts", "node_modules/katex/dist/fonts"])
+  for (const font of readdirSync(from).filter((file) => file.endsWith(".woff2")))
+    copyFileSync(`${from}/${font}`, `dist/fonts/${font}`);
 
 // a few seconds of each animal sitting, for the title bar's panel
 mkdirSync("dist/pets");
