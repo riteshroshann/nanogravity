@@ -31,10 +31,12 @@
   // what the launcher holds. the ones marked mine need the coordinator extension
   const TOOLS = [
     { label: 'Tracker', hint: 'Ctrl+Alt+T', mine: true, keyCode: 131, key: 'F20', shift: false, icons: [{ cls: 'ag-icon', shapes: [
-      { d: 'M2.5 3h3v10h-3zM6.5 3h3v6h-3zM10.5 3h3v8h-3z', ...STROKE },
+      { d: 'M2.2 6.5l3.1 1.8v5.4l-3.1-1.8z', ...STROKE, fill: 'currentColor' },
+      { d: 'M7.3 11.3l1.1.65v-5.4l-3.1-1.8v1.3M10.4 9.5l1.1.65v-5.4l-3.1-1.8v1.3', ...STROKE },
     ] }] },
     { label: 'Whiteboard', hint: 'Ctrl+Alt+W', mine: true, keyCode: 132, key: 'F21', shift: false, icons: [{ cls: 'ag-icon', shapes: [
-      { d: 'M10.8 2.7l2.5 2.5-7.3 7.3-3.2.7.7-3.2zM9.2 4.3l2.5 2.5', ...STROKE },
+      { d: 'M1.9 11.3c2.2-6.8 6.3-9.7 7.5-7.9 1.5 2.3-5.2 8.2-3.2 9.7 1.5 1.1 3.8-3 5.9-5.9', ...STROKE },
+      { d: 'M12.9 4.4a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z', fill: 'currentColor' },
     ] }] },
     { label: 'Artifacts', hint: 'Ctrl+Alt+A', mine: true, keyCode: 129, key: 'F18', shift: false, icons: [{ cls: 'ag-icon', shapes: [
       { d: 'M8 2.2l5.8 2.9L8 8 2.2 5.100zM2.2 8L8 10.9 13.8 8M2.2 10.900L8 13.800l5.8-2.9', ...STROKE },
