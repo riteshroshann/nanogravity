@@ -80,7 +80,7 @@ Each was reproduced first. The test for each is in `coordinator/test/security.te
 
 Numbers 1 to 14 are from the first pass. 15 to 23 are from two reviewers who then attacked the result, and broke fixes 4, 7, 9 and 10 on the way. CodeQL then found 24 and 25, in code an earlier check had passed. 26 to 38 are from a reviewer who attacked the tracker and whiteboard before they were first pushed. The tests for them were written with the fixes, not before. 39 to 51 are from the next round: five reviewers and a script that attacks the real panels. The tests for them were run against the code before the fixes, and failed there.
 
-14 has no test of its own; `bun audit` watches it.
+42 and 50 are tested by the scripts they name, and `bun audit` watches 14.
 
 ## Checked, nothing found
 

@@ -14,7 +14,7 @@ A whole place to build things in, on top of a stock Antigravity. No fork, no ser
 Windows. One script, from a bare machine to all of it:
 
 ```
-winget install Git.Git    # if you don't have it
+winget install Git.Git    # if you don't have it, then open a new terminal
 git clone https://github.com/riteshroshann/nanogravity
 cd nanogravity
 powershell -ExecutionPolicy Bypass -File install.ps1
@@ -38,7 +38,7 @@ One button in the title bar opens all of it. Everything is about the project you
 
 ## how it works
 
-- **the log is the truth.** A tracker is one append-only JSONL file. State, history, undo and burndown are all a replay of it, and an item's number is its place in the log, so two programs adding at once can't collide. The memory works the same way, with file contents named by their SHA-256. SQLite is only a cache: delete it and it rebuilds.
+- **the log is the truth.** A tracker is one append-only JSONL file. State, history and burndown are all a replay of it, and an item's number is its place in the log, so two programs adding at once can't collide. The memory works the same way, with file contents named by their SHA-256. SQLite is only a cache: delete it and it rebuilds.
 - **agents are first-class, not trusted.** Over a tiny local MCP server Claude can plan, split up work, move items, and draw on the whiteboard in Mermaid. It signs its own name, sees only the project it runs in, and can't finish anything you marked as needing your approval. That rule is in the replay, not in the prompt.
 - **git closes the loop.** `fixes NANO-4` in a commit finishes NANO-4. Conversations and commits that mention an item show up on it. Nobody has to link anything.
 - **search by meaning, no neural net.** A static table of word vectors ([potion-base-8M](https://huggingface.co/minishlab/potion-base-8M), int8, 7.9 MB). Look up the words, average, done: 0.04 ms a sentence.
@@ -48,7 +48,7 @@ More in [coordinator/](coordinator/README.md).
 
 ## security
 
-I attacked my own thing and quite a lot broke. All 51 holes are in [SECURITY.md](SECURITY.md) with the cause, the fix and what is still open, and the attacks became tests. It is not "secure". It's a list you can check.
+I attacked my own thing and quite a lot broke. All 51 holes are in [SECURITY.md](SECURITY.md) with the cause, the fix and what is still open, and nearly all the attacks became tests. It is not "secure". It's a list you can check.
 
 ## notes
 

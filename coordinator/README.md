@@ -6,9 +6,10 @@ It is modelled on [Projects in Claude](https://code.claude.com/docs/en/claude-pr
 
 ## Start
 
-You need the Claude Code extension, installed and signed in.
+`install.ps1` in the folder above does this and all the rest. To build only this, you need the Claude Code extension signed in, and [bun](https://bun.sh) and [just](https://just.systems) (`winget install Oven-sh.Bun Casey.Just`).
 
 ```
+bun install --frozen-lockfile
 just install
 ```
 
@@ -18,7 +19,7 @@ Reload the window and press `Ctrl+Alt+C`, or use the Coordinator icon in the act
 
 **The coordinator** keeps the whole picture. It answers small things itself and hands real work to threads. It only interrupts you for a decision or a result.
 
-**Threads** work side by side, three at a time unless you change it. The rest wait under "Up next". The pane sorts them by what they need from you: ready for review, waiting on you, working, landing, idle, resolved. Open any thread to read it, steer it, or stop it.
+**Threads** work side by side, three at a time unless you change it. The rest wait under "Up next". The pane sorts them by what they need from you: waiting on you, ready for review, working, landing, idle, resolved. Open any thread to read it, steer it, or stop it.
 
 **Isolated threads** get their own git worktree and branch, so two of them can edit the same repository without colliding. A thread that opens a pull request keeps an eye on it and resolves when it merges.
 
@@ -53,7 +54,7 @@ Known secrets are removed before anything is written, and files that exist to ho
 - **Claude works in it too.** Give it an item, or ask it to split one up. It comments, moves things along and links what it made. An item marked "needs approval" stops at review until you say so.
 - **Rules** you can turn off: a part that starts starts its epic, the last one done finishes it, `fixes NANO-4` in a commit finishes NANO-4, and what a cycle leaves over moves to the next.
 
-It is one file, `~/.artifacts/projects/<id>/tracker.jsonl`, with a line for each change. History and undo come from reading it, it moves with the project, and it goes along in an export. An import only adds to what is there.
+It is one file, `~/.artifacts/projects/<id>/tracker.jsonl`, with a line for each change. The state and the history come from reading it, it moves with the project, and it goes along in an export. An import only adds to what is there.
 
 ## Whiteboard
 
@@ -87,6 +88,6 @@ It signs in with your own Claude Code login, which is fine for personal use. Ant
 
 ## Work on it
 
-`just check` builds, then runs formatting, lint, types and tests. `just audit` looks for known holes in dependencies and lists everything shipped with its licence. `just shots` draws every screen in light, dark and narrow, and fails on errors or sideways scroll. `just memory <folder>` does the same for Artifacts over a real memory folder. `just tracker` and `just whiteboard` use both the way a person would, then draw them. `just motion` plays a whole turn and fails if frames drop or text jumps.
+`just check` builds, then runs formatting, lint, types and tests. `just audit` looks for known holes in dependencies and lists everything shipped with its licence. `just shots` draws every screen in light, dark and narrow, and fails on errors or sideways scroll. `just memory <folder>` does the same for Artifacts over a real memory folder. `just tracker` and `just whiteboard` use both the way a person would, then draw them. `just attack` fills every panel with hostile text and counts what gets out. `just hooks` makes git run check and audit before each push; it needs gitleaks too (`winget install Gitleaks.Gitleaks`). `just motion` plays a whole turn and fails if frames drop or text jumps.
 
 Engineered by [Ritesh Roshan](https://github.com/riteshroshann). MIT licensed.
