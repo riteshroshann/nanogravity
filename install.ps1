@@ -19,6 +19,20 @@ Get-Content "$PSScriptRoot\extensions.txt" | Where-Object { $_ -and $_ -notmatch
 $vsix = & "$PSScriptRoot\glacier-oled\build.ps1" "$env:TEMP\glacier-oled.vsix"
 & $Cli --install-extension $vsix --force
 
+# coordinator, artifacts and the companion: one extension, built here with bun
+if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
+    winget install --id Oven-sh.Bun -e --accept-source-agreements --accept-package-agreements
+    $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
+}
+Push-Location "$PSScriptRoot\coordinator"
+try {
+    bun install --frozen-lockfile
+    bun scripts/build.ts
+    bun x vsce package --no-dependencies --allow-missing-repository --out "$env:TEMP\coordinator.vsix"
+    if ($LASTEXITCODE) { throw 'coordinator did not build' }
+} finally { Pop-Location }
+& $Cli --install-extension "$env:TEMP\coordinator.vsix" --force
+
 # fonts: jetbrains mono for code. google sans is optional, segoe ui stands in
 if (Get-Command winget -ErrorAction SilentlyContinue) {
     winget install --id DEVCOM.JetBrainsMonoNerdFont -e --accept-source-agreements --accept-package-agreements
