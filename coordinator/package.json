@@ -31,6 +31,9 @@
     "@atlaskit/pragmatic-drag-and-drop-hitbox": "^3.0.1",
     "@atlaskit/tokens": "^20.17.0",
     "@biomejs/biome": "^2.6.12",
+    "@docx-editor.dev/core": "^2.47.0",
+    "@docx-editor.dev/fonts": "^2.47.0",
+    "@docx-editor.dev/react": "^2.47.0",
     "@excalidraw/excalidraw": "^0.18.1",
     "@excalidraw/mermaid-to-excalidraw": "2.2.2",
     "@modelcontextprotocol/sdk": "^1.32.3",
@@ -66,7 +69,8 @@
     "configurationDefaults": {
       "workbench.editorAssociations": {
         "*.{jpg,jpe,jpeg,png,bmp,gif,ico,webp,avif,svg}": "coordinator.picture",
-        "*.pdf": "coordinator.pdf"
+        "*.pdf": "coordinator.pdf",
+        "*.docx": "coordinator.word"
       }
     },
     "customEditors": [
@@ -77,6 +81,16 @@
         "selector": [
           {
             "filenamePattern": "*.pdf"
+          }
+        ]
+      },
+      {
+        "viewType": "coordinator.word",
+        "displayName": "Word",
+        "priority": "default",
+        "selector": [
+          {
+            "filenamePattern": "*.docx"
           }
         ]
       },

@@ -1,0 +1,83 @@
+@import "@docx-editor.dev/core/styles/editor.css";
+@import "../bar.css";
+@import "../paper.css";
+
+/* its colours are the editor's: one ink on the page's own ground */
+.docx-editor.docx-editor {
+  --doc-bg: var(--bg);
+  --doc-surface: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  --doc-popover-bg: var(--doc-surface);
+  --doc-bg-hover: color-mix(in srgb, var(--fg) 9%, var(--bg));
+  --doc-bg-subtle: color-mix(in srgb, var(--fg) 5%, var(--bg));
+  --doc-bg-input: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --doc-text: var(--fg);
+  --doc-text-muted: var(--muted);
+  --doc-primary: var(--fg);
+  --doc-primary-hover: var(--muted);
+  --doc-primary-light: color-mix(in srgb, var(--fg) 12%, var(--bg));
+  --doc-on-primary: var(--bg);
+  --doc-border: color-mix(in srgb, var(--fg) 14%, var(--bg));
+  --doc-border-light: color-mix(in srgb, var(--fg) 10%, var(--bg));
+  --doc-border-input: color-mix(in srgb, var(--fg) 18%, var(--bg));
+  --doc-focus-ring: color-mix(in srgb, var(--fg) 50%, transparent);
+  --doc-accent: var(--fg);
+  --doc-accent-bg: var(--doc-primary-light);
+}
+
+#desk {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+#desk > .docx-editor__scroll-container {
+  flex: 1;
+  min-height: 0;
+  padding-top: 56px;
+}
+
+#desk .docx-toolbar :is(input, [class*="trigger"]) {
+  border-color: transparent;
+  background: none;
+}
+
+#desk .docx-toolbar button {
+  border-radius: 14px;
+}
+
+#desk .docx-toolbar button[data-active] {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+#desk .docx-nav__toggle {
+  border: 0;
+  background: none;
+}
+
+#desk .docx-toolbar {
+  position: absolute;
+  inset: 12px 16px auto;
+  z-index: 20;
+  /* it folds what doesn't fit into its menu, so it needs a width of its own */
+  box-sizing: border-box;
+  width: min(100% - 32px, 820px);
+  margin: 0 auto;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--fg) 10%, transparent),
+    0 6px 20px rgb(0 0 0 / 12%);
+  backdrop-filter: blur(20px) saturate(180%);
+  color: var(--fg);
+}
+
+#desk.dark .docx-toolbar {
+  background: color-mix(in srgb, color-mix(in srgb, var(--fg) 12%, var(--bg)) 78%, transparent);
+}
+
+#desk :is(.docx-toolbar, .docx-toolbar *, .docx-nav *, [role="menu"], [role="menu"] *) {
+  font-family: "YouTube Marquee", "Artifacts", var(--vscode-font-family, sans-serif);
+  font-stretch: 82%;
+}

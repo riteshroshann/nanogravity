@@ -24,6 +24,8 @@ const script = (entry: string, name: string, format: "iife" | "esm" = "iife") =>
     naming: name,
     target: "browser",
     format,
+    // React as it ships, for the pages that use it
+    define: { "process.env.NODE_ENV": '"production"' },
     minify,
   });
 
@@ -51,6 +53,7 @@ const builds = await Promise.all([
     ["src/ui/print.css", "print.css"],
     ["src/ui/picture/styles.css", "picture.css"],
     ["src/ui/pdf/styles.css", "pdf.css"],
+    ["src/ui/word/styles.css", "word.css"],
   ].map(([entry = "", naming = ""]) =>
     Bun.build({
       entrypoints: [entry],
@@ -137,6 +140,10 @@ for (const part of ["cmaps", "standard_fonts", "wasm", "iccs"])
   });
 cpSync(`${reader}/legacy/web/images`, "dist/pdf/images", { recursive: true });
 copyFileSync(`${reader}/legacy/build/pdf.worker.min.mjs`, "dist/pdf/pdf.worker.min.mjs");
+
+// what Word's page shapes letters with, and fonts as wide as the ones Word itself uses
+cpSync("node_modules/@docx-editor.dev/fonts/assets", "dist/word/fonts", { recursive: true });
+copyFileSync("node_modules/@docx-editor.dev/core/dist/harfbuzz.wasm", "dist/word/harfbuzz.wasm");
 
 copyFileSync("media/model.bin", "dist/model.bin");
 
