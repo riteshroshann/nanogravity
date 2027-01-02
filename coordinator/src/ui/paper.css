@@ -1,0 +1,33 @@
+/* what the pages of documents share besides the bar */
+
+/* some setups pad every webview, and what they say can't be overruled */
+#root {
+  position: fixed;
+  inset: 0;
+}
+
+[data-state]:not([data-state="ready"]) #root {
+  visibility: hidden;
+}
+
+#bar i {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+}
+
+#bar .tool[aria-pressed="true"] {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+#find svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

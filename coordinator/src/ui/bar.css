@@ -139,3 +139,32 @@ button:focus-visible {
     backdrop-filter: none;
   }
 }
+
+#note {
+  position: fixed;
+  inset: 0;
+  display: none;
+  gap: 12px;
+  place-content: center;
+  justify-items: center;
+  padding: 24px;
+  color: var(--muted);
+  font-size: 15px;
+  text-align: center;
+}
+
+:is([data-state="broken"], [data-state="empty"]) #note {
+  display: grid;
+}
+
+#note p {
+  margin: 0;
+}
+
+#note button {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  color: var(--fg);
+}

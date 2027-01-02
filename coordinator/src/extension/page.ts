@@ -80,3 +80,27 @@ ${drawing ? `<button class="as-text" title="Open as text" aria-label="Open as te
 </body>
 </html>`;
 }
+
+/**
+ * The shell of a document that can be edited. Its parts, fonts and workers come from dist; the
+ * document itself comes as a message, so the page can't read anything else on disk.
+ */
+export function paperPage(webview: vscode.Webview, dist: vscode.Uri, name: string, title: string) {
+  const nonce = crypto.randomUUID().replaceAll("-", "");
+  const uri = (file: string) => webview.asWebviewUri(vscode.Uri.joinPath(dist, file));
+  const from = webview.cspSource;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src ${from} data: blob:; font-src ${from} data: blob:; connect-src ${from} blob:; worker-src blob:; style-src ${from} 'unsafe-inline'; script-src 'nonce-${nonce}' ${from} 'wasm-unsafe-eval'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="${uri(`${name}.css`)}">
+<title>${title}</title>
+</head>
+<body data-state="loading" data-base="${uri(name)}/">
+<div id="root"></div>
+<script type="module" nonce="${nonce}" src="${uri(`${name}.js`)}"></script>
+</body>
+</html>`;
+}
