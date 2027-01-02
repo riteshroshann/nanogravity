@@ -20,6 +20,8 @@ dist/licenses.txt by scripts/sbom.ts, which also refuses any licence that isn't 
   https://github.com/eigenpal/docx-editor: its core, React and fonts packages, never its paid ones.
   Letters are shaped by HarfBuzz (MIT). The fonts are Carlito, Liberation, Selawik and Noto (SIL Open
   Font License 1.1), Caladea (Apache-2.0) and TeX Gyre Adventor (GUST Font License).
+- Formulas in Excel files are worked out by IronCalc (MIT or Apache-2.0),
+  https://github.com/ironcalc/IronCalc, which carries locale data from Unicode's CLDR (Unicode-3.0).
 - Conversations run through Anthropic's agent SDK, @anthropic-ai/claude-agent-sdk, under Anthropic's
   own terms: https://code.claude.com/docs/en/legal-and-compliance
 - Its ideas owe a lot to Plane, https://plane.so. None of Plane's code is here.
