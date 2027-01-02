@@ -64,6 +64,10 @@ It is one file, `~/.artifacts/projects/<id>/tracker.jsonl`, with a line for each
 
 Any picture you open gets a viewer of its own. Drag it, throw it, pinch or `Ctrl`+wheel to zoom where you point, double-click for life size and back. `+` `-` `0` `1` and the arrows do the same, `Ctrl+C` copies it. When a script draws the file again, the new one appears in place.
 
+## PDFs
+
+Open a PDF and read it in the pane, or work on it: `H` highlights, `T` types anywhere on the page, `D` draws or signs, `P` adds a picture, and forms fill in. `Ctrl+F` finds, `Ctrl+S` saves into the same file, and any other reader shows what you added. Nothing leaves the machine, and scripts inside a PDF never run. Built on Mozilla's [pdf.js](https://mozilla.github.io/pdf.js/).
+
 ## Obsidian
 
 The launcher in the title bar opens the graph of the project you have open, in [Obsidian](https://obsidian.md) (Windows, free).
