@@ -62,6 +62,11 @@
     "onStartupFinished"
   ],
   "contributes": {
+    "configurationDefaults": {
+      "workbench.editorAssociations": {
+        "*.{jpg,jpe,jpeg,png,bmp,gif,ico,webp,avif,svg}": "coordinator.picture"
+      }
+    },
     "customEditors": [
       {
         "viewType": "coordinator.picture",
