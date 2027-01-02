@@ -32,6 +32,7 @@ One button in the title bar opens all of it. Everything is about the project you
 | **Whiteboard** | `Ctrl+Alt+W` | Excalidraw, one board per project, saves itself |
 | **Snow** | `Ctrl+Alt+A` | every conversation, decision and file version, searchable by meaning. any document downloads as PDF or Word |
 | **Coordinator** | `Ctrl+Alt+C` | one conversation that runs many Claude Code threads |
+| **Pictures** | open one | drag, throw and zoom any image, smoothly |
 | **Obsidian** | | the project's graph, one vault per project |
 | **Pet** | | a pixel wolf that acts out what Claude is doing. or 23 others |
 | **Theme** | | white, or pure black |

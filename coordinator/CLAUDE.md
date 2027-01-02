@@ -7,7 +7,7 @@ An Antigravity and VS Code extension: one coordinator conversation that starts, 
 - `just check`: build, format check, lint, types and tests (must pass before any commit)
 - `just shots`: draw every screen into `.shots`; look at them after any UI change
 - `just memory <folder>`: draw the Snow screens over a real memory folder
-- `just tracker`, `just whiteboard`: use each the way a person would, then draw it into `.shots`; run after touching either
+- `just tracker`, `just whiteboard`, `just picture`: use each the way a person would, then draw it into `.shots`; run after touching either
 - `just attack`: fill every panel with hostile content and count what gets out; run after touching what a panel shows
 - `just chat-pet`: redraw the frames of the pet for Claude Code chats, then validate and test it
 - `just motion`: play a whole turn and measure it; run after touching anything that moves
@@ -25,6 +25,7 @@ An Antigravity and VS Code extension: one coordinator conversation that starts, 
 - `src/engine/obsidian.ts`: turns a project into its own Obsidian vault; `src/extension/obsidian.ts` is the button. `media/vanta/` is the theme it plants
 - `src/extension/`: activation, the panels, the project lists
 - `src/ui/`: the pages, in Preact; `src/ui/artifacts/` is the memory's, `src/ui/tracker/` the tracker's. `src/ui/whiteboard/` is React, because Excalidraw is
+- `src/ui/picture/`: the picture viewer, plain TypeScript so it opens at once; `physics.ts` is how it moves, `src/extension/picture.ts` the editor's side
 - `src/ui/math.ts`: finds maths typed in plain text and turns it into TeX for KaTeX. It must stay sure of itself: prose set as maths is worse than maths left plain, so a new rule comes with a sentence it must not touch
 - `chat-pet/`: the same pet as a Claude Code mod; `hooks/frames.ts` is generated
 - `test/fake.ts`: a scripted Claude, so tests never spend plan usage

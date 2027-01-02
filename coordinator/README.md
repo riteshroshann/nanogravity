@@ -60,6 +60,10 @@ It is one file, `~/.artifacts/projects/<id>/tracker.jsonl`, with a line for each
 
 `Ctrl+Alt+W`. [Excalidraw](https://github.com/excalidraw/excalidraw), one board per project, saved as you draw to a `.excalidraw` file next to the tracker. Two windows join instead of overwriting each other. Agents read what is written on it and what points where, and draw with Mermaid, which turns into shapes you can move. Nothing on it loads from the network.
 
+## Pictures
+
+Any picture you open gets a viewer of its own. Drag it, throw it, pinch or `Ctrl`+wheel to zoom where you point, double-click for life size and back. `+` `-` `0` `1` and the arrows do the same, `Ctrl+C` copies it. When a script draws the file again, the new one appears in place.
+
 ## Obsidian
 
 The launcher in the title bar opens the graph of the project you have open, in [Obsidian](https://obsidian.md) (Windows, free).
