@@ -92,7 +92,8 @@ function rescale(to: number): void {
 }
 
 function tick(now: number): void {
-  const dt = Math.min((now - last) / 1000, 1 / 30);
+  // a slow machine skips frames, never time
+  const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   if (goal !== null) {
     const next = spring(zoom, goal, dt, 0.28);
