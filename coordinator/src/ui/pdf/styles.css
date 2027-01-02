@@ -1,6 +1,7 @@
 @import "pdfjs-dist/legacy/web/pdf_viewer.css";
 @import "../bar.css";
 @import "../paper.css";
+@import "../find.css";
 
 #pages {
   position: absolute;
@@ -56,61 +57,6 @@
 }
 
 #page:is(:hover, :focus) {
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-}
-
-#find {
-  position: fixed;
-  top: 12px;
-  right: 16px;
-  display: flex;
-  align-items: center;
-  height: 36px;
-  padding: 0 4px 0 14px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--bg) 80%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--fg) 10%, transparent),
-    0 6px 20px rgb(0 0 0 / 12%);
-  backdrop-filter: blur(20px) saturate(180%);
-}
-
-#find[hidden] {
-  display: none;
-}
-
-#words {
-  width: 150px;
-  border: 0;
-  outline: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-stretch: inherit;
-}
-
-#words::placeholder {
-  color: var(--muted);
-}
-
-#found {
-  min-width: 48px;
-  padding-right: 6px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-#find button {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 14px;
-}
-
-#find button:hover {
   background: color-mix(in srgb, var(--fg) 8%, transparent);
 }
 
