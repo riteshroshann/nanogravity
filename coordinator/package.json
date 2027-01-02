@@ -157,9 +157,89 @@
         "command": "obsidian.openGraph",
         "title": "Open Project Graph in Obsidian",
         "category": "Obsidian"
+      },
+      {
+        "command": "nanogravity.menu",
+        "title": "Everything",
+        "category": "Nanogravity"
+      },
+      {
+        "command": "nanogravity.keys",
+        "title": "Every Key",
+        "category": "Nanogravity"
+      },
+      {
+        "command": "nanogravity.run",
+        "title": "Run Something",
+        "category": "Nanogravity"
+      },
+      {
+        "command": "nanogravity.again",
+        "title": "Run It Again",
+        "category": "Nanogravity"
+      },
+      {
+        "command": "nanogravity.layout",
+        "title": "Arrange the Window",
+        "category": "Nanogravity"
+      },
+      {
+        "command": "nanogravity.swarm",
+        "title": "Several Claudes at Once",
+        "category": "Nanogravity"
+      },
+      {
+        "command": "nanogravity.branch",
+        "title": "New Branch in Its Own Window",
+        "category": "Nanogravity"
+      },
+      {
+        "command": "nanogravity.branches",
+        "title": "Branches That Are Open",
+        "category": "Nanogravity"
       }
     ],
     "keybindings": [
+      {
+        "command": "nanogravity.menu",
+        "key": "ctrl+alt+m",
+        "mac": "cmd+alt+m"
+      },
+      {
+        "command": "nanogravity.keys",
+        "key": "ctrl+alt+k",
+        "mac": "cmd+alt+k"
+      },
+      {
+        "command": "nanogravity.run",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r"
+      },
+      {
+        "command": "nanogravity.again",
+        "key": "ctrl+alt+enter",
+        "mac": "cmd+alt+enter",
+        "when": "!findWidgetVisible && !searchViewletFocus"
+      },
+      {
+        "command": "nanogravity.layout",
+        "key": "ctrl+alt+l",
+        "mac": "cmd+alt+l"
+      },
+      {
+        "command": "nanogravity.swarm",
+        "key": "ctrl+alt+s",
+        "mac": "cmd+alt+s"
+      },
+      {
+        "command": "nanogravity.branch",
+        "key": "ctrl+alt+n",
+        "mac": "cmd+alt+n"
+      },
+      {
+        "command": "nanogravity.menu",
+        "key": "ctrl+alt+f22"
+      },
       {
         "command": "coordinator.open",
         "key": "ctrl+alt+c",
@@ -471,7 +551,25 @@
           "markdownDescription": "Path to the Claude Code program. Leave empty to use the one inside the Claude Code extension."
         }
       }
-    }
+    },
+    "taskDefinitions": [
+      {
+        "type": "nanogravity",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What to run"
+          },
+          "where": {
+            "type": "string",
+            "description": "The folder it is in"
+          }
+        }
+      }
+    ]
   },
   "scripts": {
     "build": "bun scripts/build.ts",

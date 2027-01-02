@@ -8,6 +8,7 @@ import type { Pet } from "../shared/types";
 import { Agents } from "./agents";
 import { Desk, MemoryTree } from "./artifacts";
 import { MemoryClient } from "./memory";
+import { Menu } from "./menu";
 import { openGraph } from "./obsidian";
 import { Panel } from "./panel";
 import { Papers } from "./papers";
@@ -42,6 +43,7 @@ export function activate(context: vscode.ExtensionContext): void {
     new Papers(vscode.Uri.file(dist), { name: "word", title: "Word", begins: "PK" }).register(),
     new Papers(vscode.Uri.file(dist), { name: "excel", title: "Excel", begins: "PK" }).register(),
   );
+  context.subscriptions.push(new Menu(context, findClaude));
   remember(context, dist);
   hub = new Hub(root, claudeSessions(findClaude), (folder, task) =>
     memory ? memory.ask.recall(folder, task) : Promise.resolve(""),
