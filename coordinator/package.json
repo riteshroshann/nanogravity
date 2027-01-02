@@ -197,6 +197,11 @@
         "command": "nanogravity.branches",
         "title": "Branches That Are Open",
         "category": "Nanogravity"
+      },
+      {
+        "command": "nanogravity.file",
+        "title": "Open a Picture or Document",
+        "category": "Nanogravity"
       }
     ],
     "keybindings": [
@@ -239,6 +244,62 @@
       {
         "command": "nanogravity.menu",
         "key": "ctrl+alt+f22"
+      },
+      {
+        "command": "nanogravity.run",
+        "key": "ctrl+shift+alt+f14"
+      },
+      {
+        "command": "nanogravity.again",
+        "key": "ctrl+shift+alt+f15"
+      },
+      {
+        "command": "nanogravity.layout",
+        "key": "ctrl+shift+alt+f16"
+      },
+      {
+        "command": "nanogravity.swarm",
+        "key": "ctrl+shift+alt+f17"
+      },
+      {
+        "command": "nanogravity.branch",
+        "key": "ctrl+shift+alt+f20"
+      },
+      {
+        "command": "nanogravity.branches",
+        "key": "ctrl+shift+alt+f21"
+      },
+      {
+        "command": "nanogravity.keys",
+        "key": "ctrl+shift+alt+f22"
+      },
+      {
+        "command": "nanogravity.file",
+        "key": "ctrl+shift+alt+f23",
+        "args": {
+          "kind": "picture"
+        }
+      },
+      {
+        "command": "nanogravity.file",
+        "key": "ctrl+shift+alt+f24",
+        "args": {
+          "kind": "pdf"
+        }
+      },
+      {
+        "command": "nanogravity.file",
+        "key": "ctrl+alt+f23",
+        "args": {
+          "kind": "word"
+        }
+      },
+      {
+        "command": "nanogravity.file",
+        "key": "ctrl+alt+f24",
+        "args": {
+          "kind": "excel"
+        }
       },
       {
         "command": "coordinator.open",
