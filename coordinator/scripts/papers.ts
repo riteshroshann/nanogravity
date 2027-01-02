@@ -202,7 +202,52 @@ async function pdf() {
   check(await odd.page.isHidden("#type"), "pdf: a read-only one offers tools");
 }
 
-const kinds: Record<string, () => Promise<void>> = { pdf };
+async function word() {
+  const made = await Bun.file("scripts/samples/notes.docx").bytes();
+  const desk = await Desk.open("word", "word");
+  const { page } = desk;
+  await desk.give(made);
+  await page.waitForTimeout(1500);
+  await desk.shot("word-light");
+  check(!desk.heard("changed"), "word: opening one changes it");
+  check((await desk.save()).length === made.length, "word: saving an untouched one changes it");
+
+  const line = page.getByText("A last line.").first();
+  await line.click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" And one more");
+  await desk.until(() => desk.heard("changed"), "typing doesn't mark it unsaved");
+  // a backup in the middle of a sentence doesn't end it
+  await desk.save(true);
+  await page.keyboard.type(", typed here.");
+  await page.waitForTimeout(300);
+  await desk.shot("word-edited");
+  await page.locator(".docx-toolbar__more button").first().click();
+  await page.waitForTimeout(300);
+  await desk.shot("word-more");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+f");
+  await page.keyboard.type("wind");
+  await page.waitForTimeout(500);
+  await desk.shot("word-find");
+  const saved = await desk.save();
+  await Bun.write(".shots/papers/edited.docx", saved);
+
+  const again = await Desk.open("word", "word again", "dark", 560);
+  await again.give(saved);
+  await again.page.waitForTimeout(1500);
+  const text = (await again.text("#root")) ?? "";
+  for (const part of ["A last line. And one more, typed here.", "Field notes", "40 m"])
+    check(text.replace(/\s+/g, " ").includes(part), `word: the saved file lost "${part}"`);
+  await again.shot("word-again-dark");
+
+  const odd = await Desk.open("word", "odd word");
+  await odd.give(new TextEncoder().encode("PK not really"));
+  check(await odd.page.isVisible("#note"), "word: a damaged one says nothing");
+  await odd.shot("word-damaged");
+}
+
+const kinds: Record<string, () => Promise<void>> = { pdf, word };
 const [only] = process.argv.slice(2);
 try {
   await Promise.all(Object.entries(kinds).map(([name, use]) => (only && only !== name) || use()));
