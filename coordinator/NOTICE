@@ -16,6 +16,10 @@ dist/licenses.txt by scripts/sbom.ts, which also refuses any licence that isn't 
 - PDFs are read and marked up by Mozilla's pdf.js (Apache-2.0), https://github.com/mozilla/pdf.js,
   with Adobe's character maps, Foxit's and Liberation's fonts, and the OpenJPEG, JBIG2 and QCMS
   decoders. Each one's licence lies beside it in dist/pdf.
+- Word documents are opened and edited by docx-editor (Apache-2.0),
+  https://github.com/eigenpal/docx-editor: its core, React and fonts packages, never its paid ones.
+  Letters are shaped by HarfBuzz (MIT). The fonts are Carlito, Liberation, Selawik and Noto (SIL Open
+  Font License 1.1), Caladea (Apache-2.0) and TeX Gyre Adventor (GUST Font License).
 - Conversations run through Anthropic's agent SDK, @anthropic-ai/claude-agent-sdk, under Anthropic's
   own terms: https://code.claude.com/docs/en/legal-and-compliance
 - Its ideas owe a lot to Plane, https://plane.so. None of Plane's code is here.
