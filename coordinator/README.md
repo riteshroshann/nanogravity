@@ -66,7 +66,7 @@ Any picture you open gets a viewer of its own. Drag it, throw it, pinch or `Ctrl
 
 ## Everything from the keyboard
 
-`Ctrl+Alt+M` is a menu of all of it, and `Ctrl+Alt+K` lists every key. The idea is [Omarchy's](https://github.com/omacom/omarchy), brought inside the editor.
+`Ctrl+Alt+M` is a menu of all of it, and `Ctrl+Alt+K` lists every key. The idea is [Omarchy's](https://github.com/omacom/omarchy), brought inside the editor. Each of these is also a tile behind the launcher in the title bar, next to Pictures, PDF, Word and Excel, which list what the project has, newest first.
 
 - **`Ctrl+Alt+R` runs something.** It finds what the project can already do, in a justfile, package.json, Makefile, Cargo.toml, go.mod or pytest, here and one folder down. `Ctrl+Alt+Enter` does the same one again, and the status bar says how it went and how long it took.
 - **`Ctrl+Alt+L` arranges the window.** Code is the editor, Claude and a terminal. Square is the editor, what has changed, a terminal and Claude.

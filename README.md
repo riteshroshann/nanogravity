@@ -24,7 +24,7 @@ It installs what's missing (Antigravity, bun, Obsidian, the font, the extensions
 
 ## what's inside
 
-One button in the title bar opens all of it. Everything is about the project you have open, and no other.
+One button in the title bar opens all of it, a tile for each thing. Everything is about the project you have open, and no other.
 
 | | | |
 |---|---|---|
