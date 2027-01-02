@@ -1,0 +1,275 @@
+@import "katex/dist/katex.min.css";
+@import "../bar.css";
+@import "../paper.css";
+@import "../find.css";
+
+#desk,
+#desk .cm-editor {
+  height: 100%;
+}
+
+#desk {
+  background: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  --sheet: var(--bg);
+  --line: color-mix(in srgb, var(--fg) 12%, var(--bg));
+  --soft: color-mix(in srgb, var(--fg) 5%, var(--bg));
+}
+
+body.vscode-dark #desk {
+  background: var(--bg);
+  --sheet: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --line: color-mix(in srgb, var(--fg) 18%, var(--bg));
+  --soft: color-mix(in srgb, var(--fg) 11%, var(--bg));
+}
+
+#desk .cm-editor {
+  outline: none;
+}
+
+#desk .cm-panels {
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+#desk .cm-scroller {
+  overflow: auto;
+  font: inherit;
+  font-stretch: inherit;
+}
+
+/* one sheet as wide as A4, and never shorter */
+#desk .cm-content {
+  box-sizing: border-box;
+  flex: 0 1 794px;
+  min-width: 0;
+  min-height: min(1123px, 100vh - 48px);
+  height: max-content;
+  margin: 24px auto 88px;
+  padding: 76px 80px;
+  border-radius: 3px;
+  background: var(--sheet);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--fg) 9%, transparent),
+    0 4px 18px rgb(0 0 0 / 6%);
+  caret-color: var(--fg);
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  #desk .cm-content {
+    margin: 0 0 64px;
+    padding: 32px 26px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+#desk .cm-line {
+  padding: 0;
+}
+
+#desk .cm-cursor {
+  border-left: 1.5px solid var(--fg);
+}
+
+#desk .cm-selectionBackground.cm-selectionBackground {
+  background: color-mix(in srgb, var(--fg) 16%, transparent) !important;
+}
+
+#desk .cm-searchMatch {
+  border-radius: 2px;
+  background: #ffe06699;
+}
+
+#desk .cm-searchMatch-selected {
+  background: #ffb84d;
+  color: #1a1a1a;
+}
+
+.plain #desk .cm-content {
+  font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+  font-size: 13.5px;
+  font-stretch: 100%;
+}
+
+:is(.h1, .h2, .h3, .h4, .h5, .h6) {
+  font-weight: 650;
+  font-stretch: 74%;
+  line-height: 1.25;
+}
+
+.h1 {
+  padding: 0.35em 0 0.2em !important;
+  font-size: 30px;
+  letter-spacing: -0.01em;
+}
+
+.h2 {
+  padding: 0.55em 0 0.15em !important;
+  font-size: 22px;
+}
+
+.h3 {
+  padding: 0.5em 0 0.1em !important;
+  font-size: 18px;
+}
+
+.strong {
+  font-weight: 650;
+}
+
+.em {
+  font-style: italic;
+}
+
+.gone {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.link {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--fg) 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+.code,
+.drawn code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--soft);
+}
+
+:is(.code, .listing, .front, .source),
+.drawn :is(code, pre) {
+  font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+  font-size: 13px;
+  font-stretch: 100%;
+}
+
+#desk :is(.listing, .front) {
+  padding: 0 14px;
+  background: var(--soft);
+}
+
+#desk :is(.listing, .front).first {
+  padding-top: 6px;
+  border-radius: 6px 6px 0 0;
+}
+
+#desk :is(.listing, .front).last {
+  padding-bottom: 6px;
+  border-radius: 0 0 6px 6px;
+}
+
+#desk :is(.listing, .front).first.last {
+  border-radius: 6px;
+}
+
+:is(.front, .source, .faint) {
+  color: var(--muted);
+}
+
+#desk .quote {
+  padding-left: 16px;
+  box-shadow: inset 3px 0 var(--line);
+  color: var(--muted);
+}
+
+/* what wraps lines up with the words, not with the mark before them */
+#desk .item {
+  padding-left: calc(var(--deep) * 1.6em);
+  text-indent: -1.6em;
+}
+
+#desk .more {
+  padding-left: calc(var(--deep) * 1.6em);
+}
+
+.mark {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 1.6em;
+  padding-right: 0.5em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-indent: 0;
+}
+
+.mark input,
+.drawn input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  vertical-align: -2px;
+  accent-color: var(--fg);
+}
+
+.rule {
+  display: inline-block;
+  width: 100%;
+  height: 1px;
+  background: var(--line);
+  vertical-align: middle;
+}
+
+#desk img:not(.cm-widgetBuffer) {
+  max-width: 100%;
+  border-radius: 4px;
+  vertical-align: bottom;
+}
+
+.missing {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--soft);
+  color: var(--muted);
+}
+
+.drawn {
+  padding: 6px 0;
+  overflow-x: auto;
+}
+
+.drawn > :first-child {
+  margin-top: 0;
+}
+
+.drawn > :last-child {
+  margin-bottom: 0;
+}
+
+.drawn [align="center"] {
+  text-align: center;
+}
+
+.drawn a {
+  color: inherit;
+}
+
+.drawn table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.drawn :is(th, td) {
+  padding: 7px 10px 7px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.drawn th {
+  font-weight: 650;
+}
+
+#looks {
+  display: contents;
+}
+
+:is(.plain, .readonly) #looks {
+  display: none;
+}

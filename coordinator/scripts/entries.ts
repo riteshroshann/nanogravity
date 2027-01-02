@@ -15,5 +15,6 @@ export const PAPERS = {
   "pdf.js": "src/ui/pdf/main.ts",
   "word.js": "src/ui/word/main.tsx",
   "excel.js": "src/ui/excel/main.ts",
+  "text.js": "src/ui/text/main.ts",
 };
 export const WHITEBOARD = "src/ui/whiteboard/main.tsx";

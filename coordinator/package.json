@@ -31,12 +31,20 @@
     "@atlaskit/pragmatic-drag-and-drop-hitbox": "^3.0.1",
     "@atlaskit/tokens": "^20.17.0",
     "@biomejs/biome": "^2.6.12",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
     "@docx-editor.dev/core": "^2.47.0",
     "@docx-editor.dev/fonts": "^2.47.0",
     "@docx-editor.dev/react": "^2.47.0",
     "@excalidraw/excalidraw": "^0.18.1",
     "@excalidraw/mermaid-to-excalidraw": "2.2.2",
     "@ironcalc/wasm": "^0.10.0",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/markdown": "^1.8.3",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
@@ -74,7 +82,8 @@
         "*.pdf": "coordinator.pdf",
         "*.docx": "coordinator.word",
         "*.xlsx": "coordinator.excel",
-        "*.xlsm": "coordinator.excel"
+        "*.xlsm": "coordinator.excel",
+        "{file,vscode-remote}:/**/*.{md,markdown,txt,text}": "coordinator.text"
       }
     },
     "customEditors": [
@@ -115,6 +124,16 @@
         "selector": [
           {
             "filenamePattern": "*.{jpg,jpe,jpeg,png,bmp,gif,ico,webp,avif,svg}"
+          }
+        ]
+      },
+      {
+        "viewType": "coordinator.text",
+        "displayName": "Page",
+        "priority": "option",
+        "selector": [
+          {
+            "filenamePattern": "*.{md,markdown,txt,text}"
           }
         ]
       }
@@ -202,6 +221,18 @@
         "command": "nanogravity.file",
         "title": "Open a Picture or Document",
         "category": "Nanogravity"
+      },
+      {
+        "command": "nanogravity.download",
+        "title": "Download",
+        "category": "Nanogravity",
+        "icon": "$(desktop-download)"
+      },
+      {
+        "command": "nanogravity.page",
+        "title": "Open as a Page",
+        "category": "Nanogravity",
+        "icon": "$(book)"
       }
     ],
     "keybindings": [
@@ -599,6 +630,16 @@
           "command": "coordinator.open",
           "when": "activeWebviewPanelId != 'coordinator'",
           "group": "navigation@-1"
+        },
+        {
+          "command": "nanogravity.download",
+          "when": "activeCustomEditorId =~ /^coordinator\\./",
+          "group": "navigation@-2"
+        },
+        {
+          "command": "nanogravity.page",
+          "when": "activeEditor == workbench.editors.files.textFileEditor && resourceExtname =~ /^\\.(md|markdown|txt|text)$/i",
+          "group": "navigation@-2"
         }
       ]
     },
