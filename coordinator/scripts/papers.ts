@@ -49,7 +49,11 @@ class Desk {
     page.setDefaultTimeout(6000);
     const desk = new Desk(page, name);
     page.on("pageerror", (e) => problems.push(`${name}: ${e.message}`));
-    page.on("console", (m) => m.type() === "error" && problems.push(`${name}: ${m.text()}`));
+    page.on("console", (m) => {
+      // the cleaner takes a handler apart in a document nothing runs in, and Chrome mentions it
+      const cleaning = name === "hostile text" && m.text().startsWith("Executing inline event");
+      if (m.type() === "error" && !cleaning) problems.push(`${name}: ${m.text()}`);
+    });
     page.on("request", (r) => {
       if (!r.url().startsWith(server.url.origin) && !/^(data|blob):/.test(r.url()))
         problems.push(`${name}: asked ${r.url()}`);
@@ -467,6 +471,33 @@ async function text() {
   const odd = await Desk.open("text", "odd text");
   await odd.give(new Uint8Array([0x89, 0x50, 0, 0xff]), false, "odd.txt");
   check(await odd.page.isVisible("#note"), "text: what isn't text says nothing");
+
+  // a document may come from anyone: nothing in it runs, and nothing is asked of the web
+  const bad = await Desk.open("text", "hostile text");
+  const hostile = [
+    "<img src=fox.png onerror=\"document.title='ran'\"><script>document.title='ran'</script>",
+    "<p><img src='https://example.com/who.png' srcset='https://example.com/2.png 2x'><iframe src='https://example.com'></iframe></p>",
+    '<div style="background:url(https://example.com/a)"><svg onload="document.title=\'ran\'"></svg><a href="javascript:document.title=\'ran\'">go</a></div>',
+    "| a |\n|---|\n| <img src='//example.com/t.png'> |",
+    "![x](https://example.com/b.png) [z](javascript:alert(1))",
+  ].join("\n\n");
+  await bad.give(new TextEncoder().encode(hostile), false, "bad.md");
+  for (const one of await bad.page.locator(".cm-content a").all()) await one.click();
+  const given = words(await bad.ask({ type: "print", kind: "pdf" }));
+  await bad.page.waitForTimeout(300);
+  check((await bad.page.title()) !== "ran", "text: a script in a document ran");
+  const left = await bad.page.evaluate(() =>
+    [...document.querySelectorAll(".cm-content *")].flatMap((node) =>
+      [...node.attributes]
+        .map((a) => `${a.name}=${a.value}`)
+        .filter((a) => /^on|^href=(?!#)/.test(a)),
+    ),
+  );
+  check(!left.length, `text: the page kept ${left}`);
+  check(
+    !/<script|<iframe|onerror|javascript:|srcset|url\(http|src="http/.test(given),
+    `text: what is printed is hostile: ${given}`,
+  );
 
   // typing stays quick in a long one
   const long = await Desk.open("text", "long text");
