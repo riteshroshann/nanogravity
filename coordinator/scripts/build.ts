@@ -54,6 +54,7 @@ const builds = await Promise.all([
     ["src/ui/picture/styles.css", "picture.css"],
     ["src/ui/pdf/styles.css", "pdf.css"],
     ["src/ui/word/styles.css", "word.css"],
+    ["src/ui/excel/styles.css", "excel.css"],
   ].map(([entry = "", naming = ""]) =>
     Bun.build({
       entrypoints: [entry],
@@ -144,6 +145,9 @@ copyFileSync(`${reader}/legacy/build/pdf.worker.min.mjs`, "dist/pdf/pdf.worker.m
 // what Word's page shapes letters with, and fonts as wide as the ones Word itself uses
 cpSync("node_modules/@docx-editor.dev/fonts/assets", "dist/word/fonts", { recursive: true });
 copyFileSync("node_modules/@docx-editor.dev/core/dist/harfbuzz.wasm", "dist/word/harfbuzz.wasm");
+
+mkdirSync("dist/excel");
+copyFileSync("node_modules/@ironcalc/wasm/wasm_bg.wasm", "dist/excel/ironcalc.wasm");
 
 copyFileSync("media/model.bin", "dist/model.bin");
 
