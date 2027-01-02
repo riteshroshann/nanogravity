@@ -72,7 +72,9 @@
       "workbench.editorAssociations": {
         "*.{jpg,jpe,jpeg,png,bmp,gif,ico,webp,avif,svg}": "coordinator.picture",
         "*.pdf": "coordinator.pdf",
-        "*.docx": "coordinator.word"
+        "*.docx": "coordinator.word",
+        "*.xlsx": "coordinator.excel",
+        "*.xlsm": "coordinator.excel"
       }
     },
     "customEditors": [
@@ -93,6 +95,16 @@
         "selector": [
           {
             "filenamePattern": "*.docx"
+          }
+        ]
+      },
+      {
+        "viewType": "coordinator.excel",
+        "displayName": "Excel",
+        "priority": "default",
+        "selector": [
+          {
+            "filenamePattern": "*.{xlsx,xlsm}"
           }
         ]
       },

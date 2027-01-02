@@ -40,6 +40,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.window.registerCustomEditorProvider(Pictures.id, new Pictures(vscode.Uri.file(dist))),
     new Papers(vscode.Uri.file(dist), { name: "pdf", title: "PDF", begins: "%PDF-" }).register(),
     new Papers(vscode.Uri.file(dist), { name: "word", title: "Word", begins: "PK" }).register(),
+    new Papers(vscode.Uri.file(dist), { name: "excel", title: "Excel", begins: "PK" }).register(),
   );
   remember(context, dist);
   hub = new Hub(root, claudeSessions(findClaude), (folder, task) =>
