@@ -1,10 +1,12 @@
 import * as vscode from "vscode";
+import { download } from "./download";
 import { follow } from "./follow";
 import { paperPage } from "./page";
 
 /** what the page can say. It shows files from anywhere, so nothing it says is taken on trust */
 type Said =
-  | { type: "ready" | "changed" | "text" }
+  | { type: "ready" | "changed" | "text" | "download" }
+  | { type: "link"; href: string }
   | { type: "secret"; again: boolean }
   | { type: "bytes"; id: number; bytes: Uint8Array }
   | { type: "failed"; id: number; why: string };
@@ -14,6 +16,8 @@ export interface Kind {
   title: string;
   /** how every file of this kind begins */
   begins: string;
+  /** it can be laid out as a web page, and shows the pictures beside it */
+  prose?: boolean;
 }
 
 /** one open document. The page holds it while it is edited; this knows what is on disk */
@@ -47,14 +51,21 @@ class Paper implements vscode.CustomDocument {
   }
 
   /** the document as it is in the page now */
-  bytes(stop: vscode.CancellationToken, quiet: boolean): Promise<Uint8Array> {
+  bytes(stop: vscode.CancellationToken | null, quiet: boolean): Promise<Uint8Array> {
+    return this.ask({ type: "save", quiet }, stop);
+  }
+  async print(kind: "pdf" | "doc"): Promise<string> {
+    return new TextDecoder().decode(await this.ask({ type: "print", kind }, null));
+  }
+
+  private ask(what: object, stop: vscode.CancellationToken | null): Promise<Uint8Array> {
     const { panel } = this;
     if (!panel) return Promise.reject(new Error("The document isn't open any more."));
     const id = ++this.last;
     return new Promise<Uint8Array>((done, fail) => {
       this.asked.set(id, [done, fail]);
-      stop.onCancellationRequested(() => this.answer(id, new Error("Stopped.")));
-      void panel.webview.postMessage({ type: "save", id, quiet });
+      stop?.onCancellationRequested(() => this.answer(id, new Error("Stopped.")));
+      void panel.webview.postMessage({ ...what, id });
     });
   }
 
@@ -74,6 +85,7 @@ class Paper implements vscode.CustomDocument {
 export class Papers implements vscode.CustomEditorProvider<Paper> {
   private changes = new vscode.EventEmitter<vscode.CustomDocumentContentChangeEvent<Paper>>();
   readonly onDidChangeCustomDocument = this.changes.event;
+  private open = new Set<Paper>();
 
   constructor(
     private dist: vscode.Uri,
@@ -94,7 +106,14 @@ export class Papers implements vscode.CustomEditorProvider<Paper> {
   resolveCustomEditor(paper: Paper, panel: vscode.WebviewPanel): void {
     const { webview } = panel;
     paper.panel = panel;
-    webview.options = { enableScripts: true, localResourceRoots: [this.dist] };
+    this.open.add(paper);
+    const beside = this.kind.prose
+      ? [
+          vscode.Uri.joinPath(paper.uri, ".."),
+          ...(vscode.workspace.workspaceFolders ?? []).map((folder) => folder.uri),
+        ]
+      : [];
+    webview.options = { enableScripts: true, localResourceRoots: [this.dist, ...beside] };
     const following = follow(paper.uri, async () => {
       // an unsaved change is worth more than the newer file; saving asks about it
       if (!paper.changed && (await stamp(paper.uri)) !== paper.seen) await this.send(paper);
@@ -103,6 +122,7 @@ export class Papers implements vscode.CustomEditorProvider<Paper> {
     panel.onDidDispose(() => {
       following.dispose();
       paper.panel = null;
+      this.open.delete(paper);
     });
     webview.html = paperPage(webview, this.dist, this.kind.name, this.kind.title);
   }
@@ -110,11 +130,44 @@ export class Papers implements vscode.CustomEditorProvider<Paper> {
   private async send(paper: Paper): Promise<void> {
     try {
       const bytes = await paper.read();
-      await paper.panel?.webview.postMessage({ type: "open", bytes, readonly: paper.readonly });
+      const { webview } = paper.panel ?? {};
+      const from = this.kind.prose && {
+        name: paper.uri.path.split("/").at(-1),
+        near: `${webview?.asWebviewUri(vscode.Uri.joinPath(paper.uri, ".."))}/`,
+      };
+      await webview?.postMessage({ type: "open", bytes, readonly: paper.readonly, from });
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error);
       await paper.panel?.webview.postMessage({ type: "broken", why });
     }
+  }
+
+  /** the one that is open, or the one in front when no place is given */
+  async download(uri?: vscode.Uri): Promise<boolean> {
+    const paper = [...this.open].find((one) =>
+      uri ? one.uri.toString() === uri.toString() : one.panel?.active,
+    );
+    if (!paper) return false;
+    await download(
+      {
+        uri: paper.uri,
+        bytes: () => paper.bytes(null, false),
+        ...(this.kind.prose ? { page: (kind) => paper.print(kind) } : {}),
+      },
+      this.dist.fsPath,
+    );
+    return true;
+  }
+
+  private async link(paper: Paper, href: string): Promise<void> {
+    if (/^https?:\/\//i.test(href))
+      return void (await vscode.env.openExternal(vscode.Uri.parse(href)));
+    const [file = ""] = href.split("#");
+    if (!file || /^[a-z][a-z\d+.-]*:|^[\\/]/i.test(file)) return;
+    const at = vscode.Uri.joinPath(paper.uri, "..", decodeURIComponent(file));
+    // only what is in the project: a document may come from anyone
+    if (!vscode.workspace.getWorkspaceFolder(at)) return;
+    await vscode.commands.executeCommand("vscode.open", at);
   }
 
   private async hear(paper: Paper, said: Said): Promise<void> {
@@ -127,6 +180,10 @@ export class Papers implements vscode.CustomEditorProvider<Paper> {
         return this.changes.fire({ document: paper });
       case "text":
         return void vscode.commands.executeCommand("vscode.openWith", paper.uri, "default");
+      case "download":
+        return void vscode.commands.executeCommand("nanogravity.download", paper.uri);
+      case "link":
+        return this.link(paper, String(said.href));
       case "secret": {
         const secret = await vscode.window.showInputBox({
           password: true,

@@ -20,7 +20,9 @@ export class Pictures implements vscode.CustomReadonlyEditorProvider {
     const folder = vscode.Uri.joinPath(uri, "..");
     webview.options = { enableScripts: true, localResourceRoots: [this.dist, folder] };
     webview.onDidReceiveMessage((message: unknown) => {
-      if ((message as { type?: unknown } | null)?.type === "text")
+      const type = (message as { type?: unknown } | null)?.type;
+      if (type === "download") void vscode.commands.executeCommand("nanogravity.download", uri);
+      if (type === "text")
         void vscode.commands.executeCommand("vscode.openWith", uri, "default", panel.viewColumn);
     });
     // a picture made again by a script or an agent shows its new self

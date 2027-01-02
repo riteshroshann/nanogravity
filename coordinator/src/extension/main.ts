@@ -7,6 +7,7 @@ import { claudeSessions } from "../engine/session";
 import type { Pet } from "../shared/types";
 import { Agents } from "./agents";
 import { Desk, MemoryTree } from "./artifacts";
+import { download } from "./download";
 import { MemoryClient } from "./memory";
 import { Menu } from "./menu";
 import { openGraph } from "./obsidian";
@@ -37,11 +38,36 @@ let memory: MemoryClient | null = null;
 export function activate(context: vscode.ExtensionContext): void {
   const root = process.env.COORDINATOR_HOME ?? path.join(os.homedir(), ".coordinator");
   const dist = path.join(context.extensionPath, "dist");
+  const papers = [
+    { name: "pdf", title: "PDF", begins: "%PDF-" },
+    { name: "word", title: "Word", begins: "PK" },
+    { name: "excel", title: "Excel", begins: "PK" },
+    { name: "text", title: "Page", begins: "", prose: true },
+  ].map((kind) => new Papers(vscode.Uri.file(dist), kind));
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(Pictures.id, new Pictures(vscode.Uri.file(dist))),
-    new Papers(vscode.Uri.file(dist), { name: "pdf", title: "PDF", begins: "%PDF-" }).register(),
-    new Papers(vscode.Uri.file(dist), { name: "word", title: "Word", begins: "PK" }).register(),
-    new Papers(vscode.Uri.file(dist), { name: "excel", title: "Excel", begins: "PK" }).register(),
+    ...papers.map((kind) => kind.register()),
+    vscode.commands.registerCommand("nanogravity.page", (uri?: vscode.Uri) => {
+      const at = uri ?? vscode.window.activeTextEditor?.document.uri;
+      return at && vscode.commands.executeCommand("vscode.openWith", at, "coordinator.text");
+    }),
+    vscode.commands.registerCommand("nanogravity.download", async (given?: unknown) => {
+      const tab = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+      const uri =
+        given instanceof vscode.Uri
+          ? given
+          : tab instanceof vscode.TabInputCustom
+            ? tab.uri
+            : undefined;
+      try {
+        for (const kind of papers) if (await kind.download(uri)) return;
+        if (!uri) throw new Error("Open a picture or a document first.");
+        const bytes = async () => vscode.workspace.fs.readFile(uri);
+        await download({ uri, bytes }, dist);
+      } catch (error) {
+        void vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error));
+      }
+    }),
   );
   context.subscriptions.push(new Menu(context, findClaude));
   remember(context, dist);

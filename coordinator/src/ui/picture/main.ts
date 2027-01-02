@@ -301,6 +301,9 @@ document.documentElement.addEventListener("pointerleave", () => {
 less.addEventListener("click", () => zoomBy(1 / STEP));
 more.addEventListener("click", () => zoomBy(STEP));
 level.addEventListener("click", () => toggle());
+document
+  .getElementById("download")
+  ?.addEventListener("click", () => editor.postMessage({ type: "download" }));
 for (const button of document.querySelectorAll(".as-text"))
   button.addEventListener("click", () => editor.postMessage({ type: "text" }));
 

@@ -37,6 +37,8 @@ const tool = (id: string, label: string, key: string, path: string) =>
   ${tool("type", "Add text", "T", "M3.500 4.500v-1h9v1M8 3.500v9M6.500 12.500h3")}
   ${tool("draw", "Draw or sign", "D", "M2.500 11.500c2-6 4.500-9 5.500-8s-3.500 7.500-2 8 2.500-3.500 3.500-3 0 2.500 1 2.500 1.500-1 3-1")}
   ${tool("image", "Add a picture", "P", "M2.500 3.500h11v9h-11ZM2.500 11l3-3 2.500 2.500 2-2 3.500 3M10.500 6h.01")}
+  <i></i>
+  <button id="download" title="Download" aria-label="Download">${icon("M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.2h10")}</button>
 </div>`;
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const pages = find<HTMLDivElement>("pages");
@@ -275,6 +277,8 @@ document.addEventListener("keydown", (e) => {
   e.stopPropagation();
   wake();
 });
+
+find("download").onclick = () => editor.postMessage({ type: "download" });
 
 let sleep: ReturnType<typeof setTimeout> | undefined;
 function wake(): void {

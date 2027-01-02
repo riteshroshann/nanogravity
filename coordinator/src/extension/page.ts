@@ -74,6 +74,7 @@ export function picturePage(
 <button id="level"></button>
 <button id="more" title="Zoom in (+)" aria-label="Zoom in">${icon("M8 3.500v9M3.500 8h9")}</button>
 <span id="measure"></span>
+<button id="download" title="Download" aria-label="Download">${icon("M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.2h10")}</button>
 ${drawing ? `<button class="as-text" title="Open as text" aria-label="Open as text">${icon("M5.500 4.500 2 8l3.500 3.500M10.500 4.500 14 8l-3.500 3.500")}</button>` : ""}
 </div>
 <script nonce="${nonce}" src="${uri("picture.js")}"></script>
@@ -83,7 +84,7 @@ ${drawing ? `<button class="as-text" title="Open as text" aria-label="Open as te
 
 /**
  * The shell of a document that can be edited. Its parts, fonts and workers come from dist; the
- * document itself comes as a message, so the page can't read anything else on disk.
+ * document itself comes as a message. Only a page of text may also load the pictures beside it.
  */
 export function paperPage(webview: vscode.Webview, dist: vscode.Uri, name: string, title: string) {
   const nonce = crypto.randomUUID().replaceAll("-", "");
