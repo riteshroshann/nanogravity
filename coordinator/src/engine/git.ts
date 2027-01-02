@@ -83,3 +83,38 @@ export async function pullRequestState(url: string): Promise<PullRequestState | 
     return null;
   }
 }
+
+export interface Branch {
+  path: string;
+  branch: string;
+}
+/** the folders a repository is checked out in, the first being its own */
+export async function worktrees(folder: string): Promise<Branch[]> {
+  const list = await git(folder, "worktree", "list", "--porcelain").catch(() => "");
+  return list.split(/\n\n+/).flatMap((one) => {
+    const at = one.match(/^worktree (.+)$/m)?.[1];
+    const branch = one.match(/^branch refs\/heads\/(.+)$/m)?.[1];
+    return at && branch ? { path: path.resolve(at), branch } : [];
+  });
+}
+
+/** a new branch in a folder beside the repository, named after both */
+export async function branchOut(folder: string, branch: string): Promise<string> {
+  const repo = await repoRoot(folder);
+  if (!repo) throw new Error("This project isn't a git repository, so it has no branches.");
+  const target = path.join(path.dirname(repo), `${path.basename(repo)}--${slug(branch)}`);
+  const { cwd } = await addWorktree(folder, target, branch);
+  return cwd;
+}
+
+/** puts a folder away when nothing in it would be lost. The branch goes too, if it was merged */
+export async function branchBack(
+  { path: at, branch }: Branch,
+  repo: string,
+): Promise<"kept" | "branch" | "gone"> {
+  if (!(await removeWorktree({ path: at, branch, repo }))) return "kept";
+  return git(repo, "branch", "-d", branch).then(
+    () => "gone",
+    () => "branch",
+  );
+}
