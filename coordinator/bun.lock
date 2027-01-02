@@ -16,6 +16,7 @@
         "@docx-editor.dev/react": "^2.47.0",
         "@excalidraw/excalidraw": "^0.18.1",
         "@excalidraw/mermaid-to-excalidraw": "2.2.2",
+        "@ironcalc/wasm": "^0.10.0",
         "@modelcontextprotocol/sdk": "^1.32.3",
         "@types/bun": "^1.5.0",
         "@types/node": "^26.6.12",
@@ -25,6 +26,7 @@
         "@vscode/vsce": "^4.1.1",
         "axe-core": "^4.14.1",
         "dompurify": "^3.5.2",
+        "fflate": "^0.8.4",
         "katex": "^0.19.2",
         "lucide": "^1.96.0",
         "marked": "^18.4.4",
@@ -194,6 +196,8 @@
     "@iconify/types": ["@iconify/types@2.0.0", "", {}, "sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg=="],
 
     "@iconify/utils": ["@iconify/utils@3.1.8", "", { "dependencies": { "@antfu/install-pkg": "^2.1.0", "@iconify/types": "^2.0.0", "import-meta-resolve": "^4.2.0" } }, "sha512-+O6OVI44LJv3GEgH9SLfRiT0lII6WQtIaoUDj3/likUG8+Dc9DR6Q9UXs3d63wi7bYi+ogAlqZ/L2EhDeebHTA=="],
+
+    "@ironcalc/wasm": ["@ironcalc/wasm@0.10.0", "", {}, "sha512-SAWQ/9qbHKYnzKI4SzJE8CXfUkFTLvYKCHP10PW9fjqYCO6BLYZl9VRhBwOLVBqdc6Z4iSSDHOw6lBlc06THaw=="],
 
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.13", "", {}, "sha512-ap2HdFYRGVOtvlEWco4U6rroKG8eFIjVCZPggbCBzctGQ/b/U6AFpfYiQazEkpo7aHxf6e7rJjjuRttbcgCylQ=="],
 
