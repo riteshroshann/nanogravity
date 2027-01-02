@@ -1,6 +1,6 @@
 // Two title bar buttons that extensions can't add here: open a folder in a new
-// window, and the launcher, a small panel with the tracker, whiteboard, Snow,
-// Obsidian, the pet and the theme. Each presses a keybinding (keybindings.json, or
+// window, and the launcher, a small panel with everything this setup adds: places,
+// files, and things to do, a row each. Each presses a keybinding (keybindings.json, or
 // the Coordinator extension's own), which runs the real command.
 (() => {
   const SVG = 'http://www.w3.org/2000/svg';
@@ -30,9 +30,6 @@
 
   // what the launcher holds. the ones marked mine need the coordinator extension
   const TOOLS = [
-    { label: 'Everything', hint: 'Ctrl+Alt+M', mine: true, keyCode: 133, key: 'F22', shift: false, icon: [
-      { d: 'M2.6 4.3h10.8M2.6 8h10.8M2.6 11.7h6.6', ...STROKE },
-    ] },
     { label: 'Tracker', hint: 'Ctrl+Alt+T', mine: true, keyCode: 131, key: 'F20', shift: false, icon: [
       { d: 'M2.2 6.5l3.1 1.8v5.4l-3.1-1.8z', ...STROKE, fill: 'currentColor' },
       { d: 'M7.3 11.3l1.1.65v-5.4l-3.1-1.8v1.3M10.4 9.5l1.1.65v-5.4l-3.1-1.8v1.3', ...STROKE },
@@ -55,6 +52,55 @@
     { label: 'Theme', hint: 'White or pure black', keyCode: 129, key: 'F18', icon: [
       { d: 'M8 2.9a5.1 5.1 0 1 0 0 10.2a5.1 5.1 0 1 0 0-10.2z', ...STROKE },
       { d: 'M8 2.9a5.1 5.1 0 0 1 0 10.2z', fill: 'currentColor' },
+    ] },
+    { label: 'Pictures', hint: 'Look closer, drag and zoom', mine: true, keyCode: 134, key: 'F23', icon: [
+      { d: 'M3.6 2.9h8.8c.8 0 1.4.6 1.4 1.4v7.4c0 .8-.6 1.4-1.4 1.4H3.6c-.8 0-1.4-.6-1.4-1.4V4.3c0-.8.6-1.4 1.4-1.4z', ...STROKE },
+      { d: 'M2.4 11.3l3.1-3.2 2.5 2.5 1.9-1.9 3.7 3.6', ...STROKE },
+      { d: 'M10.4 5.1a.9.9 0 1 0 0 1.8a.9.9 0 1 0 0-1.8z', ...STROKE },
+    ] },
+    { label: 'PDF', hint: 'Read, highlight, sign and fill in', mine: true, keyCode: 135, key: 'F24', icon: [
+      { d: 'M4.3 2.2h4.9l2.9 2.9v7.5c0 .66-.54 1.2-1.2 1.2H4.3c-.66 0-1.2-.54-1.2-1.2V3.4c0-.66.54-1.2 1.2-1.2z', ...STROKE },
+      { d: 'M9 2.4v2.9h2.9', ...STROKE },
+      { d: 'M5.2 11.2c1.1-2.7 2-3.4 2.2-2.7.3.9-.9 2.4-.2 2.6.6.2 1-1 1.5-.9.4.1.2.9 1.1.8', ...STROKE },
+    ] },
+    { label: 'Word', hint: 'Write in a .docx', mine: true, keyCode: 134, key: 'F23', shift: false, icon: [
+      { d: 'M4.3 2.2h4.9l2.9 2.9v7.5c0 .66-.54 1.2-1.2 1.2H4.3c-.66 0-1.2-.54-1.2-1.2V3.4c0-.66.54-1.2 1.2-1.2z', ...STROKE },
+      { d: 'M9 2.4v2.9h2.9', ...STROKE },
+      { d: 'M5.4 7.7h4.4M5.4 9.6h4.4M5.4 11.5h2.6', ...STROKE },
+    ] },
+    { label: 'Excel', hint: 'Cells and formulas in an .xlsx', mine: true, keyCode: 135, key: 'F24', shift: false, icon: [
+      { d: 'M3.6 2.7h8.8c.8 0 1.4.6 1.4 1.4v7.8c0 .8-.6 1.4-1.4 1.4H3.6c-.8 0-1.4-.6-1.4-1.4V4.1c0-.8.6-1.4 1.4-1.4z', ...STROKE },
+      { d: 'M2.2 6.2h11.6M2.2 9.7h11.6M6.2 6.2v7.1', ...STROKE },
+    ] },
+    { label: 'Keys', hint: 'Every key, Ctrl+Alt+K', mine: true, keyCode: 133, key: 'F22', icon: [
+      { d: 'M3.3 4.1h9.4c.8 0 1.4.6 1.4 1.4v5c0 .8-.6 1.4-1.4 1.4H3.3c-.8 0-1.4-.6-1.4-1.4v-5c0-.8.6-1.4 1.4-1.4z', ...STROKE },
+      { d: 'M4.5 6.6h.01M6.8 6.6h.01M9.2 6.6h.01M11.5 6.6h.01M5.6 9.5h4.8', ...STROKE },
+    ] },
+    { label: 'Menu', hint: 'All of it from the keyboard, Ctrl+Alt+M', mine: true, keyCode: 133, key: 'F22', shift: false, icon: [
+      { d: 'M2.6 4.3h10.8M2.6 8h10.8M2.6 11.7h6.6', ...STROKE },
+    ] },
+    { label: 'Run', hint: 'Build, test or start it, Ctrl+Alt+R', mine: true, keyCode: 125, key: 'F14', icon: [
+      { d: 'M4.9 3.4v9.2c0 .5.5.8.9.5l6.9-4.6c.4-.2.4-.8 0-1L5.8 2.9c-.4-.3-.9 0-.9.5z', ...STROKE },
+    ] },
+    { label: 'Run again', hint: 'The last thing you ran, Ctrl+Alt+Enter', mine: true, keyCode: 126, key: 'F15', icon: [
+      { d: 'M13 8a5 5 0 1 1-1.6-3.7L13 5.8', ...STROKE },
+      { d: 'M13 2.8v3h-3', ...STROKE },
+    ] },
+    { label: 'Layout', hint: 'Arrange the window, Ctrl+Alt+L', mine: true, keyCode: 127, key: 'F16', icon: [
+      { d: 'M3.6 2.7h8.8c.8 0 1.4.6 1.4 1.4v7.8c0 .8-.6 1.4-1.4 1.4H3.6c-.8 0-1.4-.6-1.4-1.4V4.1c0-.8.6-1.4 1.4-1.4z', ...STROKE },
+      { d: 'M9.3 2.7v10.6M9.3 8h4.5', ...STROKE },
+    ] },
+    { label: 'Claudes', hint: 'Several at once, Ctrl+Alt+S', mine: true, keyCode: 128, key: 'F17', icon: [
+      { d: 'M6.3 2.6h6c.8 0 1.4.6 1.4 1.4v4c0 .8-.6 1.4-1.4 1.4', ...STROKE },
+      { d: 'M3.7 5.4h5.2c.8 0 1.4.6 1.4 1.4v3.4c0 .8-.6 1.4-1.4 1.4H6.2l-2.1 1.9v-1.9h-.4c-.8 0-1.4-.6-1.4-1.4V6.8c0-.8.6-1.4 1.4-1.4z', ...STROKE },
+    ] },
+    { label: 'New branch', hint: 'In a window of its own, Ctrl+Alt+N', mine: true, keyCode: 131, key: 'F20', icon: [
+      { d: 'M4.6 5.4v5.2M4.6 2.4a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3zM4.6 10.6a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z', ...STROKE },
+      { d: 'M4.6 8h4.7a2 2 0 0 0 2-2M11.3 2v4M9.3 4h4', ...STROKE },
+    ] },
+    { label: 'Branches', hint: 'The ones that are open', mine: true, keyCode: 132, key: 'F21', icon: [
+      { d: 'M4.6 5.4v5.2M4.6 2.4a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3zM4.6 10.6a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z', ...STROKE },
+      { d: 'M11.4 2.4a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3zM11.4 5.4v.6a2 2 0 0 1-2 2H4.6', ...STROKE },
     ] },
   ];
 
@@ -303,7 +349,9 @@
     .monaco-workbench .part.titlebar .action-item.ag-launcher { order: 10 !important; }
     .ag-launcher .action-label { cursor: pointer; }
     .ag-launcher svg { display: block; pointer-events: none; }
-    .ag-tools { display: grid; grid-template-columns: repeat(3, 88px); gap: 4px; }
+    .ag-tools { display: grid; grid-template-columns: repeat(6, 88px); gap: 4px; }
+    @media (max-width: 590px) { .ag-tools { grid-template-columns: repeat(3, 88px); } }
+    .ag-tools:not(:has(> :nth-child(2))) { grid-template-columns: 88px; }
     .ag-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; height: 80px; padding: 0; border-radius: 9px; font-size: 12px !important; line-height: 16px; }
     .ag-tool svg { width: 22px; height: 22px; opacity: 0.85; }
     .ag-tool svg path[stroke] { stroke-width: 1.1; }
