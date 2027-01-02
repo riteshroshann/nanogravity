@@ -29,6 +29,7 @@ One button in the title bar opens all of it, a tile for each thing. Everything i
 | | | |
 |---|---|---|
 | **Menu** | `Ctrl+Alt+M` | everything from the keyboard: run the build, arrange the window, several Claudes at once, a branch in its own folder. `Ctrl+Alt+K` lists every key |
+| **Pages** | just open one | `.md` and `.txt` open as a page you write on, pictures, PDFs, Word and Excel files in their own pane. every one downloads, as PDF, Word or the file itself |
 | **Tracker** | `Ctrl+Alt+T` | board, list, cycles, roadmap, ideas, insights. keyboard first, in its own window |
 | **Whiteboard** | `Ctrl+Alt+W` | Excalidraw, one board per project, saves itself |
 | **Snow** | `Ctrl+Alt+A` | every conversation, decision and file version, searchable by meaning. any document downloads as PDF or Word |

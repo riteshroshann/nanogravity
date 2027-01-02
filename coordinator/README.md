@@ -73,6 +73,12 @@ Any picture you open gets a viewer of its own. Drag it, throw it, pinch or `Ctrl
 - **`Ctrl+Alt+S` starts two, three or four Claudes** side by side, asked the same thing or nothing yet. On branches of their own they can't undo each other's work.
 - **`Ctrl+Alt+N` makes a branch that is a folder,** in a window of its own. "Branches that are open" in the menu goes to one or puts it away. Work that isn't committed stays, and so does a branch that isn't merged.
 
+## Text and Markdown
+
+A `.md` or `.txt` opens as a page: headings, tables, maths, checklists and the pictures beside it, as they will be read. Click anywhere and write. The marks come back on the line you are on, and only what you type changes in the file. `Ctrl+B`, `Ctrl+I` and `Ctrl+K` are bold, italic and a link, `Ctrl+click` follows one, and `<>` opens the plain text. Changes in git still show as text. Pictures from the web aren't fetched; their words stand in.
+
+**Download** is at the top of every picture and document, as a PDF or as the file itself, and for text as Word too. PDFs of Word and Excel files are made by LibreOffice, so they need it installed.
+
 ## PDFs
 
 Open a PDF and read it in the pane, or work on it: `H` highlights, `T` types anywhere on the page, `D` draws or signs, `P` adds a picture, and forms fill in. `Ctrl+F` finds, `Ctrl+S` saves into the same file, and any other reader shows what you added. Nothing leaves the machine, and scripts inside a PDF never run. Built on Mozilla's [pdf.js](https://mozilla.github.io/pdf.js/).
