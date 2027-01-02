@@ -128,12 +128,12 @@
             "background-color": "#8e8d89 !important",
             "color": "#ffffff !important"
         },
-        // the chat tab gets real side margins; nothing in any webview ever scrolls sideways
+        // the chat tab gets real side margins; no webview scrolls sideways but the image viewer
         "body[data-surface='editor']": {
             "padding-left": "32px !important",
             "padding-right": "32px !important"
         },
-        "html, body": {
+        "html:not(:has(#image-preview-settings)), html:not(:has(#image-preview-settings))>body": {
             "overflow-x": "hidden !important"
         },
         "*": {
@@ -143,6 +143,14 @@
             "width": "0 !important",
             "height": "0 !important",
             "display": "none !important"
+        },
+        // a zoomed picture moves both ways, and its scrollbars show so a mouse can drag them
+        "html:has(#image-preview-settings)": {
+            "scrollbar-width": "thin !important",
+            "scrollbar-color": "#8e8d89 transparent !important"
+        },
+        "html:has(#image-preview-settings)>body": {
+            "padding": "0 !important"
         },
         // the composer box is one curved hairline that only darkens on focus; its layout wrapper never draws a ring
         "[class*='inputContainer_']:has(> [class*='permissionsContainer_']), [class*='inputContainer_']:has(> [class*='permissionsContainer_']):focus-within": {
