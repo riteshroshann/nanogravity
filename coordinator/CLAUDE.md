@@ -23,6 +23,7 @@ An Antigravity and VS Code extension: one coordinator conversation that starts, 
 - `src/artifacts/`: the memory. `vault.ts` is the files on disk and is the truth, `memory.ts` the SQLite index built from them, `capture.ts` what gets read, `views.ts` every answer, `worker.ts` the thread it all runs on, `mcp.ts` the server for agents
 - `src/tracker/`: `log.ts` the append-only file, `tracker.ts` replays it and holds every rule, `query.ts` the search, `stats.ts` the numbers, `whiteboard.ts` the board's file, `tools.ts` what agents can call
 - `src/engine/obsidian.ts`: turns a project into its own Obsidian vault; `src/extension/obsidian.ts` is the button. `media/vanta/` is the theme it plants
+- `src/engine/chores.ts` finds what a project can run, and `src/extension/menu.ts` is the menu, the layouts, the swarm and the branches. A name from a repository reaches a shell only if it is plain letters, and putting a branch away never forces
 - `src/extension/`: activation, the panels, the project lists
 - `src/ui/`: the pages, in Preact; `src/ui/artifacts/` is the memory's, `src/ui/tracker/` the tracker's. `src/ui/whiteboard/` is React, because Excalidraw is
 - `src/ui/picture/`: the picture viewer, plain TypeScript so it opens at once; `physics.ts` is how it moves, `src/extension/picture.ts` the editor's side

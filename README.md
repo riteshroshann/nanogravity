@@ -7,7 +7,7 @@
   <img alt="The tracker: a board with five columns, from backlog to done" src="docs/board-light.png">
 </picture>
 
-A whole place to build things in, on top of a stock Antigravity. No fork, no server, no account of its own. The look is one `settings.json` and a 370-line script, the rest is one extension, and everything you make in it is a plain file on your disk.
+A whole place to build things in, on top of a stock Antigravity. No fork, no server, no account of its own. The look is one `settings.json` and a 350-line script, the rest is one extension, and everything you make in it is a plain file on your disk.
 
 ## install
 
@@ -28,6 +28,7 @@ One button in the title bar opens all of it. Everything is about the project you
 
 | | | |
 |---|---|---|
+| **Menu** | `Ctrl+Alt+M` | everything from the keyboard: run the build, arrange the window, several Claudes at once, a branch in its own folder. `Ctrl+Alt+K` lists every key |
 | **Tracker** | `Ctrl+Alt+T` | board, list, cycles, roadmap, ideas, insights. keyboard first, in its own window |
 | **Whiteboard** | `Ctrl+Alt+W` | Excalidraw, one board per project, saves itself |
 | **Snow** | `Ctrl+Alt+A` | every conversation, decision and file version, searchable by meaning. any document downloads as PDF or Word |
@@ -59,7 +60,7 @@ I attacked my own thing and quite a lot broke. All 64 holes are in [SECURITY.md]
 - The look lives in `custom-ui-style.stylesheet` in `settings.json`: keys are CSS selectors, values are styles. A big Antigravity update can break one. Fix the selector, don't add CSS on top.
 - Extensions can't add title bar buttons, so `antigravity-ui/titlebar.js` does, and each presses a shortcut. A little hacky, works great.
 - VS Code mostly works too: [vscode/](vscode/).
-- MIT. The whiteboard is [Excalidraw](https://github.com/excalidraw/excalidraw) (MIT), the tracker's colours and drag and drop are [Atlassian's](https://atlassian.design) (Apache-2.0), and its ideas owe a lot to [Plane](https://plane.so). Everyone else is in [NOTICE](coordinator/NOTICE).
+- MIT. The whiteboard is [Excalidraw](https://github.com/excalidraw/excalidraw) (MIT), the tracker's colours and drag and drop are [Atlassian's](https://atlassian.design) (Apache-2.0), and its ideas owe a lot to [Plane](https://plane.so). The menu's ideas are [Omarchy's](https://github.com/omacom/omarchy). Everyone else is in [NOTICE](coordinator/NOTICE).
 
 ---
 
