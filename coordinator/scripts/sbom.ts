@@ -1,6 +1,6 @@
 // writes dist/sbom.cdx.json: every package in bun.lock, and which ones end up in what is installed.
 // their licences go into dist/licenses.txt, and one that isn't permissive stops everything
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { PAGES, PAPERS, PROGRAMS, WHITEBOARD } from "./entries";
 
 interface Meta {
@@ -11,22 +11,19 @@ const lock = Bun.JSONC.parse(readFileSync("bun.lock", "utf8")) as {
 };
 const { name, version, license } = JSON.parse(readFileSync("package.json", "utf8"));
 
-const { metafile } = await Bun.build({
-  entrypoints: [
-    ...Object.values(PROGRAMS),
-    ...Object.values(PAGES),
-    ...Object.values(PAPERS),
-    WHITEBOARD,
-  ],
-  external: ["vscode"],
-  target: "node",
-  metafile: true,
-});
+/** each for where it runs: a page never ships what only Node would load */
+const parts = async (entrypoints: string[], target: "node" | "browser") =>
+  Object.keys(
+    (await Bun.build({ entrypoints, external: ["vscode"], target, metafile: true })).metafile
+      ?.inputs ?? {},
+  );
+const files = [
+  ...(await parts(Object.values(PROGRAMS), "node")),
+  ...(await parts([...Object.values(PAGES), ...Object.values(PAPERS), WHITEBOARD], "browser")),
+];
 /** the folder of every package that ends up in a bundle, and one whose colours are copied by hand */
 const folders = new Set(
-  Object.keys(metafile?.inputs ?? {}).flatMap(
-    (file) => file.match(/.*node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0] ?? [],
-  ),
+  files.flatMap((file) => file.match(/.*node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0] ?? []),
 ).add("node_modules/@atlaskit/tokens");
 
 const PERMISSIVE =
@@ -34,6 +31,7 @@ const PERMISSIVE =
 /** nothing standard in the licence field, so each was read by hand */
 const READ_BY_HAND: Record<string, string> = {
   khroma: "MIT, by its licence file",
+  "@docx-editor.dev/fonts": "Apache-2.0, and its fonts OFL-1.1 or the GUST font licence",
   "@anthropic-ai/claude-agent-sdk":
     "Anthropic's terms, https://code.claude.com/docs/en/legal-and-compliance",
 };
@@ -42,6 +40,7 @@ const HOLDERS: [name: RegExp, holder: string][] = [
   [/^@excalidraw\//, "2020 Excalidraw"],
   [/^@radix-ui\//, "2022 WorkOS"],
   [/^fastdom$/, "2016 Wilson Page"],
+  [/^@nodable\//, "Amit Gupta"],
 ];
 const mit = readFileSync("LICENSE", "utf8")
   .replace(/^Copyright .*$/m, "Copyright (c) @")
@@ -63,6 +62,12 @@ for (const at of folders) {
     throw new Error(`${its.name} has the licence ${kind}. Read it before shipping this.`);
   const text = readdirSync(at)
     .filter((file) => /^(licen[cs]e|notice|copying)/i.test(file))
+    // some keep several, in a folder
+    .flatMap((file) =>
+      statSync(`${at}/${file}`).isDirectory()
+        ? readdirSync(`${at}/${file}`).map((one) => `${file}/${one}`)
+        : file,
+    )
     .map((file) => readFileSync(`${at}/${file}`, "utf8").trim());
   const holder = HOLDERS.find(([name]) => name.test(its.name))?.[1];
   if (!text.length && kind === "MIT" && holder) text.push(mit.replace("@", holder));
