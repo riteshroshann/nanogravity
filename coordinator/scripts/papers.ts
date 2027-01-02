@@ -46,6 +46,7 @@ class Desk {
 
   static async open(kind: string, name: string, theme: Theme = "light", width = 900) {
     const page = await browser.newPage({ viewport: { width, height: 760 } });
+    page.setDefaultTimeout(6000);
     const desk = new Desk(page, name);
     page.on("pageerror", (e) => problems.push(`${name}: ${e.message}`));
     page.on("console", (m) => m.type() === "error" && problems.push(`${name}: ${m.text()}`));
@@ -78,21 +79,27 @@ class Desk {
     for (let i = 0; i < 200 && !right(); i++) await Bun.sleep(25);
     check(right(), `${this.name}: ${what}`);
   }
-  async give(bytes: Uint8Array, readonly = false) {
+  async give(bytes: Uint8Array, readonly = false, name = "") {
     await this.page.evaluate(
-      ([b, r]) =>
+      ([b, r, n]) =>
         window.postMessage(
-          { type: "open", bytes: Uint8Array.fromBase64(b as string), readonly: r },
+          {
+            type: "open",
+            bytes: Uint8Array.fromBase64(b),
+            readonly: r,
+            from: { name: n, near: `${location.origin}/pets/` },
+          },
           "*",
         ),
-      [bytes.toBase64(), readonly] as const,
+      [bytes.toBase64(), readonly, name] as const,
     );
     await this.page.waitForSelector('body:is([data-state="ready"], [data-state="broken"])');
     await this.page.waitForTimeout(500);
   }
-  async save(quiet = false): Promise<Uint8Array> {
+  save = (quiet = false) => this.ask({ type: "save", quiet });
+  async ask(what: object): Promise<Uint8Array> {
     const id = this.said.length + 1000;
-    await this.page.evaluate((m) => window.postMessage(m, "*"), { type: "save", id, quiet });
+    await this.page.evaluate((m) => window.postMessage(m, "*"), { ...what, id });
     const answer = () => this.said.find((s) => s.id === id);
     await this.until(() => !!answer(), "never answered a save");
     check(!answer()?.why, `${this.name}: ${answer()?.why}`);
@@ -354,7 +361,133 @@ async function excel() {
   check(await odd.page.isHidden("#looks"), "excel: a read-only one offers changes");
 }
 
-const kinds: Record<string, () => Promise<void>> = { pdf, word, excel };
+async function text() {
+  const made = await Bun.file("scripts/samples/kites.md").bytes();
+  const words = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
+  const desk = await Desk.open("text", "text");
+  const { page } = desk;
+  await desk.give(made, false, "kites.md");
+  await page.waitForTimeout(300);
+  await desk.shot("text-light");
+  check(!desk.heard("changed"), "text: opening one changes it");
+  check(words(await desk.save()) === words(made), "text: saving an untouched one changes it");
+  const seen = await page.innerText(".cm-content");
+  for (const mark of ["**", "# Kites", "](", "| Kite", "$$", "- [ ]"])
+    check(!seen.includes(mark), `text: "${mark}" is still to be seen`);
+  check((await page.locator(".drawn table tr").count()) === 4, "text: the table isn't drawn");
+  check(
+    await page
+      .waitForFunction(
+        () =>
+          (document.querySelector("#desk img[alt]:not(.cm-widgetBuffer)") as HTMLImageElement)
+            ?.width > 9,
+      )
+      .then(
+        () => true,
+        () => false,
+      ),
+    "text: the picture beside it isn't shown",
+  );
+  check((await desk.text(".missing")) === "a badge", "text: a picture from the web has no words");
+
+  await page.evaluate(() => document.querySelector(".cm-scroller")?.scrollTo(0, 900));
+  await page.waitForTimeout(300);
+  await desk.shot("text-below");
+  check((await page.locator(".cm-content .katex").count()) === 2, "text: the maths isn't drawn");
+  // a box is ticked with the pointer, and nothing else in the file moves
+  await page.locator(".mark input").nth(1).click();
+  await desk.until(() => desk.heard("changed"), "ticking doesn't mark it unsaved");
+  const ticked = words(made).replace("- [ ] Find a hill", "- [x] Find a hill");
+  check(words(await desk.save()) === ticked, "text: ticking changes more than its box");
+  await page.keyboard.press("Control+z");
+  check(words(await desk.save()) === words(made), "text: undo doesn't untick it");
+
+  await page.evaluate(() => document.querySelector(".cm-scroller")?.scrollTo(0, 0));
+  const line = page.getByText("leans on the wind").first();
+  await line.click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" Typed here");
+  await desk.save(true);
+  await page.keyboard.type(", and on.");
+  await page.keyboard.press("Shift+Home");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Control+Shift+ArrowLeft");
+  await page.keyboard.press("Control+Shift+ArrowLeft");
+  await page.click("#bold");
+  await page.waitForTimeout(200);
+  await desk.shot("text-edited");
+  const saved = words(await desk.save());
+  check(/Typed here, and \*\*on\.\*\*/.test(saved), "text: bold isn't put around what is chosen");
+  check(saved.includes("| Delta | 2 |"), "text: a change elsewhere rewrote the table");
+
+  await page.keyboard.press("Control+f");
+  await page.keyboard.type("kite");
+  await page.waitForTimeout(200);
+  check(/^\d+ of \d+$/.test((await desk.text("#found")) ?? ""), "text: finding counts nothing");
+  check((await page.inputValue("#words")) === "kite", "text: finding loses letters");
+  await desk.shot("text-find");
+  await page.keyboard.press("Escape");
+  check((await page.locator("#find").count()) === 0, "text: esc doesn't close finding");
+
+  // a newer version from disk comes in without a change being claimed
+  const before = desk.said.filter((s) => s.type === "changed").length;
+  await desk.give(new TextEncoder().encode(`${words(made)}\nFrom elsewhere.\n`));
+  check(/From elsewhere/.test((await desk.text(".cm-content")) ?? ""), "text: no newer version");
+  check(desk.said.filter((s) => s.type === "changed").length === before, "text: that was a change");
+
+  const { printed, sheet, toPdf, officePdf, officeThere } = await import("../src/engine/paper");
+  const html = words(await desk.ask({ type: "print", kind: "pdf" }));
+  check(html.includes('src="data:image/png'), "text: the picture isn't inside what is printed");
+  check(!/src="(?!data:)/.test(html), "text: what is printed points elsewhere");
+  const starts = async (file: string) => (await Bun.file(file).text()).slice(0, 5) === "%PDF-";
+  await toPdf(sheet("kites.md", html, printed("dist")), ".shots/papers/kites.pdf");
+  check(await starts(".shots/papers/kites.pdf"), "text: the PDF isn't one");
+  if (officeThere())
+    await Promise.all(
+      ["notes.docx", "budget.xlsx"].map(async (name) => {
+        const to = `.shots/papers/${name}.pdf`;
+        const kind = name.split(".").at(-1) ?? "";
+        await officePdf(await Bun.file(`scripts/samples/${name}`).bytes(), kind, to);
+        check(await starts(to), `${name}: the PDF isn't one`);
+      }),
+    );
+
+  const dark = await Desk.open("text", "text again", "dark", 520);
+  await dark.give(made, true, "kites.md");
+  await dark.shot("text-dark");
+  check(await dark.page.isHidden("#looks"), "text: a read-only one offers changes");
+  const plain = await Desk.open("text", "plain text");
+  const list = "Packing list\r\n\r\n  # not a heading\r\n  * string\r\n";
+  await plain.give(new TextEncoder().encode(list), false, "packing.txt");
+  await plain.shot("text-plain");
+  await plain.page.click(".cm-content");
+  await plain.page.keyboard.press("Control+End");
+  await plain.page.keyboard.type("tape");
+  check(words(await plain.save()) === `${list}tape`, "text: a plain one changes its line ends");
+  const odd = await Desk.open("text", "odd text");
+  await odd.give(new Uint8Array([0x89, 0x50, 0, 0xff]), false, "odd.txt");
+  check(await odd.page.isVisible("#note"), "text: what isn't text says nothing");
+
+  // typing stays quick in a long one
+  const long = await Desk.open("text", "long text");
+  await long.give(new TextEncoder().encode(words(made).repeat(150)), false, "long.md");
+  await long.page.getByText("leans on the wind").first().click();
+  const took = await long.page.evaluate(async () => {
+    const all: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      const began = performance.now();
+      document.execCommand("insertText", false, "a");
+      await new Promise(requestAnimationFrame);
+      all.push(performance.now() - began);
+    }
+    return all.sort((a, b) => a - b)[15] ?? 0;
+  });
+  console.log(
+    `text: a letter in ${Math.round((made.length * 150) / 1024)} kB takes ${took.toFixed(0)} ms`,
+  );
+}
+
+const kinds: Record<string, () => Promise<void>> = { pdf, word, excel, text };
 const [only] = process.argv.slice(2);
 try {
   await Promise.all(Object.entries(kinds).map(([name, use]) => (only && only !== name) || use()));

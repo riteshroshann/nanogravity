@@ -1,7 +1,15 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["**", "!dist", "!.spike", "!.shots", "!chat-pet/hooks/frames.ts", "!bun.lock"]
+    "includes": [
+      "**",
+      "!dist",
+      "!.spike",
+      "!.shots",
+      "!scripts/samples",
+      "!chat-pet/hooks/frames.ts",
+      "!bun.lock"
+    ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
   "linter": {
