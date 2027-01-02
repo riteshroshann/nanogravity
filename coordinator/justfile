@@ -38,6 +38,10 @@ whiteboard: build
 picture: build
     bun scripts/picture.ts
 
+# Open, change, save and reopen documents the way a person would
+papers: build
+    bun scripts/papers.ts
+
 # Fill every panel with hostile text, links and files, click it all, and count what gets out
 attack: build
     bun scripts/attack.ts
