@@ -1,7 +1,7 @@
 import { copyFileSync, cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { film, LOOKS, type Species, WIDTH } from "../src/ui/pet/art";
 import { png } from "../src/ui/pet/png";
-import { PAGES, PROGRAMS, WHITEBOARD } from "./entries";
+import { PAGES, PAPERS, PROGRAMS, WHITEBOARD } from "./entries";
 
 rmSync("dist", { recursive: true, force: true });
 
@@ -17,13 +17,13 @@ const program = (entry: string, name: string) =>
     external: ["vscode"],
     minify,
   });
-const script = (entry: string, name: string) =>
+const script = (entry: string, name: string, format: "iife" | "esm" = "iife") =>
   Bun.build({
     entrypoints: [entry],
     outdir: "dist",
     naming: name,
     target: "browser",
-    format: "iife",
+    format,
     minify,
   });
 
@@ -45,16 +45,18 @@ async function tokens(css: string): Promise<string> {
 const builds = await Promise.all([
   ...Object.entries(PROGRAMS).map(([name, entry]) => program(entry, name)),
   ...Object.entries(PAGES).map(([name, entry]) => script(entry, name)),
+  ...Object.entries(PAPERS).map(([name, entry]) => script(entry, name, "esm")),
   ...[
     ["src/ui/styles.css", "ui.css"],
     ["src/ui/print.css", "print.css"],
     ["src/ui/picture/styles.css", "picture.css"],
+    ["src/ui/pdf/styles.css", "pdf.css"],
   ].map(([entry = "", naming = ""]) =>
     Bun.build({
       entrypoints: [entry],
       outdir: "dist",
       naming,
-      external: ["*.woff2"],
+      external: ["*.woff2", "pdf/images/*"],
       plugins: [
         {
           // katex names every font three times, for browsers this never meets
@@ -65,6 +67,12 @@ const builds = await Promise.all([
                 /,url\([^)]+\.(?:woff|ttf)\) format\("[^"]+"\)/g,
                 "",
               ),
+              loader: "css",
+            }));
+            build.onLoad({ filter: /pdf_viewer\.css$/ }, async ({ path }) => ({
+              contents: (await Bun.file(path).text())
+                .replaceAll("url(images/", "url(pdf/images/")
+                .replaceAll('url("images/', 'url("pdf/images/'),
               loader: "css",
             }));
             build.onLoad({ filter: /tracker[\\/]styles\.css$/ }, async ({ path }) => ({
@@ -118,6 +126,17 @@ cpSync("node_modules/@excalidraw/excalidraw/dist/prod/fonts", "dist/whiteboard/f
   // thirteen megabytes of Chinese handwriting; the system's own font stands in
   filter: (file) => !file.endsWith("Xiaolai"),
 });
+
+// what pdf.js reads as it goes: letters of old fonts, colours, and decoders for rarer pictures
+const reader = "node_modules/pdfjs-dist";
+for (const part of ["cmaps", "standard_fonts", "wasm", "iccs"])
+  cpSync(`${reader}/${part}`, `dist/pdf/${part}`, {
+    recursive: true,
+    // scripts inside a PDF never run here, so what would run them stays out
+    filter: (file) => !/quickjs|QUICKJS|nowasm/.test(file),
+  });
+cpSync(`${reader}/legacy/web/images`, "dist/pdf/images", { recursive: true });
+copyFileSync(`${reader}/legacy/build/pdf.worker.min.mjs`, "dist/pdf/pdf.worker.min.mjs");
 
 copyFileSync("media/model.bin", "dist/model.bin");
 

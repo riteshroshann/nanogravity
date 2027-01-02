@@ -1,7 +1,7 @@
 // writes dist/sbom.cdx.json: every package in bun.lock, and which ones end up in what is installed.
 // their licences go into dist/licenses.txt, and one that isn't permissive stops everything
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { PAGES, PROGRAMS, WHITEBOARD } from "./entries";
+import { PAGES, PAPERS, PROGRAMS, WHITEBOARD } from "./entries";
 
 interface Meta {
   dependencies?: Record<string, string>;
@@ -12,7 +12,12 @@ const lock = Bun.JSONC.parse(readFileSync("bun.lock", "utf8")) as {
 const { name, version, license } = JSON.parse(readFileSync("package.json", "utf8"));
 
 const { metafile } = await Bun.build({
-  entrypoints: [...Object.values(PROGRAMS), ...Object.values(PAGES), WHITEBOARD],
+  entrypoints: [
+    ...Object.values(PROGRAMS),
+    ...Object.values(PAGES),
+    ...Object.values(PAPERS),
+    WHITEBOARD,
+  ],
   external: ["vscode"],
   target: "node",
   metafile: true,

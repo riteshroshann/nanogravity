@@ -45,6 +45,7 @@
     "katex": "^0.19.2",
     "lucide": "^1.96.0",
     "marked": "^18.4.4",
+    "pdfjs-dist": "^6.5.438",
     "playwright-core": "^1.66.1",
     "preact": "^11.3.0",
     "react": "^19.3.1",
@@ -64,10 +65,21 @@
   "contributes": {
     "configurationDefaults": {
       "workbench.editorAssociations": {
-        "*.{jpg,jpe,jpeg,png,bmp,gif,ico,webp,avif,svg}": "coordinator.picture"
+        "*.{jpg,jpe,jpeg,png,bmp,gif,ico,webp,avif,svg}": "coordinator.picture",
+        "*.pdf": "coordinator.pdf"
       }
     },
     "customEditors": [
+      {
+        "viewType": "coordinator.pdf",
+        "displayName": "PDF",
+        "priority": "default",
+        "selector": [
+          {
+            "filenamePattern": "*.pdf"
+          }
+        ]
+      },
       {
         "viewType": "coordinator.picture",
         "displayName": "Picture",

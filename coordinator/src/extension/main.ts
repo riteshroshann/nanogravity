@@ -10,6 +10,7 @@ import { Desk, MemoryTree } from "./artifacts";
 import { MemoryClient } from "./memory";
 import { openGraph } from "./obsidian";
 import { Panel } from "./panel";
+import { Papers } from "./papers";
 import { PetChoice } from "./pet";
 import { Pictures } from "./picture";
 import { ProjectTree } from "./projects";
@@ -37,6 +38,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const dist = path.join(context.extensionPath, "dist");
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(Pictures.id, new Pictures(vscode.Uri.file(dist))),
+    new Papers(vscode.Uri.file(dist), { name: "pdf", title: "PDF", begins: "%PDF-" }).register(),
   );
   remember(context, dist);
   hub = new Hub(root, claudeSessions(findClaude), (folder, task) =>

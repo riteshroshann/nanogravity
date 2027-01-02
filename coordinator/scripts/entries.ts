@@ -10,4 +10,8 @@ export const PAGES = {
   "tracker.js": "src/ui/tracker/main.tsx",
   "picture.js": "src/ui/picture/main.ts",
 };
+/** documents: each is one module, with its parts in a folder of the same name */
+export const PAPERS = {
+  "pdf.js": "src/ui/pdf/main.ts",
+};
 export const WHITEBOARD = "src/ui/whiteboard/main.tsx";
