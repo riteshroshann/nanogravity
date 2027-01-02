@@ -247,7 +247,114 @@ async function word() {
   await odd.shot("word-damaged");
 }
 
-const kinds: Record<string, () => Promise<void>> = { pdf, word };
+async function excel() {
+  const made = await Bun.file("scripts/samples/budget.xlsx").bytes();
+  const desk = await Desk.open("excel", "excel");
+  const { page } = desk;
+  await desk.give(made);
+  await page.waitForTimeout(400);
+  await desk.shot("excel-light");
+  check(!desk.heard("changed"), "excel: opening one changes it");
+  check((await desk.save()).length === made.length, "excel: saving an untouched one changes it");
+  const says = () => page.inputValue("#says");
+  const goes = async (to: string) => {
+    await page.fill("#where", to);
+    await page.press("#where", "Enter");
+  };
+  const keys = async (...all: string[]) => {
+    for (const k of all) await page.keyboard.press(k);
+  };
+
+  // the first cell to be worked on is found with the pointer: D4 is the count of string
+  await page.mouse.click(40 + 187 + 103 + 64 + 30, 40 + 24 + 20 * 3 + 12);
+  check(
+    (await page.inputValue("#where")) === "D4",
+    `excel: a click lands on ${await page.inputValue("#where")}`,
+  );
+  check((await says()) === "40", `excel: D4 says ${await says()}`);
+  await page.keyboard.type("100");
+  check((await says()) === "100", "excel: typing doesn't show above");
+  await keys("Enter");
+  await desk.until(() => desk.heard("changed"), "typing doesn't mark it unsaved");
+  check((await page.inputValue("#where")) === "D5", "excel: enter doesn't go down");
+  await goes("E4");
+  check((await says()) === "=C4*D4", `excel: E4 says ${await says()}`);
+
+  // a formula made by pointing
+  await goes("D16");
+  await page.keyboard.type("=sum(");
+  await page.mouse.move(40 + 187 + 103 + 64 + 30, 40 + 24 + 20 * 3 + 12);
+  await page.mouse.down();
+  await page.mouse.move(40 + 187 + 103 + 64 + 30, 40 + 24 + 20 * 5 + 12, { steps: 4 });
+  await page.mouse.up();
+  check((await says()) === "=sum(D4:D6", `excel: pointing writes ${await says()}`);
+  await keys("Enter");
+  await goes("D16");
+  check((await says()) === "=SUM(D4:D6)", `excel: the formula became ${await says()}`);
+
+  // what can't be read stays to be put right
+  await goes("D17");
+  await page.keyboard.type("=1+*");
+  await keys("Enter");
+  check(
+    /isn't complete/.test((await desk.text("#say")) ?? ""),
+    "excel: a broken formula says nothing",
+  );
+  await desk.shot("excel-wrong");
+  await keys("Escape");
+  check((await says()) === "", "excel: esc doesn't drop it");
+
+  // bold, copy, undo
+  await goes("C4:C6");
+  await keys("Control+b");
+  check((await page.getAttribute("#bold", "aria-pressed")) === "true", "excel: bold isn't");
+  await goes("D5");
+  await keys("Delete", "Control+z");
+  check((await says()) === "24", "excel: undo doesn't bring it back");
+  await goes("D4:E8");
+  await page.waitForTimeout(250);
+  check(
+    /Count 10/.test((await desk.text("#sums")) ?? ""),
+    `excel: sums say ${await desk.text("#sums")}`,
+  );
+  await desk.shot("excel-edited");
+
+  await keys("Control+f");
+  await page.keyboard.type("paper");
+  await page.waitForTimeout(200);
+  check(
+    (await desk.text("#count")) === "1 of 1",
+    `excel: finding says ${await desk.text("#count")}`,
+  );
+  await desk.shot("excel-find");
+  await keys("Escape");
+  const saved = await desk.save();
+  await Bun.write(".shots/papers/edited.xlsx", saved);
+
+  const again = await Desk.open("excel", "excel again", "dark", 620);
+  await again.give(saved);
+  await again.page.fill("#where", "D16");
+  await again.page.press("#where", "Enter");
+  check(
+    (await again.page.inputValue("#says")) === "=SUM(D4:D6)",
+    "excel: a save leaves the formula out",
+  );
+  await again.page.mouse.move(300, 400);
+  await again.page.mouse.wheel(0, 140);
+  await again.page.waitForTimeout(300);
+  await again.shot("excel-again-dark");
+  await again.page.getByRole("tab", { name: "Flights" }).click();
+  await again.page.waitForTimeout(200);
+  await again.shot("excel-second-dark");
+
+  const odd = await Desk.open("excel", "odd excel");
+  await odd.give(new TextEncoder().encode("PK not really"));
+  check(await odd.page.isVisible("#note"), "excel: a damaged one says nothing");
+  await odd.give(made, true);
+  check(await odd.page.isHidden("#looks"), "excel: a read-only one offers changes");
+}
+
+const kinds: Record<string, () => Promise<void>> = { pdf, word, excel };
 const [only] = process.argv.slice(2);
 try {
   await Promise.all(Object.entries(kinds).map(([name, use]) => (only && only !== name) || use()));
