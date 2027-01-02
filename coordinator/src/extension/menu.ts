@@ -203,6 +203,7 @@ export class Menu implements vscode.Disposable {
     const kinds = kind && KINDS[kind] ? [KINDS[kind]] : Object.values(KINDS);
     const ends = kinds.flatMap((k) => k.ends);
     const name = kinds.length === 1 && kinds[0] ? kinds[0].name : "picture or document";
+    const open = `Open ${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
     // SCAN.PDF counts too
     const either = ends.map((e) => e.replace(/[a-z]/g, (c) => `[${c}${c.toUpperCase()}]`));
     const found = await vscode.workspace.findFiles(
@@ -221,7 +222,7 @@ export class Menu implements vscode.Disposable {
     );
     const browse = async () => {
       const picked = await vscode.window.showOpenDialog({
-        title: `Open a ${name}`,
+        title: open,
         filters: { [name]: ends },
       });
       if (picked?.[0]) await go("vscode.open", picked[0]);
@@ -244,7 +245,7 @@ export class Menu implements vscode.Disposable {
         { label: "", kind: vscode.QuickPickItemKind.Separator },
         { label: "$(folder-opened) Somewhere else", alwaysShow: true, run: browse },
       ],
-      `Open a ${name}`,
+      open,
     );
   }
 
