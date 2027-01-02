@@ -58,6 +58,54 @@ export const printed = (dist: string): string =>
       return `url(data:font/woff2;base64,${data})`;
     });
 
+/** LibreOffice, when it is here: it lays out Word and Excel files as they were meant to look */
+function office(): string | null {
+  const { ProgramFiles = "", "ProgramFiles(x86)": x86 = "" } = process.env;
+  const found = [
+    ...[ProgramFiles, x86].map((at) => path.join(at, "LibreOffice/program/soffice.exe")),
+    "/Applications/LibreOffice.app/Contents/MacOS/soffice",
+  ].find((at) => path.isAbsolute(at) && fs.existsSync(at));
+  if (found) return found;
+  try {
+    return program("soffice");
+  } catch {
+    return null;
+  }
+}
+export const officeThere = (): boolean => office() !== null;
+
+export async function officePdf(bytes: Uint8Array, kind: string, target: string): Promise<void> {
+  const at = office();
+  if (!at) throw new Error("Making a PDF of this needs LibreOffice.");
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "paper-"));
+  try {
+    const file = path.join(folder, `file.${kind}`);
+    fs.writeFileSync(file, bytes);
+    await run(
+      at,
+      [
+        // a place of its own, so one that is already open isn't asked to do it
+        `-env:UserInstallation=${pathToFileURL(path.join(folder, "profile")).href}`,
+        "--headless",
+        "--norestore",
+        "--convert-to",
+        "pdf",
+        "--outdir",
+        folder,
+        file,
+      ],
+      { windowsHide: true, timeout: 120_000 },
+    );
+    const made = path.join(folder, "file.pdf");
+    if (!fs.existsSync(made)) throw new Error("The PDF couldn't be made.");
+    fs.copyFileSync(made, target);
+  } finally {
+    await fs.promises
+      .rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+      .catch(() => {});
+  }
+}
+
 export async function toPdf(html: string, target: string): Promise<void> {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "snow-"));
   try {
