@@ -1,0 +1,23 @@
+{
+  "name": "nanogoose",
+  "version": "1.0.0",
+  "description": "Goose desktop with the nanogravity look",
+  "author": "Ritesh Roshan <riteshroshansahoo01@gmail.com>",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "mod": "bun theme/nano.ts",
+    "check": "bun x biome check . && bun x tsc --noEmit && bun test ./tests"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.6",
+    "@types/bun": "^1.4.4",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}
