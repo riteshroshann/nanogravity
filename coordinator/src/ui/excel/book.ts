@@ -227,6 +227,22 @@ export class Book {
     this.change(sheet, after);
   }
 
+  /** the same cells in another place on their sheet. What they say stays as it was */
+  move(sheet: number, from: Range, row: number, col: number): void {
+    const [cleared, moved]: [Kept, Kept] = [new Map(), new Map()];
+    for (const k of inside(this, sheet, from)) {
+      const [r, c] = at(k);
+      const cell = this.cell(sheet, k);
+      cleared.set(k, undefined);
+      if (!cell) moved.set(key(row + r - from.top, col + c - from.left), undefined);
+      else {
+        const { shared: _, reach: __, ...own } = cell;
+        moved.set(key(row + r - from.top, col + c - from.left), own);
+      }
+    }
+    this.change(sheet, new Map([...cleared, ...moved]));
+  }
+
   clear(sheet: number, all: Iterable<number>): void {
     const after: Kept = new Map();
     for (const k of all) {

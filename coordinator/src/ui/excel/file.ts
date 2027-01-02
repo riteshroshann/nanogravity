@@ -365,6 +365,10 @@ export class File {
           } else if (text) cell.formula = fromFile(plain(text));
         }
         cells.set(key(row, col), cell);
+        // a row without a height of its own is as tall as its largest words
+        const { size = 11 } = this.looks[cell.style] ?? {};
+        if (size > 11 && cell.value && !height && heights.get(row) !== 0)
+          heights.set(row, Math.max(heights.get(row) ?? 0, Math.ceil(size * 1.72)));
         if (cell.value || cell.formula)
           [rows, columns] = [Math.max(rows, row), Math.max(columns, col)];
       }
