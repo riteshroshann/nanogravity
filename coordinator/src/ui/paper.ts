@@ -1,13 +1,21 @@
 /** what every document's page says to the editor and hears from it */
 
 interface Page {
-  open(bytes: Uint8Array, readonly: boolean): Promise<void>;
+  open(bytes: Uint8Array, readonly: boolean, from?: From): Promise<void>;
   /** quietly, it must not disturb what is being typed */
   save(quiet: boolean): Promise<Uint8Array>;
   saved?(): void;
+  /** the document as a web page of its own, to be printed or read by Word */
+  print?(kind: "pdf" | "doc"): Promise<string>;
+}
+/** the file's name, and where what lies beside it is found */
+interface From {
+  name: string;
+  near: string;
 }
 type Heard =
-  | { type: "open"; bytes: Uint8Array; readonly: boolean }
+  | { type: "open"; bytes: Uint8Array; readonly: boolean; from?: From }
+  | { type: "print"; id: number; kind: "pdf" | "doc" }
   | { type: "save"; id: number; quiet: boolean }
   | { type: "saved" }
   | { type: "broken"; why: string }
@@ -50,15 +58,20 @@ export function connect(page: Page): void {
     switch (data?.type) {
       case "open":
         try {
-          await page.open(new Uint8Array(data.bytes), data.readonly);
+          await page.open(new Uint8Array(data.bytes), data.readonly, data.from);
           document.body.dataset.state = "ready";
         } catch (error) {
           broken(error instanceof Error ? error.message : String(error));
         }
         break;
       case "save":
+      case "print":
         try {
-          editor.postMessage({ type: "bytes", id: data.id, bytes: await page.save(data.quiet) });
+          const bytes =
+            data.type === "save"
+              ? await page.save(data.quiet)
+              : new TextEncoder().encode(await page.print?.(data.kind));
+          editor.postMessage({ type: "bytes", id: data.id, bytes });
         } catch (error) {
           const why = error instanceof Error ? error.message : String(error);
           editor.postMessage({ type: "failed", id: data.id, why });

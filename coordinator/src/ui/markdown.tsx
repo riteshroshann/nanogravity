@@ -53,13 +53,33 @@ function fragment(html: string): DocumentFragment {
 }
 
 /** a message keeps the line breaks its writer typed; a document flows, as its lines were only wrapped */
-export function render(text: string, page = false): string {
+export function render(
+  text: string,
+  page = false,
+  picture?: (src: string) => string | null,
+): string {
   const html = marked.parse(text, { async: false, breaks: !page });
   const clean = DOMPurify.sanitize(html, {
-    FORBID_TAGS: ["style", "form", "img", "video", "audio", "svg", "math", "button"],
-    FORBID_ATTR: ["style", "id", "class"],
+    FORBID_TAGS: [
+      ...["style", "form", "video", "audio", "svg", "math", "button", "picture", "source"],
+      ...(picture ? [] : ["img"]),
+    ],
+    FORBID_ATTR: ["style", "id", "class", "srcset", "background"],
   });
-  return page || clean.includes("data-tex") ? setMath(clean, page) : clean;
+  const whole = picture ? withPictures(clean, picture) : clean;
+  return page || whole.includes("data-tex") ? setMath(whole, page) : whole;
+}
+
+/** each picture from where the page says it is; its words stand in for one it can't have */
+function withPictures(html: string, picture: (src: string) => string | null): string {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  for (const img of template.content.querySelectorAll("img")) {
+    const src = picture(img.getAttribute("src") ?? "");
+    if (src) img.setAttribute("src", src);
+    else img.replaceWith(img.alt);
+  }
+  return template.innerHTML;
 }
 
 function onClick(event: MouseEvent): void {

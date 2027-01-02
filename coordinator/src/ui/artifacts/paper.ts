@@ -24,7 +24,12 @@ function settled(page: Document): Document {
 }
 
 /** a document as a page of its own, clean and complete, for a PDF or for Word */
-export function paper(kind: "pdf" | "doc", title: string, content: string): string {
+export function paper(
+  kind: "pdf" | "doc",
+  title: string,
+  content: string,
+  picture?: (src: string) => string | null,
+): string {
   const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
   if (/\.html?$/i.test(title)) {
     const page = settled(
@@ -34,10 +39,12 @@ export function paper(kind: "pdf" | "doc", title: string, content: string): stri
       throw new Error("This page is drawn by its scripts, which don't run here.");
     return page.documentElement.innerHTML;
   }
-  const prose = !/\.[a-z\d]+$/i.test(title) || /\.mdx?$/i.test(title);
+  const prose = !/\.[a-z\d]+$/i.test(title) || /\.(?:mdx?|markdown)$/i.test(title);
   const page = settled(
     parse(
-      prose ? render(content, true) : `<h2>${escaped(title)}</h2><pre>${escaped(content)}</pre>`,
+      prose
+        ? render(content, true, picture)
+        : `<h2>${escaped(title)}</h2><pre>${escaped(content)}</pre>`,
     ),
   );
   // Word can't lay out what KaTeX draws, so it gets the formula as it was written
