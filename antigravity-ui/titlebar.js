@@ -30,6 +30,9 @@
 
   // what the launcher holds. the ones marked mine need the coordinator extension
   const TOOLS = [
+    { label: 'Everything', hint: 'Ctrl+Alt+M', mine: true, keyCode: 133, key: 'F22', shift: false, icon: [
+      { d: 'M2.6 4.3h10.8M2.6 8h10.8M2.6 11.7h6.6', ...STROKE },
+    ] },
     { label: 'Tracker', hint: 'Ctrl+Alt+T', mine: true, keyCode: 131, key: 'F20', shift: false, icon: [
       { d: 'M2.2 6.5l3.1 1.8v5.4l-3.1-1.8z', ...STROKE, fill: 'currentColor' },
       { d: 'M7.3 11.3l1.1.65v-5.4l-3.1-1.8v1.3M10.4 9.5l1.1.65v-5.4l-3.1-1.8v1.3', ...STROKE },
