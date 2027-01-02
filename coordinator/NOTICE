@@ -25,6 +25,8 @@ dist/licenses.txt by scripts/sbom.ts, which also refuses any licence that isn't 
 - Conversations run through Anthropic's agent SDK, @anthropic-ai/claude-agent-sdk, under Anthropic's
   own terms: https://code.claude.com/docs/en/legal-and-compliance
 - Its ideas owe a lot to Plane, https://plane.so. None of Plane's code is here.
+- The menu, layouts and branches follow ideas from Omarchy, https://github.com/omacom/omarchy. None of
+  its code is here.
 
 ---
 
