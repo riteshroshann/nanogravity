@@ -11,6 +11,7 @@ import { MemoryClient } from "./memory";
 import { openGraph } from "./obsidian";
 import { Panel } from "./panel";
 import { PetChoice } from "./pet";
+import { Pictures } from "./picture";
 import { ProjectTree } from "./projects";
 import { CoordinatorPanel } from "./view";
 
@@ -34,6 +35,9 @@ let memory: MemoryClient | null = null;
 export function activate(context: vscode.ExtensionContext): void {
   const root = process.env.COORDINATOR_HOME ?? path.join(os.homedir(), ".coordinator");
   const dist = path.join(context.extensionPath, "dist");
+  context.subscriptions.push(
+    vscode.window.registerCustomEditorProvider(Pictures.id, new Pictures(vscode.Uri.file(dist))),
+  );
   remember(context, dist);
   hub = new Hub(root, claudeSessions(findClaude), (folder, task) =>
     memory ? memory.ask.recall(folder, task) : Promise.resolve(""),

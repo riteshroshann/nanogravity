@@ -43,3 +43,40 @@ function canvas(webview: vscode.Webview, dist: vscode.Uri, title: string) {
 </body>
 </html>`;
 }
+
+/** the shell of a picture: nothing but the picture, and the bar that floats over it */
+export function picturePage(
+  webview: vscode.Webview,
+  dist: vscode.Uri,
+  src: string,
+  { drawing, past }: { drawing: boolean; past: boolean },
+) {
+  const nonce = crypto.randomUUID().replaceAll("-", "");
+  const uri = (name: string) => webview.asWebviewUri(vscode.Uri.joinPath(dist, name));
+  const quoted = src.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+  const icon = (path: string) =>
+    `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`;
+  const empty = past ? "It isn't in this version." : "This file is empty.";
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src ${webview.cspSource}; font-src ${webview.cspSource}; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="${uri("picture.css")}">
+<title>Picture</title>
+</head>
+<body data-state="${src ? "loading" : "empty"}" data-src="${quoted}" data-vscode-context='{"preventDefaultContextMenuItems":true}'>
+<div id="stage"><img id="picture" alt="" draggable="false"></div>
+<div id="note"><p>${src ? "This picture can't be shown." : empty}</p><button class="as-text">Open as text</button></div>
+<div id="bar" role="toolbar" aria-label="Zoom">
+<button id="less" title="Zoom out (-)" aria-label="Zoom out">${icon("M3.500 8h9")}</button>
+<button id="level"></button>
+<button id="more" title="Zoom in (+)" aria-label="Zoom in">${icon("M8 3.500v9M3.500 8h9")}</button>
+<span id="measure"></span>
+${drawing ? `<button class="as-text" title="Open as text" aria-label="Open as text">${icon("M5.500 4.500 2 8l3.500 3.500M10.500 4.500 14 8l-3.500 3.500")}</button>` : ""}
+</div>
+<script nonce="${nonce}" src="${uri("picture.js")}"></script>
+</body>
+</html>`;
+}

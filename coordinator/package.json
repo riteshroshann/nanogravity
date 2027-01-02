@@ -62,6 +62,18 @@
     "onStartupFinished"
   ],
   "contributes": {
+    "customEditors": [
+      {
+        "viewType": "coordinator.picture",
+        "displayName": "Picture",
+        "priority": "default",
+        "selector": [
+          {
+            "filenamePattern": "*.{jpg,jpe,jpeg,png,bmp,gif,ico,webp,avif,svg}"
+          }
+        ]
+      }
+    ],
     "commands": [
       {
         "command": "coordinator.open",
