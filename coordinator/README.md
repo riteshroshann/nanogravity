@@ -72,6 +72,12 @@ Open a PDF and read it in the pane, or work on it: `H` highlights, `T` types any
 
 Open a `.docx` and write in it. Text, styles, lists, tables, links, pictures and page breaks are in the bar at the top, and what doesn't fit is behind its three dots. `Ctrl+F` finds and replaces, `Ctrl+S` saves into the same file. Lines break where Word breaks them, because the fonts are as wide as Word's own. Comments and suggested changes can't be added here.
 
+## Excel
+
+Open an `.xlsx` or `.xlsm` and work in it: type, write formulas by pointing at cells, copy to and from anywhere, undo, find, and `Ctrl+S` into the same file. Keys are Excel's own: `F2`, `Ctrl+Arrow`, `Ctrl+D`, `Ctrl+B`.
+
+Saving changes the cells you changed and leaves the rest of the file exactly as it was, so charts, pivot tables and macros survive. They aren't drawn here, and the foot of the sheet says how many there are. A formula only Excel can work out shows what Excel last made of it, in grey. Adding rows, columns and sheets, and changing widths and colours, still needs Excel.
+
 ## Obsidian
 
 The launcher in the title bar opens the graph of the project you have open, in [Obsidian](https://obsidian.md) (Windows, free).
