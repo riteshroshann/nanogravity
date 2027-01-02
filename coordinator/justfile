@@ -34,6 +34,10 @@ tracker: build
 whiteboard: build
     bun scripts/whiteboard.ts
 
+# Zoom, drag and throw pictures in the viewer, and draw it
+picture: build
+    bun scripts/picture.ts
+
 # Fill every panel with hostile text, links and files, click it all, and count what gets out
 attack: build
     bun scripts/attack.ts
