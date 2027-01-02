@@ -34,6 +34,7 @@ One button in the title bar opens all of it. Everything is about the project you
 | **Coordinator** | `Ctrl+Alt+C` | one conversation that runs many Claude Code threads |
 | **Pictures** | open one | drag, throw and zoom any image, smoothly |
 | **PDFs** | open one | read, highlight, type, sign and fill in forms, then `Ctrl+S` |
+| **Word** | open one | write in a `.docx` and save it, page breaks where Word puts them |
 | **Obsidian** | | the project's graph, one vault per project |
 | **Pet** | | a pixel wolf that acts out what Claude is doing. or 23 others |
 | **Theme** | | white, or pure black |

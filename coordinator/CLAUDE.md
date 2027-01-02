@@ -27,6 +27,7 @@ An Antigravity and VS Code extension: one coordinator conversation that starts, 
 - `src/ui/`: the pages, in Preact; `src/ui/artifacts/` is the memory's, `src/ui/tracker/` the tracker's. `src/ui/whiteboard/` is React, because Excalidraw is
 - `src/ui/picture/`: the picture viewer, plain TypeScript so it opens at once; `physics.ts` is how it moves, `src/extension/picture.ts` the editor's side
 - `src/ui/pdf/`: PDFs, read and marked up with pdf.js. `src/ui/paper.ts` is what every document's page says to the editor, `src/extension/papers.ts` the other side: unsaved marks, saving, backups, newer versions on disk. Bytes reach the page only as a message. Test in the real editor too: its browser is older than Playwright's
+- `src/ui/word/`: Word documents, in React because docx-editor is. Only its Apache packages: `pro`, `editor-api`, `docx-to-pdf` and `telemetry` are not. Opening one is not a change, and an untouched one saves as the bytes it came with
 - `src/ui/math.ts`: finds maths typed in plain text and turns it into TeX for KaTeX. It must stay sure of itself: prose set as maths is worse than maths left plain, so a new rule comes with a sentence it must not touch
 - `chat-pet/`: the same pet as a Claude Code mod; `hooks/frames.ts` is generated
 - `test/fake.ts`: a scripted Claude, so tests never spend plan usage

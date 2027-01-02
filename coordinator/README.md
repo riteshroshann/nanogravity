@@ -68,6 +68,10 @@ Any picture you open gets a viewer of its own. Drag it, throw it, pinch or `Ctrl
 
 Open a PDF and read it in the pane, or work on it: `H` highlights, `T` types anywhere on the page, `D` draws or signs, `P` adds a picture, and forms fill in. `Ctrl+F` finds, `Ctrl+S` saves into the same file, and any other reader shows what you added. Nothing leaves the machine, and scripts inside a PDF never run. Built on Mozilla's [pdf.js](https://mozilla.github.io/pdf.js/).
 
+## Word
+
+Open a `.docx` and write in it. Text, styles, lists, tables, links, pictures and page breaks are in the bar at the top, and what doesn't fit is behind its three dots. `Ctrl+F` finds and replaces, `Ctrl+S` saves into the same file. Lines break where Word breaks them, because the fonts are as wide as Word's own. Comments and suggested changes can't be added here.
+
 ## Obsidian
 
 The launcher in the title bar opens the graph of the project you have open, in [Obsidian](https://obsidian.md) (Windows, free).
