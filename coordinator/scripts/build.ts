@@ -48,6 +48,7 @@ const builds = await Promise.all([
   ...[
     ["src/ui/styles.css", "ui.css"],
     ["src/ui/print.css", "print.css"],
+    ["src/ui/picture/styles.css", "picture.css"],
   ].map(([entry = "", naming = ""]) =>
     Bun.build({
       entrypoints: [entry],

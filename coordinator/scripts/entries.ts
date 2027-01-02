@@ -8,5 +8,6 @@ export const PAGES = {
   "ui.js": "src/ui/main.tsx",
   "artifacts.js": "src/ui/artifacts/main.tsx",
   "tracker.js": "src/ui/tracker/main.tsx",
+  "picture.js": "src/ui/picture/main.ts",
 };
 export const WHITEBOARD = "src/ui/whiteboard/main.tsx";

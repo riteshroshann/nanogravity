@@ -1,0 +1,236 @@
+@font-face {
+  font-family: "Artifacts";
+  src: url("fonts/archivo-latin-wdth-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+}
+
+:root {
+  --bg: var(--vscode-editor-background, #fff);
+  --fg: var(--vscode-foreground, #1f1f1d);
+  --muted: color-mix(in srgb, var(--fg) 72%, var(--bg));
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    13px / 1.4 "YouTube Marquee",
+    "Artifacts",
+    var(--vscode-font-family, sans-serif);
+  font-stretch: 82%;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* some setups pad every webview, and what they say can't be overruled */
+#stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+}
+
+#stage.loose {
+  cursor: grab;
+}
+
+#stage.held {
+  cursor: grabbing;
+}
+
+/* squares show what is see-through, and a hairline where a white picture ends on a white page */
+#picture {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  max-height: none;
+  background:
+    repeating-conic-gradient(
+      color-mix(in srgb, var(--fg) 7%, var(--bg)) 0 25%,
+      color-mix(in srgb, var(--fg) 13%, var(--bg)) 0 50%
+    )
+    0 0 / calc(var(--one, 1px) * 16) calc(var(--one, 1px) * 16);
+  outline: var(--one, 1px) solid color-mix(in srgb, var(--fg) 12%, transparent);
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+  pointer-events: none;
+}
+
+[data-state="ready"] #picture {
+  opacity: 1;
+}
+
+#picture.moving {
+  will-change: transform;
+}
+
+#picture.dots {
+  image-rendering: pixelated;
+}
+
+#bar {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  display: none;
+  align-items: center;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--fg) 10%, transparent),
+    0 6px 20px rgb(0 0 0 / 12%);
+  backdrop-filter: blur(20px) saturate(180%);
+  opacity: 0;
+  transform: translate(-50%, 6px) scale(0.98);
+  transition:
+    opacity 260ms ease,
+    transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  white-space: nowrap;
+  user-select: none;
+}
+
+body.vscode-dark #bar {
+  background: color-mix(in srgb, color-mix(in srgb, var(--fg) 12%, var(--bg)) 78%, transparent);
+}
+
+[data-state="ready"] #bar {
+  display: flex;
+}
+
+#bar:is(.awake, :hover, :has(:focus-visible)) {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-duration: 140ms;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-stretch: inherit;
+  cursor: pointer;
+}
+
+#bar button {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 14px;
+  transition:
+    background-color 120ms ease,
+    transform 100ms ease-out;
+}
+
+#bar button:hover:enabled {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+
+#bar button:active:enabled {
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+  transform: scale(0.96);
+}
+
+#bar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+#bar #level {
+  min-width: 58px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+
+button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--fg) 60%, var(--bg));
+  outline-offset: 1px;
+}
+
+#bar svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#measure {
+  margin-left: 4px;
+  padding: 0 10px 0 12px;
+  border-left: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+#note {
+  position: fixed;
+  inset: 0;
+  display: none;
+  gap: 12px;
+  place-content: center;
+  justify-items: center;
+  padding: 24px;
+  color: var(--muted);
+  font-size: 15px;
+  text-align: center;
+}
+
+:is([data-state="broken"], [data-state="empty"]) #note {
+  display: grid;
+}
+
+#note p {
+  margin: 0;
+}
+
+#note button {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  color: var(--fg);
+}
+
+[data-state="empty"] #note button {
+  display: none;
+}
+
+@media (max-width: 300px) {
+  #measure {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bar,
+  #bar button {
+    transform: translate(-50%, 0);
+    transition: opacity 160ms ease;
+  }
+
+  #bar button {
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #bar,
+  body.vscode-dark #bar {
+    background: var(--bg);
+    backdrop-filter: none;
+  }
+}
