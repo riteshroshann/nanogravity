@@ -26,4 +26,4 @@ Don't edit the repo's files to make something fit. If anything differs, tell me 
 powershell -ExecutionPolicy Bypass -File vscode\install.ps1
 ```
 
-Then Ctrl+Shift+P, Custom UI Style: Reload. Extensions come from the VS Code Marketplace; all 28 are there.
+Then Ctrl+Shift+P, Custom UI Style: Reload. Extensions come from the VS Code Marketplace; all 27 are there.

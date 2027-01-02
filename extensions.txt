@@ -30,4 +30,3 @@ ms-toolsai.vscode-jupyter-slideshow
 ms-vscode.powershell
 shopify.ruby-lsp
 sikilab.md-view
-tomoki1207.pdf
