@@ -30,6 +30,7 @@
     "workbench.statusBar.visible": false,
     "workbench.tips.enabled": false,
     "workbench.editor.showTabs": "multiple",
+    "workbench.editor.tabSizing": "shrink",
     "workbench.editor.wrapTabs": false,
     "workbench.editor.tabActionCloseVisibility": true,
     "workbench.editor.showIcons": false,
@@ -373,6 +374,18 @@
             "border-radius": "10px",
             "pointer-events": "none",
             "z-index": "50"
+        },
+        // a name too long for its tab fades out, and the open tab keeps its close button
+        ".monaco-workbench .part.editor .tabs-container>.tab.sizing-shrink:not(.sticky-compact)>.tab-label": {
+            "padding-right": "20px !important",
+            "mask-image": "linear-gradient(to left, transparent 2px, #000 22px)"
+        },
+        ".monaco-workbench .part.editor .tabs-container>.tab.sizing-shrink:not(.sticky-compact)>.tab-label>.monaco-icon-label-container::after": {
+            "display": "none !important"
+        },
+        ".monaco-workbench .part.editor .tabs-container>.tab.sizing-shrink:not(.sticky-compact).active>.tab-actions": {
+            "flex": "0 0 28px !important",
+            "overflow": "visible !important"
         },
         // close buttons on tabs and empty groups: small grey glyph, soft rounded tile on hover
         ".monaco-workbench .part.editor .tab .tab-actions .action-label, .monaco-workbench .part.editor .editor-group-container .editor-group-container-toolbar .action-label, .monaco-workbench .part.editor .editor-group-container>.title .editor-actions .action-label": {
