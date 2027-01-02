@@ -1,31 +1,9 @@
 // looks at pictures the way a person would, in the shell the editor gets and under the workspace's
 // own styles for every panel, and draws it into .shots: bun scripts/picture.ts
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import type { Page } from "playwright-core";
-import { browser, THEMES, type Theme } from "./page";
-
-Bun.plugin({
-  name: "the editor",
-  setup: (build) =>
-    void build.module("vscode", () => ({
-      exports: { Uri: { joinPath: (base: string, name: string) => `${base}/${name}` } },
-      loader: "object",
-    })),
-});
-const { picturePage } = await import("../src/extension/page");
-
-const settings = Bun.JSONC.parse(readFileSync("../settings.json", "utf8")) as Record<
-  string,
-  Record<string, Record<string, string>>
->;
-const everywhere = Object.entries(settings["custom-ui-style.webview.stylesheet"] ?? {})
-  .map(
-    ([selector, rules]) =>
-      `${selector}{${Object.entries(rules)
-        .map((r) => r.join(":"))
-        .join(";")}}`,
-  )
-  .join("\n");
+import { dressed, shells } from "./editor";
+import { browser, type Theme } from "./page";
 
 const svg = (w: number, h: number, body: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`;
@@ -44,16 +22,12 @@ const server = Bun.serve({
     if (pathname === "/") {
       const theme = searchParams.get("theme") as Theme;
       const src = searchParams.get("src") ?? "";
-      const colours = Object.entries(THEMES[theme]).map(([k, v]) => `--vscode-${k}:${v}`);
       const webview = { cspSource: origin, asWebviewUri: (uri: string) => uri };
-      const html = picturePage(webview as never, origin as never, src, {
+      const html = shells.picturePage(webview as never, origin as never, src, {
         drawing: src.includes(".svg"),
         past: searchParams.has("past"),
-      })
-        .replace("<html", `<html style="${colours.join(";")}"`)
-        .replace("<head>", `<head><style>${everywhere}</style>`)
-        .replace("<body", `<body class="vscode-${theme}"`);
-      return new Response(html, { headers: { "content-type": "text/html" } });
+      });
+      return new Response(dressed(html, theme), { headers: { "content-type": "text/html" } });
     }
     if (pathname === "/favicon.ico") return new Response(null, { status: 204 });
     const drawn = made[pathname];
