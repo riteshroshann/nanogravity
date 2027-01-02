@@ -16,6 +16,19 @@ interface Binding {
   args?: unknown;
 }
 
+/** what opens in a pane of its own here. The endings match the custom editors in package.json */
+const KINDS = {
+  picture: {
+    name: "picture",
+    ends: ["jpg", "jpe", "jpeg", "png", "bmp", "gif", "ico", "webp", "avif", "svg"],
+    icon: "file-media",
+  },
+  pdf: { name: "PDF", ends: ["pdf"], icon: "file-pdf" },
+  word: { name: "Word document", ends: ["docx"], icon: "file-text" },
+  excel: { name: "spreadsheet", ends: ["xlsx", "xlsm"], icon: "table" },
+};
+type Kind = keyof typeof KINDS;
+
 const project = (): string => {
   const active = vscode.window.activeTextEditor?.document.uri;
   const folder =
@@ -45,7 +58,7 @@ export class Menu implements vscode.Disposable {
     this.last = context.workspaceState.get<Chore>("chore") ?? null;
     this.lamp.name = "Last thing run";
     this.lamp.command = "nanogravity.again";
-    const commands: Record<string, () => unknown> = {
+    const commands: Record<string, (args?: { kind?: Kind }) => unknown> = {
       menu: () => this.menu(),
       keys: () => this.keys(),
       run: () => this.run(),
@@ -54,12 +67,13 @@ export class Menu implements vscode.Disposable {
       swarm: () => this.swarm(),
       branch: () => this.branch(),
       branches: () => this.branches(),
+      file: (args) => this.file(args?.kind),
     };
     for (const [name, use] of Object.entries(commands))
       this.held.push(
-        vscode.commands.registerCommand(`nanogravity.${name}`, async () => {
+        vscode.commands.registerCommand(`nanogravity.${name}`, async (args) => {
           try {
-            await use();
+            await use(args);
           } catch (error) {
             void vscode.window.showErrorMessage(
               error instanceof Error ? error.message : String(error),
@@ -120,6 +134,7 @@ export class Menu implements vscode.Disposable {
         own("source-control", "New branch in its own window", "nanogravity.branch"),
         own("repo-forked", "Branches that are open", "nanogravity.branches"),
         line("go"),
+        own("files", "A picture or document", "nanogravity.file"),
         own("type-hierarchy-sub", "Coordinator", "coordinator.open"),
         own("project", "Tracker", "tracker.open"),
         own("edit", "Whiteboard", "whiteboard.open"),
@@ -180,6 +195,56 @@ export class Menu implements vscode.Disposable {
         })),
       ],
       "Type what you want to do, or a key",
+    );
+  }
+
+  /** the ones in this project, newest first, or any other on the disk */
+  private async file(kind?: Kind): Promise<void> {
+    const kinds = kind && KINDS[kind] ? [KINDS[kind]] : Object.values(KINDS);
+    const ends = kinds.flatMap((k) => k.ends);
+    const name = kinds.length === 1 && kinds[0] ? kinds[0].name : "picture or document";
+    // SCAN.PDF counts too
+    const either = ends.map((e) => e.replace(/[a-z]/g, (c) => `[${c}${c.toUpperCase()}]`));
+    const found = await vscode.workspace.findFiles(
+      `**/*.{${either.join(",")}}`,
+      "**/{node_modules,.git,.venv}/**",
+      1000,
+    );
+    const dated = await Promise.all(
+      found.map(async (uri) => ({
+        uri,
+        when: await vscode.workspace.fs.stat(uri).then(
+          (s) => s.mtime,
+          () => 0,
+        ),
+      })),
+    );
+    const browse = async () => {
+      const picked = await vscode.window.showOpenDialog({
+        title: `Open a ${name}`,
+        filters: { [name]: ends },
+      });
+      if (picked?.[0]) await go("vscode.open", picked[0]);
+    };
+    if (!dated.length) return browse();
+    await this.pick(
+      [
+        ...dated
+          .sort((a, b) => b.when - a.when)
+          .map(({ uri }): Item => {
+            const ending = path.extname(uri.path).slice(1).toLowerCase();
+            const icon = kinds.find((k) => k.ends.includes(ending))?.icon ?? "file";
+            const folder = path.posix.dirname(vscode.workspace.asRelativePath(uri));
+            return {
+              label: `$(${icon}) ${path.posix.basename(uri.path)}`,
+              description: folder === "." ? "" : folder,
+              run: () => go("vscode.open", uri),
+            };
+          }),
+        { label: "", kind: vscode.QuickPickItemKind.Separator },
+        { label: "$(folder-opened) Somewhere else", alwaysShow: true, run: browse },
+      ],
+      `Open a ${name}`,
     );
   }
 
